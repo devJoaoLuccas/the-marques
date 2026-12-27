@@ -1,0 +1,13 @@
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+:root { color-scheme: dark; --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1); }
+[data-theme="light"] { color-scheme: light; }
+body { margin: 0; background: var(--bg-canvas); color: var(--text-primary); font: 400 16px/24px var(--font-interface); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent-nightwing); }
+svg.icon { width: 18px; height: 18px; flex: none; fill: currentColor; }
+:focus-visible { outline: 2px solid var(--accent-nightwing); outline-offset: 2px; }
+.value, .value-lg { font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

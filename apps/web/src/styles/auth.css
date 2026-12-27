@@ -1,0 +1,96 @@
+/* Entrar, criar conta e recuperar a senha. A caverna é sempre noturna, nos dois temas. */
+.auth { --cave-light: color-mix(in srgb, var(--accent-nightwing) 55%, #ffffff); --cave-far: color-mix(in srgb, var(--accent-nightwing) 24%, var(--bg-canvas)); --cave-mid: color-mix(in srgb, var(--accent-nightwing) 11%, var(--bg-canvas)); --cave-near: color-mix(in srgb, #000000 45%, var(--bg-canvas)); --cave-deck: color-mix(in srgb, var(--accent-nightwing) 16%, var(--bg-canvas)); --cave-glass: color-mix(in srgb, var(--accent-nightwing) 22%, var(--bg-canvas)); --cave-bat: #05070b;
+  position: relative; overflow: hidden; display: grid; grid-template-rows: 300px 1fr; min-height: inherit; background: var(--bg-canvas); color: var(--text-primary); }
+.cave { position: absolute; top: -34px; left: calc(50% - 214px); width: 702px; height: 476px; }
+.auth::after { content: ""; position: absolute; inset: 330px 0 0; background: linear-gradient(transparent, var(--bg-canvas) 110px); pointer-events: none; }
+.cave-name { font: 400 76px var(--font-display); letter-spacing: 1px; fill: var(--text-primary); }
+.auth-main { position: relative; z-index: 1; grid-row: 2; display: grid; align-content: start; justify-content: center; grid-template-columns: minmax(0, 400px); padding: 0 var(--space-4) var(--space-6); }
+.auth-form { position: relative; overflow: hidden; display: grid; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--bg-surface) 94%, transparent); box-shadow: var(--shadow-raised); }
+
+/* Luz de acesso: mostra o estado em cor e palavra */
+.access { display: flex; align-items: center; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-subtle); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-secondary); }
+.access i { width: 28px; height: 8px; transform: skewX(-14deg); background: var(--accent-nightwing); }
+.is-denied .access { color: var(--accent-robin); } .is-denied .access i { background: var(--accent-robin); }
+.is-granted .access { color: var(--accent-emerald); } .is-granted .access i { background: var(--accent-emerald); }
+.is-denied .auth-form { border-color: var(--accent-robin); }
+
+/* Portão: fecha sobre o login e abre no app */
+.gate { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; visibility: hidden; }
+.gate i { position: absolute; top: 0; bottom: 0; width: calc(50% + 60px); background: linear-gradient(90deg, var(--bg-surface), var(--bg-elevated)); }
+.gate-l { left: 0; transform: translateX(-101%); clip-path: polygon(0 0, calc(100% - 120px) 0, 100% 50%, calc(100% - 120px) 100%, 0 100%); }
+.gate-r { right: 0; transform: translateX(101%); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 120px 50%); }
+/* Cada sombra repete a faixa 18px antes: verde, amarelo, vermelho e azul. */
+.gate-l b { position: absolute; inset: 0; filter: drop-shadow(-18px 0 0 var(--identity-gold)) drop-shadow(-18px 0 0 var(--identity-red)) drop-shadow(-18px 0 0 var(--accent-nightwing)); }
+.gate-l b::after { content: ""; position: absolute; inset: 0; background: var(--identity-green); clip-path: polygon(calc(100% - 138px) 0, calc(100% - 120px) 0, 100% 50%, calc(100% - 120px) 100%, calc(100% - 138px) 100%, calc(100% - 18px) 50%); }
+
+/* Pausa do cenário: movimento contínuo precisa de um jeito de parar (WCAG 2.2.2) */
+.cave-pause { position: absolute; z-index: 2; top: var(--space-2); right: var(--space-2); color: var(--text-primary); background: color-mix(in srgb, var(--bg-canvas) 70%, transparent); }
+.cave-pause[aria-pressed="true"] { color: var(--accent-nightwing); }
+.is-paused .cave * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .cave-pause { display: none; } }
+
+/* Troca para o app, com o portão fechado */
+.auth.is-behind { position: absolute; inset: 0; z-index: 5; background: none; pointer-events: none; }
+.auth.is-behind > :not(.gate) { visibility: hidden; }
+.auth-next[hidden] { display: none; }
+
+/* Movimento. Sem animação, tudo já aparece no estado final. */
+.cave-water { animation: cave-fall 1.8s linear infinite; }
+@keyframes cave-fall { from { transform: translateY(0); } to { transform: translateY(240px); } }
+.cave-glow { animation: cave-in 900ms ease-out both; }
+.cave-lamp, .cave-screen { animation: cave-on 420ms steps(4) var(--d) both; }
+.cave-holo { animation: cave-in 500ms ease-out 550ms both; transform-origin: 360px 648px; }
+.cave-mark { animation: cave-rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 650ms both, cave-float 5s ease-in-out 1.3s infinite; }
+.cave-name { animation: cave-in 400ms ease-out 900ms both; }
+.cave-way { animation: cave-run 1.6s ease-in-out var(--d) infinite; }
+.cave-bat { opacity: 0; animation: cave-fly 14s linear var(--d) infinite; }
+.cave-bat path { transform-box: fill-box; transform-origin: center; animation: cave-flap 260ms ease-in-out infinite alternate; }
+.auth-form { animation: cave-panel 320ms ease-out both; }
+@keyframes cave-in { from { opacity: 0; } }
+@keyframes cave-on { 0% { opacity: 0; } 40% { opacity: 0.8; } 60% { opacity: 0.2; } }
+@keyframes cave-rise { from { opacity: 0; transform: translateY(70px); } }
+@keyframes cave-float { 50% { transform: translateY(-8px); } }
+@keyframes cave-run { 0%, 70%, 100% { opacity: 0.45; } 30% { opacity: 1; } }
+@keyframes cave-fly { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.15); } 3% { opacity: 1; } 16% { opacity: 1; transform: translate(calc(var(--x) + 260px), calc(var(--y) - 150px)) scale(var(--s)); } 24%, 100% { opacity: 0; transform: translate(calc(var(--x) + 620px), calc(var(--y) - 320px)) scale(calc(var(--s) * 2.4)); } }
+@keyframes cave-flap { to { transform: scaleY(0.45); } }
+@keyframes cave-panel { from { transform: translateY(12px); } }
+.is-denied .auth-form { animation: shake 300ms ease-out; }
+.is-granted .cave-mark { animation: cave-flash 300ms ease-out both; }
+@keyframes cave-flash { to { filter: brightness(1.6); transform: scale(1.08); } }
+.cave-mark { transform-origin: 360px 340px; }
+.is-granted .gate { visibility: visible; }
+.is-granted .gate-l { animation: gate-l 1100ms cubic-bezier(0.6, 0, 0.2, 1) 180ms both; }
+.is-granted .gate-r { animation: gate-r 1100ms cubic-bezier(0.6, 0, 0.2, 1) 180ms both; }
+@keyframes gate-l { 0% { transform: translateX(-101%); } 36%, 56% { transform: none; } 100% { transform: translateX(-101%); } }
+@keyframes gate-r { 0% { transform: translateX(101%); } 36%, 56% { transform: none; } 100% { transform: translateX(101%); } }
+
+.auth-form .button-primary { width: 100%; }
+.auth-foot { text-align: center; font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.auth-foot a, .auth-link { color: var(--accent-nightwing); font-weight: 600; }
+.auth-link { justify-self: end; display: inline-flex; align-items: center; min-height: var(--touch-target); font-size: 14px; }
+.divider { display: flex; align-items: center; gap: var(--space-3); color: var(--text-muted); font-size: 13px; line-height: 18px; }
+.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--border-strong); }
+.password { position: relative; }
+.password .input { padding-right: 52px; }
+.password .icon-button { position: absolute; right: 0; top: 0; }
+.notice { display: flex; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); font-size: 14px; line-height: 20px; }
+.notice > .icon { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.notice.is-robin { background: var(--robin-soft); color: var(--accent-robin); }
+.auth-icon { justify-self: center; display: grid; place-items: center; width: 72px; height: 72px; border-radius: var(--radius-lg); background: var(--nightwing-soft); color: var(--accent-nightwing); }
+.auth-icon .icon { width: 32px; height: 32px; }
+.center { text-align: center; }
+
+/* Botão do Google: cores, letra e espaços das diretrizes da marca. Não personalizar. */
+.button-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: var(--touch-target); padding: 0 12px; border: 1px solid #8e918f; border-radius: var(--radius-md); background: #131314; color: #e3e3e3; font: 500 14px/20px "Google Sans", system-ui, sans-serif; cursor: pointer; }
+.button-google .g { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-sm); background: #ffffff; }
+.button-google svg { width: 18px; height: 18px; }
+[data-theme="light"] .button-google { border-color: #747775; background: #ffffff; color: #1f1f1f; }
+[data-theme="dark"] .button-google { border-color: #8e918f; background: #131314; color: #e3e3e3; }
+
+@container app (min-width: 900px) {
+  .auth { grid-template: 1fr / 61fr 39fr; }
+  .auth::after { display: none; }
+  .cave { inset: 0; width: 100%; height: 100%; }
+  .auth-main { grid-area: 1 / 2; align-content: center; padding: var(--space-6) var(--space-8) var(--space-6) 0; }
+  .auth-form { padding: var(--space-6); }
+}
