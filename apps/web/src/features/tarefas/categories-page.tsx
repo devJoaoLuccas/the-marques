@@ -1,9 +1,11 @@
 import {
   faBan,
+  faCheck,
   faChevronDown,
   faClock,
   faEllipsisVertical,
   faEye,
+  faListCheck,
   faPen,
   faPlus,
   faRotateLeft,
@@ -271,13 +273,7 @@ function Settings() {
         />
       )}
       {open?.kind === 'new' && <CategoryForm parent={open.parent} onClose={close} />}
-      {open?.kind === 'details' && (
-        <CategoryDetails
-          {...open}
-          onEdit={() => setOpen({ ...open, kind: 'edit' })}
-          onClose={close}
-        />
-      )}
+      {open?.kind === 'details' && <CategoryDetails {...open} onClose={close} />}
       {open?.kind === 'edit' && (
         <CategoryForm item={open.item} sub={Boolean(open.parent)} onClose={close} />
       )}
@@ -381,27 +377,32 @@ function CategoryRow({ onOpen, ...chosen }: Chosen & { onOpen: ItemProps['onOpen
   );
 }
 
-function CategoryDetails(props: Chosen & { onEdit: () => void; onClose: () => void }) {
-  const { item, parent, onEdit, onClose } = props;
+function CategoryDetails(props: Chosen & { onClose: () => void }) {
+  const { item, parent, onClose } = props;
   const { data = [] } = useCategories();
   const subs = data.find(({ id }) => id === item.id)?.subcategories.map(({ name }) => name) ?? [];
   return (
     <Dialog icon={faTag} title={item.name} onClose={onClose}>
+      <p>
+        <span className="badge">{inUse(props) ? 'Ativa' : 'Inativa'}</span>
+      </p>
       <Facts
         facts={[
-          ['Situação', inUse(props) ? 'Ativa' : 'Inativa'],
-          ['Categoria', parent?.name ?? null],
-          ['Subcategorias', parent ? null : subs.join(', ') || 'Nenhuma'],
-          ['Tarefas abertas', item.open],
-          ['Tarefas concluídas', item.done],
+          parent
+            ? { icon: faTag, name: 'Categoria', value: parent.name, wide: true }
+            : {
+                icon: faTag,
+                name: 'Subcategorias',
+                value: subs.join(', ') || 'Nenhuma',
+                wide: true,
+              },
+          { icon: faListCheck, name: 'Tarefas abertas', value: item.open },
+          { icon: faCheck, name: 'Tarefas concluídas', value: item.done },
         ]}
       />
       <div className="dialog-actions">
         <Button icon={faXmark} onClick={onClose}>
           Fechar
-        </Button>
-        <Button icon={faPen} onClick={onEdit}>
-          Editar
         </Button>
       </div>
     </Dialog>

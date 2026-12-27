@@ -177,7 +177,7 @@ test('organiza por categoria e mostra o que foi feito', async ({ ana, page }) =>
   // Com o histórico dela, a subcategoria só pode ser inativada.
   await main(page).getByRole('button', { name: 'Reuniões' }).click();
   await expect(page.getByRole('menuitem', { name: /^Excluir/ })).toBeDisabled();
-  await page.getByRole('menuitem', { name: 'Inativar' }).click();
+  await page.getByRole('menuitem', { name: 'Inativar', exact: true }).click();
   await ana.click('Inativar');
   await expect(page.getByText('Subcategoria inativada.')).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'Reuniões Inativa' })).toBeVisible();

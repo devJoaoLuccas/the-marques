@@ -67,9 +67,7 @@ export function TaskActionsProvider({ children }: { children: ReactNode }) {
       <Suspense>
         {open?.kind === 'create' && <TaskForm at={open.at} onClose={close} />}
         {open?.kind === 'edit' && <TaskForm task={open.task} onClose={close} />}
-        {open?.kind === 'details' && (
-          <TaskDetails task={open.task} onEdit={show('edit', open.task)} onClose={close} />
-        )}
+        {open?.kind === 'details' && <TaskDetails task={open.task} onClose={close} />}
         {open?.kind === 'delete' && <DeleteTask task={open.task} onClose={close} />}
       </Suspense>
     </TaskActionsContext>

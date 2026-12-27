@@ -42,14 +42,19 @@ export function ActionMenu({ label, anchor, actions, onClose }: Props) {
     return () => element.hidePopover();
   }, [anchor]);
   useLayoutEffect(() => {
-    // O menu fica parado na tela: se o resto rolar, ele perderia o lugar.
-    window.addEventListener('scroll', onClose, { capture: true, passive: true });
+    // O menu fica parado na tela: se o que foi clicado sair do lugar, ele fecha.
+    const { top, left } = anchor.getBoundingClientRect();
+    const scrolled = () => {
+      const now = anchor.getBoundingClientRect();
+      if (Math.abs(now.top - top) + Math.abs(now.left - left) > GAP) onClose();
+    };
+    window.addEventListener('scroll', scrolled, { capture: true, passive: true });
     window.addEventListener('resize', onClose);
     return () => {
-      window.removeEventListener('scroll', onClose, { capture: true });
+      window.removeEventListener('scroll', scrolled, { capture: true });
       window.removeEventListener('resize', onClose);
     };
-  }, [onClose]);
+  }, [anchor, onClose]);
 
   const walk = (event: KeyboardEvent) => {
     const all = buttons();

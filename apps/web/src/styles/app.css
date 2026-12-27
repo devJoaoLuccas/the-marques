@@ -749,21 +749,44 @@ button.task-mini.is-reverted {
 }
 .facts {
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
   margin: 0;
 }
 .facts > div {
   display: grid;
-  grid-template-columns: minmax(96px, 1fr) 2fr;
-  gap: var(--space-3);
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+.facts > .is-wide {
+  grid-column: 1 / -1;
 }
 .facts dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+.facts dt .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--accent-nightwing);
 }
 .facts dd {
   margin: 0;
+  font-weight: 600;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+.facts > .is-wide dd {
+  font-weight: 400;
 }
 
 /* Categorias */

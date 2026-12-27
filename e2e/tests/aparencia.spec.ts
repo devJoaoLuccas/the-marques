@@ -50,6 +50,9 @@ test('as perguntas do primeiro acesso são acessíveis e cabem na tela', async (
 
 for (const theme of ['Escuro', 'Claro']) {
   test(`telas do app são acessíveis no tema ${theme.toLowerCase()}`, async ({ ana, page }) => {
+    // Tela alta: sem isto, a barra de baixo cobre um botão que só precisa rolar para aparecer.
+    const { width = 1280 } = page.viewportSize() ?? {};
+    await page.setViewportSize({ width, height: 2400 });
     await ana.enter();
     await ana.open('/ajustes', 'Ajustes');
     await ana.click(theme);
