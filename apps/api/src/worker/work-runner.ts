@@ -4,6 +4,7 @@ import type { Db } from '../prisma/db.js';
 import { DispatchReminder } from '../modules/avisos/application/dispatch-reminder.js';
 import { PurgeOldNotices } from '../modules/avisos/application/purge-old-notices.js';
 import { PurgeExpired } from '../modules/contas/application/purge-expired.js';
+import { MaintainTasks } from '../modules/tarefas/application/maintain-tasks.js';
 import { after, DAY, HOUR, SECOND, type Clock } from '../shared/clock.js';
 import type { Env } from '../shared/config/env.js';
 import { OutboxProcessor } from '../shared/outbox/outbox-processor.js';
@@ -34,6 +35,7 @@ export class WorkRunner implements OnApplicationShutdown {
     @Inject(DispatchReminder) private readonly reminders: DispatchReminder,
     @Inject(PurgeExpired) private readonly expired: PurgeExpired,
     @Inject(PurgeOldNotices) private readonly oldNotices: PurgeOldNotices,
+    @Inject(MaintainTasks) private readonly tasks: MaintainTasks,
   ) {}
 
   start(): void {
@@ -70,6 +72,7 @@ export class WorkRunner implements OnApplicationShutdown {
     const removed = {
       ...(await this.expired.execute()),
       ...(await this.oldNotices.execute()),
+      ...(await this.tasks.execute()),
       failedOutbox: await this.db.orm.public.Outbox.where((o) =>
         o.failedAt.lt(after(this.clock.now(), -KEEP_FAILED)),
       ).deleteAndCount(),

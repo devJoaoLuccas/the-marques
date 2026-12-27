@@ -3,6 +3,8 @@ import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { AvisosModule } from './modules/avisos/avisos.module.js';
 import { ContasModule } from './modules/contas/contas.module.js';
 import { SessionGuard } from './modules/contas/infra/http/session.guard.js';
+import { HojeModule } from './modules/hoje/hoje.module.js';
+import { TarefasModule } from './modules/tarefas/tarefas.module.js';
 import { ConfigController } from './shared/config/config.controller.js';
 import { ErrorFilter } from './shared/errors/error.filter.js';
 import { createValidationPipe } from './shared/errors/validation.pipe.js';
@@ -14,7 +16,13 @@ export class AppModule {
   static register(options: SharedOptions): DynamicModule {
     return {
       module: AppModule,
-      imports: [SharedModule.register(options), ContasModule, AvisosModule],
+      imports: [
+        SharedModule.register(options),
+        ContasModule,
+        AvisosModule,
+        TarefasModule,
+        HojeModule,
+      ],
       controllers: [ConfigController],
       providers: [
         { provide: APP_FILTER, useClass: ErrorFilter },
