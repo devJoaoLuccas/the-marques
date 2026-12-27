@@ -1,0 +1,37 @@
+{
+	admin off
+}
+
+# Com um domínio, o Caddy pede e renova o certificado sozinho.
+{$APP_DOMAIN::80} {
+	encode zstd gzip
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), geolocation=(), microphone=(), payment=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; style-src-attr 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	}
+
+	@api path /api/* /health
+	handle @api {
+		reverse_proxy api:3000
+	}
+
+	# O nome do arquivo muda junto com o conteúdo: pode ficar guardado para sempre.
+	handle /assets/* {
+		root /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle {
+		root /srv
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

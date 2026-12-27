@@ -1,0 +1,93 @@
+/* Design System The Marques */
+@font-face { font-family: "Google Sans"; src: url("fonts/GoogleSans-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Anton"; src: url("fonts/Anton-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/Barlow-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Variable.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+:root, [data-theme="dark"] {
+  --accent-nightwing: #38bdf8;
+  --accent-robin: #fb6a83;
+  --accent-emerald: #10b981;
+  --accent-gold: #f5c518;
+  --accent-oracle: #bc82fa;
+  --accent-amber: #fb923c;
+  --nightwing-soft: #0f2b3d;
+  --robin-soft: #3a1520;
+  --emerald-soft: #0b2e25;
+  --gold-soft: #342b0c;
+  --oracle-soft: #2b1b40;
+  --amber-soft: #3b2210;
+  --identity-red: #e11d48;
+  --identity-gold: #f5c518;
+  --identity-green: #059669;
+  --chart-in: #0e9f6e;
+  --chart-out: #4c86f5;
+  --bg-canvas: #0b0e14;
+  --bg-surface: #121721;
+  --bg-elevated: #1b2230;
+  --border-subtle: #263042;
+  --border-strong: #3a4863;
+  --border-control: #74839c;
+  --text-primary: #f1f5f9;
+  --text-secondary: #a3b1c6;
+  --text-muted: #8d9bb1;
+  --text-on-accent: #0b0e14;
+  --shadow-raised: 0 8px 24px rgba(0,0,0,0.45);
+}
+[data-theme="light"] {
+  --accent-nightwing: #0369a1;
+  --accent-robin: #be123c;
+  --accent-emerald: #047857;
+  --accent-gold: #855300;
+  --accent-oracle: #7c3aed;
+  --accent-amber: #9a3412;
+  --nightwing-soft: #e0f2fe;
+  --robin-soft: #ffe4e9;
+  --emerald-soft: #ddf6ea;
+  --gold-soft: #fdf1c4;
+  --oracle-soft: #f0e8fe;
+  --amber-soft: #ffebdc;
+  --identity-red: #e11d48;
+  --identity-gold: #f5c518;
+  --identity-green: #059669;
+  --chart-in: #059669;
+  --chart-out: #1d4ed8;
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-control: #64748b;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #596880;
+  --text-on-accent: #ffffff;
+  --shadow-raised: 0 8px 24px rgba(15,23,42,0.14);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --touch-target: 44px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --font-display: "Anton", "Impact", system-ui, sans-serif;
+  --font-voz: "Barlow", system-ui, sans-serif;
+  --font-interface: "Barlow", system-ui, sans-serif;
+  --font-dados: "JetBrains Mono", ui-monospace, monospace;
+}
+.title-screen { font-family: var(--font-display); font-size: 40px; line-height: 48px; font-weight: 400; letter-spacing: 0.5px; }
+.title-section { font-family: var(--font-display); font-size: 22px; line-height: 30px; font-weight: 400; letter-spacing: 0.5px; }
+.voice { font-family: var(--font-voz); font-size: 18px; line-height: 25px; font-weight: 600; }
+.body { font-family: var(--font-interface); font-size: 16px; line-height: 24px; font-weight: 400; }
+.body-strong { font-family: var(--font-interface); font-size: 16px; line-height: 24px; font-weight: 600; }
+.small { font-family: var(--font-interface); font-size: 14px; line-height: 20px; font-weight: 400; }
+.caption { font-family: var(--font-interface); font-size: 13px; line-height: 18px; font-weight: 500; }
+.value-lg { font-family: var(--font-dados); font-size: 28px; line-height: 34px; font-weight: 600; }
+.value { font-family: var(--font-dados); font-size: 16px; line-height: 24px; font-weight: 500; }

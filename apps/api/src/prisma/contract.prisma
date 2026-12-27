@@ -1,0 +1,199 @@
+// use prisma-8
+
+// Colunas terminadas em `_enc` guardam texto cifrado com a chave da conta (PRO-01).
+// Colunas terminadas em `_lookup` guardam HMAC, usado só para localizar um registro.
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum TokenPurpose {
+  @@type("pg/text@1")
+  ConfirmEmail  = "confirm_email"
+  ResetPassword = "reset_password"
+  LinkGoogle    = "link_google"
+}
+
+enum IdentityProvider {
+  @@type("pg/text@1")
+  Password = "password"
+  Google   = "google"
+}
+
+enum ReminderStatus {
+  @@type("pg/text@1")
+  Pending = "pending"
+  Sent    = "sent"
+}
+
+model LookupKey {
+  id          String   @id
+  wrappedKey  String   @map("wrapped_key")
+  masterKeyId String   @map("master_key_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("lookup_key")
+}
+
+model User {
+  id              Uuid      @id
+  emailEnc        String    @map("email_enc")
+  emailLookup     String    @unique @map("email_lookup")
+  nameEnc         String    @map("name_enc")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  key               UserKey?
+  preference        Preference?
+  identities        Identity[]
+  sessions          Session[]
+  authTokens        AuthToken[]
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
+  reminders         Reminder[]
+  outbox            Outbox[]
+
+  @@map("user")
+}
+
+model UserKey {
+  userId      Uuid   @id @map("user_id")
+  wrappedKey  String @map("wrapped_key")
+  masterKeyId String @map("master_key_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([masterKeyId])
+  @@map("user_key")
+}
+
+model Preference {
+  userId   Uuid   @id @map("user_id")
+  timezone String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("preference")
+}
+
+model Identity {
+  id            Uuid             @id
+  userId        Uuid             @map("user_id")
+  provider      IdentityProvider
+  subjectLookup String?          @unique @map("subject_lookup")
+  passwordHash  String?          @map("password_hash")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+  @@map("identity")
+}
+
+model Session {
+  id         Uuid     @id
+  userId     Uuid     @map("user_id")
+  tokenHash  String   @unique @map("token_hash")
+  deviceEnc  String   @map("device_enc")
+  ipEnc      String   @map("ip_enc")
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastSeenAt DateTime @map("last_seen_at")
+  expiresAt  DateTime @map("expires_at")
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushSubscriptions PushSubscription[]
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("session")
+}
+
+model AuthToken {
+  id         Uuid         @id
+  userId     Uuid         @map("user_id")
+  purpose    TokenPurpose
+  tokenHash  String       @unique @map("token_hash")
+  payloadEnc String?      @map("payload_enc")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  expiresAt  DateTime     @map("expires_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("auth_token")
+}
+
+model Throttle {
+  key          String   @id
+  hits         Int
+  windowEndsAt DateTime @map("window_ends_at")
+
+  @@index([windowEndsAt])
+  @@map("throttle")
+}
+
+model Notification {
+  id        Uuid      @id
+  userId    Uuid      @map("user_id")
+  titleEnc  String    @map("title_enc")
+  bodyEnc   String    @map("body_enc")
+  createdAt DateTime  @default(now()) @map("created_at")
+  readAt    DateTime? @map("read_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notification")
+}
+
+model PushSubscription {
+  id              Uuid     @id
+  userId          Uuid     @map("user_id")
+  sessionId       Uuid     @map("session_id")
+  endpointLookup  String   @unique @map("endpoint_lookup")
+  subscriptionEnc String   @map("subscription_enc")
+  deviceEnc       String   @map("device_enc")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
+  @@map("push_subscription")
+}
+
+model Reminder {
+  id        Uuid           @id
+  userId    Uuid           @map("user_id")
+  uniqueKey String         @map("unique_key")
+  titleEnc  String         @map("title_enc")
+  bodyEnc   String         @map("body_enc")
+  dueAt     DateTime       @map("due_at")
+  status    ReminderStatus @default(Pending)
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, uniqueKey])
+  @@index([status, dueAt])
+  @@map("reminder")
+}
+
+model Outbox {
+  id          Uuid      @id
+  userId      Uuid      @map("user_id")
+  type        String
+  payloadEnc  String    @map("payload_enc")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  availableAt DateTime  @map("available_at")
+  attempts    Int       @default(0)
+  failedAt    DateTime? @map("failed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([failedAt, availableAt])
+  @@map("outbox")
+}
