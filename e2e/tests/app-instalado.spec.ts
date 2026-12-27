@@ -54,27 +54,31 @@ test('mostra o aviso com o app fechado', async ({ ana, page, context }) => {
   });
   await client.send('ServiceWorker.enable');
   const registrationId = await registered;
+  // Consultar os avisos enquanto o Chromium ainda mostra um pode apagá-lo: antes, espera ele aparecer.
+  const displayed = new Promise<void>((resolve) => {
+    client.on('BackgroundService.backgroundServiceEventReceived', ({ backgroundServiceEvent }) => {
+      if (backgroundServiceEvent.eventName === 'Notification displayed') resolve();
+    });
+  });
+  await client.send('BackgroundService.startObserving', { service: 'notifications' });
+  await client.send('BackgroundService.setRecording', {
+    shouldRecord: true,
+    service: 'notifications',
+  });
   await page.close();
 
-  const deliver = () =>
-    client.send('ServiceWorker.deliverPushMessage', {
-      origin: APP_URL,
-      registrationId,
-      data: JSON.stringify({ id: 'a1', title: 'Pagar a luz', body: 'Vence hoje' }),
-    });
-  const shown = () =>
-    worker.evaluate(async () => {
-      const scope = globalThis as unknown as { registration: ServiceWorkerRegistration };
-      const notices = await scope.registration.getNotifications();
-      return notices.map(({ title, body, tag }) => ({ title, body, tag }));
-    });
-  // O Chromium às vezes aceita o aviso e não o guarda. Entregar de novo não duplica, pela tag.
-  await expect(async () => {
-    await deliver();
-    await expect
-      .poll(shown, { timeout: 2_000 })
-      .toEqual([{ title: 'Pagar a luz', body: 'Vence hoje', tag: 'a1' }]);
-  }).toPass({ timeout: 15_000 });
+  await client.send('ServiceWorker.deliverPushMessage', {
+    origin: APP_URL,
+    registrationId,
+    data: JSON.stringify({ id: 'a1', title: 'Pagar a luz', body: 'Vence hoje' }),
+  });
+  await displayed;
+  const shown = await worker.evaluate(async () => {
+    const scope = globalThis as unknown as { registration: ServiceWorkerRegistration };
+    const notices = await scope.registration.getNotifications();
+    return notices.map(({ title, body, tag }) => ({ title, body, tag }));
+  });
+  expect(shown).toEqual([{ title: 'Pagar a luz', body: 'Vence hoje', tag: 'a1' }]);
 });
 
 test('leva o aviso de teste até a central', async ({ ana, page }) => {

@@ -1,0 +1,37 @@
+name: Imagens
+
+# No PR, só quando muda algo que afeta a montagem das imagens. Na main, sempre.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - deploy/**
+      - .dockerignore
+      - .github/workflows/imagens.yml
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.base.json
+      - apps/*/package.json
+      - apps/*/tsconfig*.json
+      - apps/*/*.ts
+      - packages/*/package.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imagens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  imagens:
+    name: Imagens de produção
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f deploy/api.Dockerfile .
+      - run: docker build -f deploy/web.Dockerfile .
+      - run: docker build deploy/backup
