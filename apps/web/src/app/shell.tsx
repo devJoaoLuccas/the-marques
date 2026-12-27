@@ -83,13 +83,11 @@ export function Shell() {
           <img className="mark-r" alt="" src="/simbolos/r-512.png" />
           <span className="title-section">The Marques</span>
         </div>
+        <NavItem item={NOTICES} count={unread} iconOnly={collapsed} />
         {[TODAY, ...MODULES].map((item) => (
           <NavItem key={item.path} item={item} iconOnly={collapsed} />
         ))}
         <span className="spacer" />
-        <PersonMenu />
-        <NavItem item={NOTICES} count={unread} iconOnly={collapsed} />
-        <NavItem item={SETTINGS} iconOnly={collapsed} />
         <button
           type="button"
           className="nav-item nav-button"
@@ -100,6 +98,7 @@ export function Shell() {
           <Icon icon={collapsed ? faAnglesRight : faAnglesLeft} />
           <span>{collapsed ? 'Abrir menu' : 'Recolher menu'}</span>
         </button>
+        <PersonMenu />
       </nav>
       <div>
         <OfflineBanner />

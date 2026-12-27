@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderApp, stubApi } from '../../test/render-app';
 import { RequireSession } from '../features/contas/routes';
@@ -52,6 +52,18 @@ describe('menu lateral', () => {
     expect(screen.getByRole('button', { name: 'Recolher menu' })).toBeTruthy();
   });
 
+  it('põe os avisos antes de Hoje e o recolher logo acima da pessoa', async () => {
+    open();
+    const button = await screen.findByRole('button', { name: 'Recolher menu' });
+    const sidebar = button.closest('nav');
+    if (!sidebar) throw new Error('O botão saiu do menu lateral.');
+    expect(within(sidebar).getAllByRole('link')[0]?.textContent).toBe('Avisos');
+    expect(within(sidebar).getAllByRole('link')[1]?.textContent).toBe('Hoje');
+    expect(button.nextElementSibling?.className).toBe('person');
+    // Ajustes fica só nas opções da pessoa.
+    expect(within(sidebar).queryByRole('link', { name: 'Ajustes' })).toBeNull();
+  });
+
   it('lembra a escolha neste aparelho', async () => {
     localStorage.setItem('marques:menu', 'recolhido');
     open();
@@ -78,9 +90,12 @@ describe('opções da pessoa', () => {
     expect(signOuts(calls)).toBe(1);
   });
 
-  it('leva ao perfil', async () => {
+  it.each([
+    ['Perfil', '/perfil'],
+    ['Ajustes', '/ajustes'],
+  ])('leva a %s', async (name, path) => {
     const { user, router } = open();
-    await user.click(await screen.findByRole('link', { name: 'Perfil', hidden: true }));
-    expect(router.state.location.pathname).toBe('/perfil');
+    await user.click(await screen.findByRole('link', { name, hidden: true }));
+    expect(router.state.location.pathname).toBe(path);
   });
 });

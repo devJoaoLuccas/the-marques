@@ -1,4 +1,4 @@
-import { faRightFromBracket, faUser } from '@fortawesome/free-solid-svg-icons';
+import { faGear, faRightFromBracket, faUser } from '@fortawesome/free-solid-svg-icons';
 import { useId, useRef } from 'react';
 import { Link } from 'react-router';
 import { useMe } from '../features/contas/session';
@@ -40,6 +40,10 @@ export function PersonMenu() {
         <Link className="nav-item" to="/perfil" onClick={close}>
           <Icon icon={faUser} />
           <span>Perfil</span>
+        </Link>
+        <Link className="nav-item" to="/ajustes" onClick={close}>
+          <Icon icon={faGear} />
+          <span>Ajustes</span>
         </Link>
         <button
           type="button"
