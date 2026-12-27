@@ -8,8 +8,16 @@ export class Profile {
     const { accounts } = this.deps.unitOfWork.stores;
     const account = await accounts.findById(userId);
     if (!account) throw notFound();
-    const { id, name, email, timezone, avatar } = account;
-    return { id, name, email, timezone, avatar, signInMethods: await accounts.methods(userId) };
+    const { id, name, email, timezone, avatar, avatarAnswered } = account;
+    return {
+      id,
+      name,
+      email,
+      timezone,
+      avatar,
+      askAvatar: avatar === null && !avatarAnswered,
+      signInMethods: await accounts.methods(userId),
+    };
   }
 
   async update(userId: string, changes: ProfileChanges) {

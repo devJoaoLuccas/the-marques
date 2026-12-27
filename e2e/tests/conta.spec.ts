@@ -61,6 +61,7 @@ test('volta para a tela que a pessoa tentou abrir', async ({ ana, page }) => {
   await page.goto('/financeiro');
   await expect(ana.heading('Entrar')).toBeVisible();
   await ana.signIn();
+  await ana.skipAvatar();
   await expect(ana.heading('Financeiro')).toBeVisible();
 });
 
@@ -91,6 +92,21 @@ test('avisa quando o link do e-mail não vale mais e envia outro', async ({ ana,
   await page.getByLabel('E-mail').fill(ana.email);
   await ana.click('Enviar novo link');
   await expect(ana.heading('Confira seu e-mail')).toBeVisible();
+});
+
+test('escolhe o ícone no primeiro acesso e não é perguntado de novo', async ({ ana, page }) => {
+  await ana.signUp();
+  await ana.confirm();
+  await ana.signIn();
+  await expect(ana.heading('Escolha seu ícone')).toBeVisible();
+  await page.getByRole('button', { name: 'Coringa' }).click();
+  await ana.click('Continuar');
+  await expect(ana.heading('Hoje')).toBeVisible();
+  await ana.open('/ajustes', 'Ajustes');
+  await expect(page.getByRole('button', { name: 'Coringa' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('escolhe um ícone, que continua depois de abrir o app de novo', async ({ ana, page }) => {

@@ -196,3 +196,25 @@ select.input {
   font-size: 13px;
   font-weight: 400;
 }
+
+/* Escolha do ícone no primeiro acesso. As ações ficam sempre à vista. */
+.first-avatar {
+  min-height: 100dvh;
+}
+.first-avatar-actions {
+  position: sticky;
+  bottom: 0;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+@container app (min-width: 900px) {
+  .first-avatar .avatar-grid {
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  }
+  .first-avatar .avatar-option .avatar {
+    width: 96px;
+    height: 96px;
+  }
+}

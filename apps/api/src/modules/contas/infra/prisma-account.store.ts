@@ -38,7 +38,7 @@ export class PrismaAccountStore implements AccountStore {
     return identity?.userId ?? null;
   }
 
-  async create(input: Omit<Account, 'id' | 'avatar'>): Promise<Account> {
+  async create(input: Omit<Account, 'id' | 'avatar' | 'avatarAnswered'>): Promise<Account> {
     const id = randomUUID();
     const emailLookup = await this.emailLookup(input.email);
     const cipher = this.vault.newUserCipher(id);
@@ -51,7 +51,7 @@ export class PrismaAccountStore implements AccountStore {
     });
     await this.db.orm.public.UserKey.create({ userId: id, ...cipher.wrapped });
     await this.db.orm.public.Preference.create({ userId: id, timezone: input.timezone });
-    return { id, avatar: null, ...input };
+    return { id, avatar: null, avatarAnswered: false, ...input };
   }
 
   async confirm(id: string, input: { name: string; at: Date }): Promise<void> {
@@ -70,7 +70,12 @@ export class PrismaAccountStore implements AccountStore {
       });
     }
     if (Object.keys(preference).length > 0) {
-      await this.db.orm.public.Preference.where({ userId: id }).updateAll(preference);
+      // Ficar com a inicial também é uma resposta: a pergunta do primeiro acesso não volta.
+      const answered = preference.avatar === undefined ? {} : { avatarAnswered: true };
+      await this.db.orm.public.Preference.where({ userId: id }).updateAll({
+        ...preference,
+        ...answered,
+      });
     }
   }
 
@@ -138,6 +143,7 @@ export class PrismaAccountStore implements AccountStore {
       name: cipher.decrypt(row.nameEnc, nameAt(row.id)),
       timezone: preference.timezone,
       avatar: preference.avatar,
+      avatarAnswered: preference.avatarAnswered,
       confirmedAt: row.emailVerifiedAt,
     };
   }
