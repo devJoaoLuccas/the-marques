@@ -1,8 +1,11 @@
 import {
   faBrain,
   faCalendarDays,
+  faFolder,
   faListCheck,
   faRepeat,
+  faSquareCheck,
+  faTag,
   faWallet,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
@@ -18,7 +21,7 @@ export interface AppModule {
   /** O que o módulo faz, em poucas palavras. */
   about: string;
   /** As páginas do módulo, quando ele tem mais de uma. A primeira é a dele mesmo. */
-  pages?: { path: string; title: string }[];
+  pages?: Pick<AppModule, 'path' | 'title' | 'icon'>[];
   /** O que dizer enquanto o módulo não fica pronto. */
   soon?: string;
 }
@@ -31,9 +34,9 @@ export const MODULES: AppModule[] = [
     about: 'Tarefas do dia, projetos e lembretes',
     icon: faListCheck,
     pages: [
-      { path: '/tarefas', title: 'Tarefas' },
-      { path: '/tarefas/projetos', title: 'Projetos' },
-      { path: '/tarefas/categorias', title: 'Categorias' },
+      { path: '/tarefas', title: 'Tarefas', icon: faSquareCheck },
+      { path: '/tarefas/projetos', title: 'Projetos', icon: faFolder },
+      { path: '/tarefas/categorias', title: 'Categorias', icon: faTag },
     ],
   },
   {

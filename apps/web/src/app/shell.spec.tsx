@@ -82,6 +82,38 @@ describe('menu lateral', () => {
     expect(sidebar.getByRole('link', { name: 'Tarefas' }).getAttribute('aria-current')).toBeNull();
   });
 
+  it.each(['aberto', 'recolhido'])('mostra as páginas com ícone no menu %s', async (menu) => {
+    localStorage.setItem('marques:menu', menu);
+    const { user, router } = open();
+    const group = await screen.findByRole('button', { name: 'Tarefas' });
+    const sidebar = within(group.closest('nav') as HTMLElement);
+    expect(sidebar.queryByRole('link', { name: 'Projetos' })).toBeNull();
+    await user.click(group);
+    for (const name of ['Tarefas', 'Projetos', 'Categorias']) {
+      const page = sidebar.getByRole('link', { name });
+      expect(page.querySelector('.icon')).toBeTruthy();
+      // Sem o nome à vista, ele aparece ao passar o mouse.
+      expect(page.getAttribute('title')).toBe(menu === 'recolhido' ? name : null);
+    }
+    await user.click(sidebar.getByRole('link', { name: 'Categorias' }));
+    expect(router.state.location.pathname).toBe('/tarefas/categorias');
+    expect(group.getAttribute('aria-expanded')).toBe('true');
+    await user.click(group);
+    expect(sidebar.queryByRole('link', { name: 'Categorias' })).toBeNull();
+  });
+
+  it('fecha a lista de páginas ao sair do módulo', async () => {
+    const { user } = open();
+    const group = await screen.findByRole('button', { name: 'Tarefas' });
+    const sidebar = within(group.closest('nav') as HTMLElement);
+    await user.click(group);
+    await user.click(sidebar.getByRole('link', { name: 'Projetos' }));
+    await user.click(sidebar.getByRole('link', { name: 'Agenda' }));
+    expect(group.getAttribute('aria-expanded')).toBe('false');
+    await user.click(group);
+    expect(group.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('volta para Hoje pelo símbolo do Robin', async () => {
     const { user, router } = open('/agenda');
     await user.click(await screen.findByRole('link', { name: 'The Marques' }));

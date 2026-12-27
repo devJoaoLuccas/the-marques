@@ -37,7 +37,7 @@ export function ModulePage({ module, title = module.title, children }: Props) {
   );
 }
 
-/** Aparecem quando o menu lateral não mostra as páginas: no celular e com o menu recolhido. */
+/** Só no celular, onde não há menu lateral para mostrar as páginas. */
 function ModuleTabs({ module: { title, pages, path: root } }: { module: AppModule }) {
   if (!pages) return null;
   return (

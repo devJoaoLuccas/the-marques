@@ -117,6 +117,10 @@ test('as telas ocupam a largura toda, com o menu aberto ou recolhido', async ({
   await expectAccessible(page);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Abrir menu' })).toBeVisible();
+  await menu.getByRole('button', { name: 'Tarefas' }).click();
+  await menu.getByRole('link', { name: 'Projetos' }).click();
+  await expect(ana.heading('Projetos')).toBeVisible();
+  await expectAccessible(page);
   await menu.getByRole('link', { name: 'Agenda' }).click();
   await expect(ana.heading('Agenda')).toBeVisible();
 });

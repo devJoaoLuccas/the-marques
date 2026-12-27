@@ -150,14 +150,14 @@ select.input {
 @container app (min-width: 900px) {
   .is-collapsed .sidebar .brand,
   .is-collapsed .sidebar > .person,
-  .is-collapsed .sidebar > .nav-item {
+  .is-collapsed .sidebar .nav-item {
     position: relative;
     justify-content: center;
     padding-inline: 0;
   }
   .is-collapsed .brand .title-section,
   .is-collapsed .sidebar > .person > span:last-child,
-  .is-collapsed .sidebar > .nav-item > span:not(.nav-count) {
+  .is-collapsed .sidebar .nav-item > span:not(.nav-count) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -489,7 +489,7 @@ button.task-mini.is-reverted {
   gap: var(--space-2);
 }
 
-/* Páginas de um módulo: no menu lateral, embaixo do nome. Sem o menu, viram abas. */
+/* Páginas de um módulo: no menu lateral, embaixo do nome. No celular, viram abas. */
 .nav-button > .icon:last-child:not(:first-child) {
   width: 12px;
   height: 12px;
@@ -514,6 +514,20 @@ button.task-mini.is-reverted {
 .nav-pages[hidden] {
   display: none;
 }
+@container app (min-width: 900px) {
+  .is-collapsed .nav-button > .icon:last-child:not(:first-child) {
+    position: absolute;
+    right: 0;
+    width: 8px;
+    height: 8px;
+  }
+  .is-collapsed .nav-pages {
+    margin: 0;
+    padding: var(--space-1) 0;
+    border: solid var(--border-strong);
+    border-width: 1px 0;
+  }
+}
 .module-tabs {
   display: flex;
   border-bottom: 1px solid var(--border-strong);
@@ -537,11 +551,8 @@ button.task-mini.is-reverted {
   color: var(--accent-nightwing);
 }
 @container app (min-width: 900px) {
-  .shell:not(.is-collapsed) .module-tabs {
+  .module-tabs {
     display: none;
-  }
-  .module-tabs a {
-    flex: none;
   }
 }
 

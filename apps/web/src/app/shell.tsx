@@ -51,14 +51,16 @@ interface NavItemProps {
   count?: number;
   /** Só o ícone à vista: o nome aparece ao passar o mouse e segue para o leitor de tela. */
   iconOnly?: boolean;
+  /** Marca o item só no próprio endereço, e não nos que ficam dentro dele. */
+  end?: boolean;
 }
 
-function NavItem({ item, count = 0, iconOnly = false }: NavItemProps) {
+function NavItem({ item, count = 0, iconOnly = false, end = item.path === '/' }: NavItemProps) {
   return (
     <NavLink
       className="nav-item"
       to={item.path}
-      end={item.path === '/'}
+      end={end}
       title={iconOnly ? item.title : undefined}
     >
       <Icon icon={item.icon} />
@@ -77,16 +79,22 @@ function NavItem({ item, count = 0, iconOnly = false }: NavItemProps) {
 function NavGroup({
   module,
   pages,
+  iconOnly,
 }: {
   module: AppModule;
-  pages: NonNullable<AppModule['pages']>;
+  pages: Item[];
+  iconOnly: boolean;
 }) {
   const { pathname } = useLocation();
   const id = useId();
   const inside = pathname === module.path || pathname.startsWith(`${module.path}/`);
   // Entrar no módulo abre a lista e sair fecha. No mesmo lugar, vale o último clique.
-  const [clicked, setClicked] = useState({ inside, open: inside });
-  const open = clicked.inside === inside ? clicked.open : inside;
+  const [open, setOpen] = useState(inside);
+  const [wasInside, setWasInside] = useState(inside);
+  if (wasInside !== inside) {
+    setWasInside(inside);
+    setOpen(inside);
+  }
   return (
     <>
       <button
@@ -94,18 +102,17 @@ function NavGroup({
         className={`nav-item nav-button ${inside && !open ? 'is-inside' : ''}`.trim()}
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setClicked({ inside, open: !open })}
+        title={iconOnly ? module.title : undefined}
+        onClick={() => setOpen(!open)}
       >
         <Icon icon={module.icon} />
         <span>{module.title}</span>
         <Icon icon={faChevronDown} />
       </button>
       <ul id={id} className="nav-pages" hidden={!open}>
-        {pages.map(({ path, title }) => (
-          <li key={path}>
-            <NavLink className="nav-item" to={path} end={path === module.path}>
-              <span>{title}</span>
-            </NavLink>
+        {pages.map((page) => (
+          <li key={page.path}>
+            <NavItem item={page} iconOnly={iconOnly} end={page.path === module.path} />
           </li>
         ))}
       </ul>
@@ -146,8 +153,8 @@ function Frame() {
         <NavItem item={NOTICES} count={unread} iconOnly={collapsed} />
         <NavItem item={TODAY} iconOnly={collapsed} />
         {mine.map((module) =>
-          module.pages && !collapsed ? (
-            <NavGroup key={module.path} module={module} pages={module.pages} />
+          module.pages ? (
+            <NavGroup key={module.path} module={module} pages={module.pages} iconOnly={collapsed} />
           ) : (
             <NavItem key={module.path} item={module} iconOnly={collapsed} />
           ),
