@@ -1,13 +1,7 @@
-import { faBell, faDownload } from '@fortawesome/free-solid-svg-icons';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
 import { dayText } from '../../shared/lib/dates';
 import { useNow } from '../../shared/lib/hooks';
-import { Icon } from '../../shared/ui/icon';
 import { LoadingList } from '../../shared/ui/loading';
-import { LoadError, Panel, Screen } from '../../shared/ui/screen';
-import { isInstalled } from '../ajustes/install';
-import { pushState } from '../avisos/push';
+import { LoadError, Screen } from '../../shared/ui/screen';
 import { useMe } from '../contas/session';
 import { Avatar } from '../perfil/avatar';
 import { doneText, isLate } from '../tarefas/plan';
@@ -18,14 +12,7 @@ export function TodayPage() {
   const me = useMe();
   return (
     <Screen title="Hoje" subtitle={dayText(useNow(), me.timezone)}>
-      {me.modules.includes('tarefas') ? (
-        <TasksToday />
-      ) : (
-        <>
-          <DayBar text="Bom ter você aqui." />
-          <PreparePanel />
-        </>
-      )}
+      {me.modules.includes('tarefas') ? <TasksToday /> : <DayBar text="Bom ter você aqui." />}
     </Screen>
   );
 }
@@ -83,30 +70,6 @@ function TasksToday() {
         <h2 className="title-section">Seu dia</h2>
         <DayPeriodsList date={date} tasks={today} />
       </section>
-      <PreparePanel />
     </>
-  );
-}
-
-function PreparePanel() {
-  const { data: push } = useQuery({ queryKey: ['push-state'], queryFn: pushState, gcTime: 0 });
-  const needsInstall = !isInstalled();
-  const needsPush = push === 'off' || push === 'needs-install';
-  if (!needsInstall && !needsPush) return null;
-  return (
-    <Panel title="Prepare o app">
-      {needsInstall && (
-        <Link className="button button-secondary" to="/ajustes">
-          <Icon icon={faDownload} />
-          Instalar neste aparelho
-        </Link>
-      )}
-      {needsPush && (
-        <Link className="button button-secondary" to="/ajustes">
-          <Icon icon={faBell} />
-          Ativar os avisos
-        </Link>
-      )}
-    </Panel>
   );
 }
