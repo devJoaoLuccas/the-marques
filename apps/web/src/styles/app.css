@@ -1003,6 +1003,18 @@ button.task-mini.is-reverted {
 .checklist label.is-done .checklist-text {
   text-decoration: line-through;
 }
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.pager .icon-button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
 .checklist-summary > div {
   flex-wrap: nowrap;
   align-items: center;

@@ -2,6 +2,7 @@ import { faFilePdf, faListUl } from '@fortawesome/free-solid-svg-icons';
 import { useOnline } from '../../shared/lib/hooks';
 import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
+import { Pager, usePages } from '../../shared/ui/pager';
 import type { Task } from './plan';
 import { useCheckItem, useExportChecklist, type ChecklistItem } from './tasks';
 
@@ -19,6 +20,7 @@ export const checkedText = (items: ChecklistItem[]) =>
 export function Checklist({ task, items, onCheck }: Props) {
   const online = useOnline();
   const check = useCheckItem(task.id, (itemId, done) => onCheck(itemId, !done));
+  const pages = usePages(items.length);
   const pdf = useExportChecklist();
   return (
     <section className="checklist" aria-label="Lista">
@@ -41,7 +43,7 @@ export function Checklist({ task, items, onCheck }: Props) {
         </Button>
       </div>
       <ul>
-        {items.map(({ id, text, quantity, done }) => (
+        {items.slice(pages.start, pages.end).map(({ id, text, quantity, done }) => (
           <li key={id}>
             <label className={done ? 'is-done' : undefined}>
               <span className="check">
@@ -61,6 +63,7 @@ export function Checklist({ task, items, onCheck }: Props) {
           </li>
         ))}
       </ul>
+      <Pager label="itens" total={items.length} pages={pages} />
     </section>
   );
 }

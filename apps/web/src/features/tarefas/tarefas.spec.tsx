@@ -730,6 +730,46 @@ describe('lista dentro da tarefa (TAR-11)', () => {
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /Arroz/ }).checked).toBe(true);
   });
 
+  it('mostra 10 itens por página', async () => {
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      id: `n${i}`,
+      text: `Produto ${i + 1}`,
+      quantity: '',
+      done: false,
+    }));
+    const { user } = await openDetails({
+      'GET /tasks/without-date': { body: [{ ...shopping, items }] },
+    });
+    expect(screen.getAllByRole('checkbox', { name: /Produto/ })).toHaveLength(10);
+    expect(screen.getByText('0 de 12')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }));
+    expect(screen.getByText('11 a 12 de 12')).toBeTruthy();
+    expect(screen.getAllByRole('checkbox', { name: /Produto/ })).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }));
+    expect(screen.getByRole('checkbox', { name: 'Produto 12' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Página anterior' }));
+    expect(screen.getByRole('checkbox', { name: 'Produto 1' })).toBeTruthy();
+  });
+
+  it('ao passar de 10 itens na edição, segue para a página nova e volta quando ela esvazia', async () => {
+    const { user, sent } = open('/tarefas', { 'POST /tasks': { status: 201, body: shopping } });
+    await user.click(await screen.findByRole('button', { name: 'Nova tarefa' }));
+    await user.type(await screen.findByLabelText('O que precisa ser feito'), 'Feira');
+    await user.click(screen.getByRole('button', { name: 'Criar lista' }));
+    const names = Array.from({ length: 11 }, (_, i) => `p${i + 1}`);
+    await user.type(screen.getByLabelText('Item 1'), names.join('{Enter}'));
+    expect(screen.getByText('11 a 11 de 11')).toBeTruthy();
+    expect(screen.queryByLabelText('Item 1')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Remover p11' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Item 10').value).toBe('p10');
+    expect(screen.queryByRole('button', { name: 'Próxima página' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Pronto' }));
+    await user.click(screen.getByRole('button', { name: 'Criar tarefa' }));
+    await waitFor(() => expect(sent('POST /tasks')).toHaveLength(1));
+    const [body] = sent('POST /tasks') as [{ items: { text: string }[] }];
+    expect(body.items.map(({ text }) => text)).toEqual(names.slice(0, 10));
+  });
+
   it('avisa quando o PDF não sai', async () => {
     const { user } = await openDetails({ 'GET /tasks/t1/checklist': failure });
     await user.click(screen.getByRole('button', { name: 'Exportar em PDF' }));
