@@ -90,14 +90,29 @@ describe('criar conta', () => {
     const { user, calls } = open('/criar-conta');
     await user.type(screen.getByLabelText('Nome'), 'Ana');
     await user.type(screen.getByLabelText('E-mail'), 'ana@x');
-    await user.type(screen.getByLabelText('Senha'), '14 caracteres!{Enter}');
+    await user.type(screen.getByLabelText('Senha'), 'The-Marque!{Enter}');
     expect(screen.getByText(/Digite um e-mail completo/)).toBeTruthy();
-    expect(screen.getByText(/^Use 15 caracteres ou mais/)).toBeTruthy();
+    expect(screen.getByText(/^Use 12 caracteres ou mais/)).toBeTruthy();
     expect(calls.filter((c) => c.route.startsWith('POST'))).toEqual([]);
   });
 
+  it('só envia quando as duas senhas são iguais', async () => {
+    const { user, calls } = open('/criar-conta', { 'POST /auth/sign-up': { status: 202 } });
+    const posts = () => calls.filter((c) => c.route === 'POST /auth/sign-up');
+    await user.type(screen.getByLabelText('Nome'), 'Ana');
+    await user.type(screen.getByLabelText('E-mail'), 'ana@x.com');
+    await user.type(screen.getByLabelText('Senha'), 'The-Marques!{Enter}');
+    expect(screen.getByText('Repita a senha.')).toBeTruthy();
+    await user.type(screen.getByLabelText('Repita a senha'), 'The-Marques?{Enter}');
+    expect(screen.getByText('As senhas não são iguais.')).toBeTruthy();
+    expect(posts()).toEqual([]);
+    await user.type(screen.getByLabelText('Repita a senha'), '{Backspace}!{Enter}');
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(posts()[0]?.body).toMatchObject({ password: 'The-Marques!' });
+  });
+
   it('mostra no campo o erro que só a API descobre, até a pessoa mudar a senha', async () => {
-    const message = 'Esta senha já apareceu em vazamentos. Escolha outra frase.';
+    const message = 'Esta senha já apareceu em vazamentos. Escolha outra.';
     const { user } = open('/criar-conta', {
       'POST /auth/sign-up': {
         status: 422,
@@ -106,7 +121,8 @@ describe('criar conta', () => {
     });
     await user.type(screen.getByLabelText('Nome'), 'Ana');
     await user.type(screen.getByLabelText('E-mail'), 'ana@x.com');
-    await user.type(screen.getByLabelText('Senha'), 'uma frase bem comum{Enter}');
+    await user.type(screen.getByLabelText('Senha'), 'Senha@123456');
+    await user.type(screen.getByLabelText('Repita a senha'), 'Senha@123456{Enter}');
     await screen.findByText(message);
     expect(screen.getByLabelText('Senha').getAttribute('aria-invalid')).toBe('true');
     await user.type(screen.getByLabelText('Senha'), '!');

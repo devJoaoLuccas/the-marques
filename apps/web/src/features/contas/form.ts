@@ -2,18 +2,24 @@ import { useState, type ChangeEvent } from 'react';
 import { ApiError } from '../../shared/api/api-error';
 
 const EMAIL = /^\S+@[^\s@]+\.[^\s@.]{2,}$/;
-export const MIN_PASSWORD = 15;
-export const PASSWORD_HINT = `${MIN_PASSWORD} caracteres ou mais. Uma frase com espaços funciona bem.`;
+export const MIN_PASSWORD = 12;
+export const PASSWORD_HINT = `${MIN_PASSWORD} caracteres ou mais, com uma letra maiúscula e um caractere especial, como ! ou @.`;
 
 export const checks = {
   name: (value: string) => (value.trim() ? undefined : 'Digite seu nome.'),
   email: (value: string) =>
     EMAIL.test(value.trim()) ? undefined : 'Digite um e-mail completo, como voce@exemplo.com.',
   password: (value: string) => (value ? undefined : 'Digite sua senha.'),
-  newPassword: (value: string) =>
-    Array.from(value).length >= MIN_PASSWORD
-      ? undefined
-      : `Use ${MIN_PASSWORD} caracteres ou mais. Uma frase com espaços funciona bem.`,
+  newPassword: (value: string) => {
+    if (Array.from(value).length < MIN_PASSWORD) return `Use ${MIN_PASSWORD} caracteres ou mais.`;
+    if (!/\p{Lu}/u.test(value)) return 'Inclua uma letra maiúscula.';
+    if (!/[\p{P}\p{S}]/u.test(value)) return 'Inclua um caractere especial, como ! ou @.';
+    return undefined;
+  },
+  repeated: (password: string) => (value: string) => {
+    if (!value) return 'Repita a senha.';
+    return value === password ? undefined : 'As senhas não são iguais.';
+  },
 };
 
 type Check = (value: string) => string | undefined;

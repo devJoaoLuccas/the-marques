@@ -9,7 +9,8 @@ test('cria a conta, confirma pelo e-mail, entra e sai', async ({ ana, page }) =>
   await expect(ana.heading('Entrar')).toBeVisible();
   await page.goBack();
   await expect(ana.heading('Entrar')).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('marques:dados'))).not.toContain(ana.email);
+  const stored = await page.evaluate(() => localStorage.getItem('marques:dados'));
+  expect(stored ?? '').not.toContain(ana.email);
 });
 
 test('explica o erro e leva o foco ao campo com problema', async ({ ana, page }) => {
@@ -20,7 +21,7 @@ test('explica o erro e leva o foco ao campo com problema', async ({ ana, page })
   await page.getByLabel('E-mail').fill(ana.email);
   await ana.password().fill('curta');
   await ana.click('Criar conta');
-  await expect(page.getByText('Use 15 caracteres ou mais.')).toBeVisible();
+  await expect(page.getByText('Use 12 caracteres ou mais.')).toBeVisible();
   await expect(ana.password()).toBeFocused();
 });
 
@@ -42,13 +43,14 @@ test('recupera a senha e desconecta o outro aparelho', async ({ ana, page, brows
 
   await other.page.goto(await linkFor(ana.email, 'Crie uma nova senha'));
   await expect(other.page).toHaveURL(/\/nova-senha$/);
-  await other.password('Nova senha').fill('outra frase bem comprida');
+  await other.password('Nova senha').fill('Outra-senha-1');
+  await other.password('Repita a nova senha').fill('Outra-senha-1');
   await other.click('Trocar a senha');
   await expect(other.page.getByText('Senha trocada. Entre com a nova senha.')).toBeVisible();
 
   await page.reload();
   await expect(ana.heading('Entrar')).toBeVisible();
-  await ana.signIn('outra frase bem comprida');
+  await ana.signIn('Outra-senha-1');
   await expect(ana.heading('Hoje')).toBeVisible();
   await phone.close();
 });

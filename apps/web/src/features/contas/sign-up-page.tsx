@@ -15,6 +15,7 @@ export function SignUpPage() {
   const name = useField('name', checks.name);
   const email = useField('email', checks.email, state?.email);
   const password = useField('password', checks.newPassword);
+  const repeated = useField('repeated-password', checks.repeated(password.value));
   const signUp = useMutation({
     mutationFn: () =>
       call(
@@ -34,7 +35,7 @@ export function SignUpPage() {
       title="Criar conta"
       access={signUp.isError ? 'denied' : 'ready'}
       onSubmit={() => {
-        if (!signUp.isPending && allValid(name, email, password)) signUp.mutate();
+        if (!signUp.isPending && allValid(name, email, password, repeated)) signUp.mutate();
       }}
     >
       <FormError error={signUp.error} />
@@ -58,6 +59,7 @@ export function SignUpPage() {
         hint={PASSWORD_HINT}
         {...password.props(signUp.error)}
       />
+      <PasswordField label="Repita a senha" autoComplete="new-password" {...repeated.props()} />
       <Button type="submit" kind="primary" icon={faUserPlus} loading={signUp.isPending}>
         Criar conta
       </Button>

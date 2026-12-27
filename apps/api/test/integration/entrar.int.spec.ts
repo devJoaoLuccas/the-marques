@@ -122,7 +122,7 @@ describe('entrar e sair', () => {
 });
 
 describe('recuperar a senha', () => {
-  const NEW_PASSWORD = 'outra frase bem comprida';
+  const NEW_PASSWORD = 'Outra-senha-1';
 
   it('troca a senha e desconecta todos os aparelhos', async () => {
     const ana = await app.person();

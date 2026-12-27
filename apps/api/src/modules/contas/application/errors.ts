@@ -29,7 +29,7 @@ export async function acceptPassword(
   }
   const normalized = normalizePassword(password);
   if (await breached.includes(normalized)) {
-    const message = 'Esta senha já apareceu em vazamentos. Escolha outra frase.';
+    const message = 'Esta senha já apareceu em vazamentos. Escolha outra.';
     throw new AppError('breached_password', 422, message, {
       fields: [{ field: 'password', message }],
     });

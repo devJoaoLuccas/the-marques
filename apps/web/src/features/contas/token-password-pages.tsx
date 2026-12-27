@@ -18,6 +18,7 @@ export function NewPasswordPage() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const password = useField('password', checks.newPassword);
+  const repeated = useField('repeated-password', checks.repeated(password.value));
   const save = useMutation({
     mutationFn: () =>
       call(api.POST('/api/v1/auth/reset-password', { body: { token, password: password.value } })),
@@ -35,7 +36,7 @@ export function NewPasswordPage() {
       title="Criar nova senha"
       access={problem ? 'denied' : 'ready'}
       onSubmit={() => {
-        if (token && !save.isPending && allValid(password)) save.mutate();
+        if (token && !save.isPending && allValid(password, repeated)) save.mutate();
       }}
     >
       <FormError error={problem} />
@@ -45,6 +46,11 @@ export function NewPasswordPage() {
         autoComplete="new-password"
         hint={PASSWORD_HINT}
         {...password.props(save.error)}
+      />
+      <PasswordField
+        label="Repita a nova senha"
+        autoComplete="new-password"
+        {...repeated.props()}
       />
       <Button type="submit" kind="primary" icon={faKey} disabled={!token} loading={save.isPending}>
         Trocar a senha

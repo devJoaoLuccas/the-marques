@@ -5,18 +5,22 @@ import { normalizePassword, passwordProblem } from './password-policy.js';
 
 describe('senha', () => {
   it.each([
-    ['14 caracteres', 'a'.repeat(14), false],
-    ['15 caracteres', 'a'.repeat(15), true],
-    ['frase com espaços e acentos', 'café com pão às 7', true],
-    ['128 caracteres', 'a'.repeat(128), true],
-    ['129 caracteres', 'a'.repeat(129), false],
-  ])('%s', (_, password, accepted) => {
-    expect(passwordProblem(password) === undefined).toBe(accepted);
+    ['11 caracteres', 'The-Marque!', /12 caracteres/],
+    ['12 caracteres', 'The-Marques!', undefined],
+    ['sem maiúscula', 'the-marques!', /maiúscula/],
+    ['sem caractere especial', 'TheMarques12', /especial/],
+    ['espaço não conta como especial', 'Os Marques de hoje', /especial/],
+    ['maiúscula com acento e símbolo', 'Água com gás + limão', undefined],
+    ['128 caracteres', `A!${'a'.repeat(126)}`, undefined],
+    ['129 caracteres', `A!${'a'.repeat(127)}`, /no máximo 128/],
+  ])('%s', (_, password, problem) => {
+    if (problem) expect(passwordProblem(password)).toMatch(problem);
+    else expect(passwordProblem(password)).toBeUndefined();
   });
 
   it('conta um emoji como um caractere', () => {
-    expect(passwordProblem('🦇'.repeat(14))).toBeDefined();
-    expect(passwordProblem('🦇'.repeat(15))).toBeUndefined();
+    expect(passwordProblem(`A!${'🦇'.repeat(9)}`)).toBeDefined();
+    expect(passwordProblem(`A!${'🦇'.repeat(10)}`)).toBeUndefined();
   });
 
   it('gera os mesmos bytes para o mesmo acento digitado de outro jeito', () => {

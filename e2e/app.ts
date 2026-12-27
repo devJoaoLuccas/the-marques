@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { test as base, expect, type Page } from '@playwright/test';
 import { MAILPIT_URL } from './environment.ts';
 
-export const PASSWORD = 'uma frase bem comprida';
+export const PASSWORD = 'The-Marques!';
 
 /** Espera o e-mail chegar ao Mailpit e devolve o link que veio nele. */
 export async function linkFor(address: string, subject: string): Promise<string> {
@@ -41,6 +41,7 @@ export class Person {
     await this.page.getByLabel('Nome').fill(name);
     await this.page.getByLabel('E-mail').fill(this.email);
     await this.password().fill(PASSWORD);
+    await this.password('Repita a senha').fill(PASSWORD);
     await this.click('Criar conta');
     await expect(this.heading('Confira seu e-mail')).toBeVisible();
   }

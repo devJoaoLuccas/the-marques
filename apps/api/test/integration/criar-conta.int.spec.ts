@@ -53,12 +53,12 @@ describe('criar conta', () => {
   it('responde igual para e-mail novo e já cadastrado, e avisa só quem tem a caixa', async () => {
     const ana = await app.person();
     const curious = app.visitor();
-    const taken = await curious.signUp({ email: ana.email, password: 'outra frase comprida' });
+    const taken = await curious.signUp({ email: ana.email, password: 'Outra-senha-1' });
     const fresh = await curious.signUp();
     expect(taken.status).toBe(fresh.status);
     expect(taken.body).toEqual(fresh.body);
     expect((await ana.mails())[0]?.subject).toBe('Você já tem uma conta');
-    await ana.signIn({ password: 'outra frase comprida' }).expect(401);
+    await ana.signIn({ password: 'Outra-senha-1' }).expect(401);
     await ana.signIn().expect(204);
   });
 
@@ -73,10 +73,10 @@ describe('criar conta', () => {
     const owner = app.visitor();
     await app
       .visitor()
-      .signUp({ email: owner.email, name: 'Intruso', password: 'senha do intruso aqui' });
+      .signUp({ email: owner.email, name: 'Intruso', password: 'Senha-do-intruso' });
     await owner.signUp({ name: 'Dona' });
     await owner.confirm();
-    await owner.signIn({ password: 'senha do intruso aqui' }).expect(401);
+    await owner.signIn({ password: 'Senha-do-intruso' }).expect(401);
     await owner.signIn().expect(204);
     expect((await owner.get('/me')).body.name).toBe('Dona');
   });
@@ -89,7 +89,9 @@ describe('criar conta', () => {
   });
 
   it.each([
-    ['curta', 'curta demais', 'weak_password'],
+    ['curta', 'Curta!', 'weak_password'],
+    ['sem maiúscula', 'the-marques!', 'weak_password'],
+    ['sem caractere especial', 'TheMarques12', 'weak_password'],
     ['vazada', LEAKED_PASSWORD, 'breached_password'],
   ])('recusa senha %s e aponta o campo', async (_, password, code) => {
     const answer = await app.visitor().signUp({ password }).expect(422);

@@ -19,8 +19,8 @@ import { mailsTo } from './mailbox.js';
 import { databaseUrl, services, TEMPLATE_DATABASE } from './services.js';
 
 export const APP_URL = 'http://marques.teste';
-export const PASSWORD = 'uma frase bem comprida';
-export const LEAKED_PASSWORD = 'senha vazada em algum lugar';
+export const PASSWORD = 'The-Marques!';
+export const LEAKED_PASSWORD = 'Senha@123456';
 
 /** Responde como o Have I Been Pwned: só conhece LEAKED_PASSWORD. */
 async function startBreachedPasswords(): Promise<Server> {
