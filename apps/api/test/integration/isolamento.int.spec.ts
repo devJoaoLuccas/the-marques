@@ -20,6 +20,18 @@ const PUBLIC = [
   'post /auth/google/link',
 ];
 
+const newTask = async (ana: Browser) =>
+  (await ana.post('/tasks', { title: 'Só da Ana' }).expect(201)).body.id as string;
+const newProject = async (ana: Browser) =>
+  (await ana.post('/projects', { name: 'Só da Ana' }).expect(201)).body.id as string;
+
+/** O corpo das rotas com {id} que pedem um. */
+const BODIES: Record<string, object> = {
+  'put /tasks/{id}': { title: 'Invadida', version: 1 },
+  'patch /tasks/{id}/plan': { date: null, period: null, time: null, version: 1 },
+  'put /projects/{id}': { name: 'Invadido' },
+};
+
 /** Como a Ana cria o registro que cada rota com {id} usa. */
 const OWNED: Record<string, (ana: Browser) => Promise<string>> = {
   '/me/sessions/{id}': async (ana) => (await ana.get('/me/sessions')).body[0].id,
@@ -30,6 +42,16 @@ const OWNED: Record<string, (ana: Browser) => Promise<string>> = {
   },
   '/notice-devices/{id}': async (ana) =>
     (await ana.put('/notice-devices', new FakePushService().subscription())).body.id,
+  '/tasks/{id}': newTask,
+  '/tasks/{id}/plan': newTask,
+  '/tasks/{id}/complete': newTask,
+  '/tasks/{id}/reopen': newTask,
+  '/tasks/{id}/restore': async (ana) => {
+    const id = await newTask(ana);
+    await ana.delete(`/tasks/${id}`).expect(204);
+    return id;
+  },
+  '/projects/{id}': newProject,
 };
 
 let app: TestApp;
@@ -63,13 +85,21 @@ describe('isolamento entre contas', () => {
   it('responde 404, e não muda nada, quando o registro é de outra conta', async () => {
     const [ana, bia] = [await app.person('Ana'), await app.person('Bia')];
     const withId = routes.filter((route) => route.path.includes('{'));
-    expect(withId.map((route) => route.path).sort()).toEqual(Object.keys(OWNED).sort());
+    expect([...new Set(withId.map((route) => route.path))].sort()).toEqual(
+      Object.keys(OWNED).sort(),
+    );
     for (const { method, path } of withId) {
       const target = path.replace('{id}', (await OWNED[path]?.(ana)) ?? '');
-      const intrusion = await bia[method](target);
+      const send = (browser: Browser) =>
+        method === 'get' || method === 'delete'
+          ? browser[method](target)
+          : browser[method](target, BODIES[`${method} ${path}`]);
+      const intrusion = await send(bia);
       expect([path, intrusion.status, intrusion.body.code]).toEqual([path, 404, 'not_found']);
       // Se a dona ainda consegue, a tentativa da outra conta não teve efeito.
-      if (path !== '/me/sessions/{id}') expect((await ana[method](target)).status).toBe(204);
+      if (path !== '/me/sessions/{id}') {
+        expect([method, path, (await send(ana)).ok]).toEqual([method, path, true]);
+      }
     }
     expect(await ana.isSignedIn()).toBe(true);
   });
@@ -83,6 +113,20 @@ describe('isolamento entre contas', () => {
     expect((await bia.get('/me/sessions')).body).toHaveLength(1);
     expect((await bia.get('/notices')).body).toEqual({ items: [], unread: 0 });
     expect((await bia.get('/notice-devices')).body).toEqual([]);
+    const project = await newProject(ana);
+    const date = (await ana.get('/today')).body.date as string;
+    await ana.post('/tasks', { title: 'Só da Ana', date, projectId: project }).expect(201);
+    const undated = await newTask(ana);
+    await ana.delete(`/tasks/${undated}`).expect(204);
+    await newTask(ana);
+    for (const path of [`/tasks?from=${date}&to=${date}`, '/tasks/without-date', '/tasks/trash']) {
+      expect((await ana.get(path)).body).toHaveLength(1);
+      expect((await bia.get(path)).body).toEqual([]);
+    }
+    expect((await bia.get('/projects')).body).toEqual([]);
+    expect((await bia.get('/today')).body).toMatchObject({ late: [], tasks: [] });
+    const stolen = await bia.post('/tasks', { title: 'Minha', projectId: project }).expect(422);
+    expect(stolen.body.fields[0].field).toBe('projectId');
     await bia.post('/notices/read-all').expect(204);
     expect((await ana.get('/notices')).body.unread).toBe(1);
   });
