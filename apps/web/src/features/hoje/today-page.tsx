@@ -4,7 +4,7 @@ import { LoadingList } from '../../shared/ui/loading';
 import { LoadError, Screen } from '../../shared/ui/screen';
 import { useMe } from '../contas/session';
 import { Avatar } from '../perfil/avatar';
-import { doneText, isLate } from '../tarefas/plan';
+import { doneText, isLate, type Task } from '../tarefas/plan';
 import { DayPeriodsList, TaskList } from '../tarefas/task-card';
 import { useShown, useToday, type ShownTask } from '../tarefas/tasks';
 
@@ -50,8 +50,12 @@ function TasksToday() {
   const now = useNow();
   const query = useToday();
   const date = query.data?.date ?? '';
-  // Uma pendente que acabou de ser concluída fica na lista até a tela atualizar.
-  const pending = useShown(query.data?.pending ?? [], (task) => task.date !== date);
+  // Uma tarefa que acabou de ser concluída fica na lista dela até a tela atualizar.
+  const stays = (list: Task[]) => (task: Task) =>
+    task.date !== date && list.some(({ id }) => id === task.id);
+  const { pending: late = [], upcoming: soon = [] } = query.data ?? {};
+  const pending = useShown(late, stays(late));
+  const upcoming = useShown(soon, stays(soon));
   const today = useShown(query.data?.tasks ?? [], (task) => task.date === date);
   const retry = () => void query.refetch();
   if (query.isPending) return <LoadingList label="Carregando o seu dia" onRetry={retry} />;
@@ -64,6 +68,12 @@ function TasksToday() {
         <section className="section">
           <h2 className="title-section">Pendentes</h2>
           <TaskList tasks={pending} withDate />
+        </section>
+      )}
+      {upcoming.length > 0 && (
+        <section className="section">
+          <h2 className="title-section">A vencer</h2>
+          <TaskList tasks={upcoming} withDate dueFrom={date} />
         </section>
       )}
       <section className="section">

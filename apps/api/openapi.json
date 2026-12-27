@@ -2615,6 +2615,9 @@
           "dayPeriods": {
             "$ref": "#/components/schemas/DayPeriods"
           },
+          "emailDigest": {
+            "type": "boolean"
+          },
           "signInMethods": {
             "type": "array",
             "items": {
@@ -2636,6 +2639,7 @@
           "modules",
           "askModules",
           "dayPeriods",
+          "emailDigest",
           "signInMethods"
         ],
         "additionalProperties": false
@@ -2722,6 +2726,9 @@
                 "$ref": "#/components/schemas/DayPeriods"
               }
             ]
+          },
+          "emailDigest": {
+            "type": "boolean"
           }
         }
       },
@@ -3796,6 +3803,12 @@
               "$ref": "#/components/schemas/Task"
             }
           },
+          "upcoming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          },
           "tasks": {
             "type": "array",
             "items": {
@@ -3806,6 +3819,7 @@
         "required": [
           "date",
           "pending",
+          "upcoming",
           "tasks"
         ],
         "additionalProperties": false

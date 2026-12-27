@@ -1,3 +1,4 @@
+import type { MailMessage } from '../../../shared/mail/mailer.js';
 import type { CategoryIcon } from '../domain/category-icon.js';
 import type { ChecklistItem } from '../domain/checklist.js';
 import type { Day } from '../domain/day.js';
@@ -45,7 +46,11 @@ export interface CategoryDeadline {
 export interface TaskStore {
   find(userId: string, id: string): Promise<Task | null>;
   between(userId: string, from: Day, to: Day): Promise<Task[]>;
+  /** As planejadas para esses dias e as abertas com o prazo neles. */
+  inCalendar(userId: string, from: Day, to: Day): Promise<Task[]>;
   withoutDate(userId: string): Promise<Task[]>;
+  /** Abertas com o prazo escolhido nesses dias, na ordem do prazo. */
+  dueBetween(userId: string, from: Day, to: Day): Promise<Task[]>;
   /** Abertas de dias anteriores ou com o prazo até hoje, menos as planejadas para hoje. */
   pending(userId: string, today: Day): Promise<Task[]>;
   ofProject(userId: string, projectId: string): Promise<Task[]>;
@@ -183,4 +188,18 @@ export interface TarefasUnitOfWork {
   /** As mudanças de uma mesma pessoa entram uma por vez, até o fim da transação. */
   transaction<T>(userId: string, work: (stores: TarefasStores) => Promise<T>): Promise<T>;
   deleteTrashedBefore(date: Date): Promise<number>;
+}
+
+export interface DigestStores {
+  tasks: TaskStore;
+  /** Marca o dia como tratado. Nulo quando a pessoa não recebe o resumo ou ele já foi tratado. */
+  claim(day: Day): Promise<{ name: string; email: string } | null>;
+  send(message: MailMessage, now: Date): Promise<void>;
+}
+
+export interface DigestUnitOfWork {
+  timezones(): Promise<string[]>;
+  /** Quem está nesse fuso e ainda não teve o resumo desse dia tratado. */
+  awaiting(timezone: string, day: Day): Promise<string[]>;
+  transaction(userId: string, work: (stores: DigestStores) => Promise<void>): Promise<void>;
 }

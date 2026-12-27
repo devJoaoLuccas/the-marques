@@ -1,6 +1,6 @@
 /* Entrar, criar conta e recuperar a senha. A caverna é sempre noturna, nos dois temas. */
 /* `fundo.webp` é a pintura; o SVG põe por cima só o que se move. */
-.auth { --cave-bat: #020207;
+.auth { --cave-bat: #7a1520;
   position: relative; overflow: hidden; display: grid; grid-template-rows: 300px 1fr; min-height: inherit; background: #06050d; color: var(--text-primary); }
 .cave { position: absolute; top: -34px; left: calc(50% - 214px); width: 702px; height: 476px; }
 .auth::after { content: ""; position: absolute; inset: 330px 0 0; background: linear-gradient(transparent, #06050d 110px); pointer-events: none; }

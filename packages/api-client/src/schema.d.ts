@@ -681,6 +681,7 @@ export interface components {
             modules: ("tarefas" | "habitos" | "financeiro" | "agenda" | "segundo-cerebro")[];
             askModules: boolean;
             dayPeriods: components["schemas"]["DayPeriods"];
+            emailDigest: boolean;
             signInMethods: ("google" | "password")[];
         };
         DayPeriods: {
@@ -695,6 +696,7 @@ export interface components {
             avatar?: "batman" | "dick-grayson" | "tim-drake" | "jason-todd" | "damian-wayne" | "barbara-gordon" | "cassandra-cain" | "oraculo" | "alfred" | "azrael" | "comissario-gordon" | "coringa" | "arlequina" | "pinguim" | "charada" | "duas-caras" | "mulher-gato" | "hera-venenosa" | "bane" | "espantalho" | "senhor-frio" | "ras-al-ghul" | "talia-al-ghul" | "cara-de-barro" | null;
             modules?: ("tarefas" | "habitos" | "financeiro" | "agenda" | "segundo-cerebro")[];
             dayPeriods?: components["schemas"]["DayPeriods"];
+            emailDigest?: boolean;
         };
         DeviceSessions: components["schemas"]["DeviceSession"][];
         DeviceSession: {
@@ -974,6 +976,7 @@ export interface components {
         Today: {
             date: string;
             pending: components["schemas"]["Task"][];
+            upcoming: components["schemas"]["Task"][];
             tasks: components["schemas"]["Task"][];
         };
     };

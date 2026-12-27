@@ -1,13 +1,14 @@
 import type { Clock } from '../../../shared/clock.js';
-import { todayIn, type Day } from '../domain/day.js';
+import { addDays, todayIn, type Day } from '../domain/day.js';
+import { UPCOMING_DAYS } from '../domain/digest.js';
 import type { TarefasUnitOfWork, Task } from './ports.js';
 import { toTaskView, type TaskView } from './task-view.js';
 
 export class ReadTasks {
   constructor(private readonly deps: { unitOfWork: TarefasUnitOfWork; clock: Clock }) {}
 
-  between(userId: string, from: Day, to: Day): Promise<TaskView[]> {
-    return this.views(userId, this.stores.tasks.between(userId, from, to));
+  calendar(userId: string, from: Day, to: Day): Promise<TaskView[]> {
+    return this.views(userId, this.stores.tasks.inCalendar(userId, from, to));
   }
 
   withoutDate(userId: string): Promise<TaskView[]> {
@@ -24,17 +25,25 @@ export class ReadTasks {
     );
   }
 
-  /** O dia da pessoa: o que é de hoje e o que ficou pendente. */
+  /** O dia da pessoa: o que é de hoje, o que ficou pendente e o que está perto de vencer. */
   async today(userId: string) {
     const { tasks } = this.stores;
     const person = await this.stores.person(userId);
     const date = todayIn(person.timezone, this.deps.clock.now());
-    const [pending, today] = await Promise.all([
+    const [pending, today, due] = await Promise.all([
       tasks.pending(userId, date),
       tasks.between(userId, date, date),
+      tasks.dueBetween(userId, addDays(date, 1), addDays(date, UPCOMING_DAYS)),
     ]);
     const view = (task: Task) => toTaskView(task, person);
-    return { date, pending: pending.map(view), tasks: today.map(view) };
+    // As de dias anteriores já estão nas pendentes, e as de hoje, no dia.
+    const upcoming = due.filter(({ plan }) => plan.date === null || plan.date > date);
+    return {
+      date,
+      pending: pending.map(view),
+      upcoming: upcoming.map(view),
+      tasks: today.map(view),
+    };
   }
 
   private get stores() {

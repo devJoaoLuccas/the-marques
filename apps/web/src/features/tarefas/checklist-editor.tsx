@@ -3,6 +3,7 @@ import { useRef, useState, type SubmitEvent } from 'react';
 import { Button } from '../../shared/ui/button';
 import { Dialog } from '../../shared/ui/dialog';
 import { Icon } from '../../shared/ui/icon';
+import { Pager, usePages } from '../../shared/ui/pager';
 import type { ChecklistItem } from './tasks';
 
 const MOST_ITEMS = 100;
@@ -57,13 +58,18 @@ interface Props {
 /** A janela da lista. As mudanças só voltam para a tarefa em "Pronto". */
 export function ChecklistDialog({ items: saved, onDone, onClose }: Props) {
   const [items, onChange] = useState(() => (saved.length > 0 ? saved : [blankItem()]));
+  const pages = usePages(items.length);
+  const [newest, setNewest] = useState<string>();
   const addButton = useRef<HTMLButtonElement>(null);
   const change = (key: string, fields: Partial<ItemDraft>) =>
     onChange(items.map((item) => (item.key === key ? { ...item, ...fields } : item)));
   const full = items.length >= MOST_ITEMS;
   const addAfter = (index: number) => {
     if (full) return;
-    onChange([...items.slice(0, index + 1), blankItem(), ...items.slice(index + 1)]);
+    const item = blankItem();
+    onChange([...items.slice(0, index + 1), item, ...items.slice(index + 1)]);
+    setNewest(item.key);
+    pages.show(index + 1);
   };
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
@@ -78,50 +84,55 @@ export function ChecklistDialog({ items: saved, onDone, onClose }: Props) {
       <form className="form checklist-editor" noValidate onSubmit={submit}>
         {items.length > 0 && (
           <ul>
-            {items.map(({ key, text, quantity }, index) => (
-              <li
-                key={key}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) return;
-                  // Enter passa para o próximo item, em vez de fechar a lista.
-                  event.preventDefault();
-                  if (text.trim()) addAfter(index);
-                }}
-              >
-                <input
-                  className="input"
-                  aria-label={`Item ${index + 1}`}
-                  placeholder="Item"
-                  value={text}
-                  maxLength={200}
-                  autoFocus
-                  enterKeyHint="next"
-                  onChange={(e) => change(key, { text: e.target.value })}
-                />
-                <input
-                  className="input"
-                  aria-label={`Quantidade do item ${index + 1}`}
-                  placeholder="Qtd."
-                  value={quantity}
-                  maxLength={30}
-                  enterKeyHint="next"
-                  onChange={(e) => change(key, { quantity: e.target.value })}
-                />
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Remover ${text.trim() || `item ${index + 1}`}`}
-                  onClick={() => {
-                    onChange(items.filter((item) => item.key !== key));
-                    addButton.current?.focus();
+            {items.slice(pages.start, pages.end).map(({ key, text, quantity }, row) => {
+              const index = pages.start + row;
+              return (
+                <li
+                  key={key}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement))
+                      return;
+                    // Enter passa para o próximo item, em vez de fechar a lista.
+                    event.preventDefault();
+                    if (text.trim()) addAfter(index);
                   }}
                 >
-                  <Icon icon={faXmark} />
-                </button>
-              </li>
-            ))}
+                  <input
+                    className="input"
+                    aria-label={`Item ${index + 1}`}
+                    placeholder="Item"
+                    value={text}
+                    maxLength={200}
+                    autoFocus={key === newest}
+                    enterKeyHint="next"
+                    onChange={(e) => change(key, { text: e.target.value })}
+                  />
+                  <input
+                    className="input"
+                    aria-label={`Quantidade do item ${index + 1}`}
+                    placeholder="Qtd."
+                    value={quantity}
+                    maxLength={30}
+                    enterKeyHint="next"
+                    onChange={(e) => change(key, { quantity: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={`Remover ${text.trim() || `item ${index + 1}`}`}
+                    onClick={() => {
+                      onChange(items.filter((item) => item.key !== key));
+                      addButton.current?.focus();
+                    }}
+                  >
+                    <Icon icon={faXmark} />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
+        <Pager label="itens" total={items.length} pages={pages} />
         <button
           ref={addButton}
           type="button"

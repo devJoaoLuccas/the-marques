@@ -9,12 +9,12 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { faClock } from '@fortawesome/free-solid-svg-icons';
+import { faClock, faFlag } from '@fortawesome/free-solid-svg-icons';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import type { Day } from '../../shared/lib/day';
+import { numericDay, type Day } from '../../shared/lib/day';
 import { useNow, useOnline } from '../../shared/lib/hooks';
 import { Icon } from '../../shared/ui/icon';
-import { isLate, planAt, stepPlan, type Slot } from './plan';
+import { flaggedDay, isLate, planAt, stepPlan, type Slot } from './plan';
 import { useTaskActions } from './task-actions-context';
 import type { ShownTask } from './tasks';
 
@@ -84,6 +84,7 @@ export function TaskMini({ task }: { task: ShownTask }) {
   const { ref, listeners, lifted, disabled } = useDragTask(task);
   const button = useRef<HTMLButtonElement>(null);
   const late = isLate(task, useNow());
+  const deadline = flaggedDay(task);
   useEffect(() => {
     // Ao mudar de lugar, o botão é outro: sem isto o teclado perderia a tarefa.
     if (takesFocus(task.id) && document.activeElement === document.body) button.current?.focus();
@@ -124,6 +125,32 @@ export function TaskMini({ task }: { task: ShownTask }) {
           Atrasada
         </small>
       )}
+      {deadline && (
+        <small className={late ? undefined : 'is-due'}>
+          <Icon icon={faFlag} />
+          Prazo {numericDay(deadline)}
+        </small>
+      )}
+    </button>
+  );
+}
+
+/** O aviso no dia do prazo. A tarefa fica no dia planejado: daqui ela só abre, sem arrastar. */
+export function DeadlineFlag({ task }: { task: ShownTask }) {
+  const { showDetails } = useTaskActions();
+  const late = isLate(task, useNow());
+  return (
+    <button
+      type="button"
+      className={`deadline ${late ? 'is-late' : ''}`.trim()}
+      title={task.title}
+      onClick={() => {
+        if (!task.saving) showDetails(task);
+      }}
+    >
+      <Icon icon={faFlag} />
+      <span className="visually-hidden">{late ? 'Prazo vencido: ' : 'Prazo: '}</span>
+      <span className="title">{task.title}</span>
     </button>
   );
 }

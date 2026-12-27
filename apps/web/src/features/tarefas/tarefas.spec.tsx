@@ -19,6 +19,7 @@ const me = {
   modules: ['tarefas'],
   askModules: false,
   dayPeriods: { morningEnd: '12:00', afternoonEnd: '18:00' },
+  emailDigest: true,
   signInMethods: [],
 };
 const today = todayIn('UTC');
@@ -266,7 +267,7 @@ describe('semana (TAR-02, TAR-04 e TAR-05)', () => {
       'GET /tasks': { body: [task({ dueDate: addDays(monday, 2), notes: 'No banco' })] },
       'POST /tasks/t1/complete': { body: task() },
     });
-    await user.click(await screen.findByRole('button', { name: 'Pagar a luz' }));
+    await user.click(await screen.findByRole('button', { name: /^Pagar a luz/ }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Ver detalhes',
       'Editar',
@@ -346,6 +347,51 @@ describe('mês (TAR-03)', () => {
     await user.keyboard('{PageDown}');
     expect(await screen.findByRole('heading', { name: 'Janeiro de 2027' })).toBeTruthy();
     await waitFor(() => expect(document.activeElement?.textContent).toBe('24'));
+  });
+});
+
+describe('prazos no calendário (TAR-07)', () => {
+  const [, tuesday = '', , thursday = ''] = weekOf('2027-03-10');
+  const late = (day: string) => `${addDays(day, 1)}T00:00:00.000Z`;
+  const bill = task({ date: tuesday, dueDate: thursday, lateAt: late(thursday) });
+  const tax = task({
+    id: 't2',
+    title: 'Imposto',
+    date: null,
+    period: null,
+    dueDate: thursday,
+    lateAt: late(thursday),
+  });
+  const replies = { 'GET /tasks': { body: [bill, tax] } };
+
+  it('na semana, avisa no dia do prazo e abre os detalhes', async () => {
+    const { user } = open(`/tarefas?dia=${tuesday}`, replies);
+    const due = within(await screen.findByRole('group', { name: `${longDay(thursday)}, prazos` }));
+    expect(due.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Prazo: Pagar a luz',
+      'Prazo: Imposto',
+    ]);
+    const planned = within(await slot(tuesday, 'manhã'));
+    expect(planned.getByRole('button').textContent).toBe('Pagar a luzPrazo 11/03');
+    await user.click(due.getByRole('button', { name: /Imposto/ }));
+    expect(await screen.findByRole('dialog', { name: 'Imposto' })).toBeTruthy();
+  });
+
+  it('no mês, conta os prazos do dia e lista o que vence nele', async () => {
+    open(`/tarefas?ver=mes&dia=${thursday}`, replies);
+    expect(await screen.findByRole('button', { name: '11 de março, 2 prazos' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '9 de março, 1 tarefa' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Vence neste dia' })).toBeTruthy();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+  });
+
+  it('não avisa do prazo igual ao dia nem da tarefa concluída', async () => {
+    const same = task({ date: tuesday, dueDate: tuesday });
+    const done = task({ ...bill, id: 't3', title: 'Feita', completedAt: late(tuesday) });
+    open(`/tarefas?dia=${tuesday}`, { 'GET /tasks': { body: [same, done] } });
+    expect(await screen.findByRole('button', { name: 'Pagar a luz' })).toBeTruthy();
+    expect(screen.queryByText('Prazos')).toBeNull();
+    expect(screen.queryByText(/^Prazo/)).toBeNull();
   });
 });
 
@@ -546,6 +592,7 @@ describe('Hoje (GER-02, TAR-07 e GER-07)', () => {
         lateAt: '2020-01-01T12:00:00Z',
       }),
     ],
+    upcoming: [],
     tasks: [
       task({ id: 'b', title: 'Depois', date: today, time: '11:00' }),
       task({ id: 'a', title: 'Antes', date: today, time: '09:00' }),
@@ -560,6 +607,20 @@ describe('Hoje (GER-02, TAR-07 e GER-07)', () => {
       'Concluir Antes',
       'Concluir Depois',
     ]);
+  });
+
+  it('mostra o que está perto de vencer, e concluir não o leva para as pendentes', async () => {
+    const soon = (id: string, days: number) =>
+      task({ id, title: `Prazo ${days}`, date: null, period: null, dueDate: addDays(today, days) });
+    const { user } = open('/', {
+      'GET /today': { body: { ...day, pending: [], upcoming: [soon('x', 1), soon('y', 3)] } },
+      'POST /tasks/x/complete': () => new Promise(() => undefined),
+    });
+    expect(await screen.findByRole('heading', { name: 'A vencer' })).toBeTruthy();
+    expect(screen.getByText('Vence amanhã')).toBeTruthy();
+    expect(screen.getByText('Vence em 3 dias')).toBeTruthy();
+    await user.click(screen.getByRole('checkbox', { name: 'Concluir Prazo 1' }));
+    expect(screen.queryByRole('heading', { name: 'Pendentes' })).toBeNull();
   });
 
   it('desmarca e avisa quando a conclusão não salva', async () => {
@@ -667,6 +728,46 @@ describe('lista dentro da tarefa (TAR-11)', () => {
     await user.click(screen.getByRole('checkbox', { name: /Arroz/ }));
     expect(await screen.findByText(/O item não foi salvo/)).toBeTruthy();
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /Arroz/ }).checked).toBe(true);
+  });
+
+  it('mostra 10 itens por página', async () => {
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      id: `n${i}`,
+      text: `Produto ${i + 1}`,
+      quantity: '',
+      done: false,
+    }));
+    const { user } = await openDetails({
+      'GET /tasks/without-date': { body: [{ ...shopping, items }] },
+    });
+    expect(screen.getAllByRole('checkbox', { name: /Produto/ })).toHaveLength(10);
+    expect(screen.getByText('0 de 12')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }));
+    expect(screen.getByText('11 a 12 de 12')).toBeTruthy();
+    expect(screen.getAllByRole('checkbox', { name: /Produto/ })).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }));
+    expect(screen.getByRole('checkbox', { name: 'Produto 12' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Página anterior' }));
+    expect(screen.getByRole('checkbox', { name: 'Produto 1' })).toBeTruthy();
+  });
+
+  it('ao passar de 10 itens na edição, segue para a página nova e volta quando ela esvazia', async () => {
+    const { user, sent } = open('/tarefas', { 'POST /tasks': { status: 201, body: shopping } });
+    await user.click(await screen.findByRole('button', { name: 'Nova tarefa' }));
+    await user.type(await screen.findByLabelText('O que precisa ser feito'), 'Feira');
+    await user.click(screen.getByRole('button', { name: 'Criar lista' }));
+    const names = Array.from({ length: 11 }, (_, i) => `p${i + 1}`);
+    await user.type(screen.getByLabelText('Item 1'), names.join('{Enter}'));
+    expect(screen.getByText('11 a 11 de 11')).toBeTruthy();
+    expect(screen.queryByLabelText('Item 1')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Remover p11' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Item 10').value).toBe('p10');
+    expect(screen.queryByRole('button', { name: 'Próxima página' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Pronto' }));
+    await user.click(screen.getByRole('button', { name: 'Criar tarefa' }));
+    await waitFor(() => expect(sent('POST /tasks')).toHaveLength(1));
+    const [body] = sent('POST /tasks') as [{ items: { text: string }[] }];
+    expect(body.items.map(({ text }) => text)).toEqual(names.slice(0, 10));
   });
 
   it('avisa quando o PDF não sai', async () => {
