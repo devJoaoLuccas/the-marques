@@ -139,7 +139,10 @@ select.input {
   }
 }
 
-/* Menu recolhido: ficam os ícones. Os nomes saem da vista, mas não do leitor de tela. */
+/*
+ * Menu recolhido: ficam os ícones. Os nomes saem da vista, mas não do leitor de tela.
+ * As opções da conta abrem em um quadro à parte, e por isso continuam com os nomes.
+ */
 .nav-button {
   width: 100%;
   border: 0;
@@ -150,14 +153,14 @@ select.input {
 @container app (min-width: 900px) {
   .is-collapsed .sidebar .brand,
   .is-collapsed .sidebar > .person,
-  .is-collapsed .sidebar .nav-item {
+  .is-collapsed .sidebar .nav-item:not(.person-menu > *) {
     position: relative;
     justify-content: center;
     padding-inline: 0;
   }
   .is-collapsed .brand .title-section,
   .is-collapsed .sidebar > .person > span:last-child,
-  .is-collapsed .sidebar .nav-item > span:not(.nav-count) {
+  .is-collapsed .sidebar .nav-item:not(.person-menu > *) > span:not(.nav-count) {
     position: absolute;
     width: 1px;
     height: 1px;

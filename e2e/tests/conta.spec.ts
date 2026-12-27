@@ -134,6 +134,9 @@ test('o ícone da pessoa abre o perfil e pede confirmação para sair', async ({
   await person.click();
   const leave = page.getByRole('button', { name: 'Sair do aplicativo' });
   await expect(leave).toBeInViewport({ ratio: 1 });
+  // Com o menu recolhido, as opções continuam com os nomes à vista.
+  const label = await leave.getByText('Sair do aplicativo').boundingBox();
+  expect(label?.width).toBeGreaterThan(100);
   await page.keyboard.press('Escape');
   await expect(leave).toBeHidden();
   await expect(person).toBeFocused();
