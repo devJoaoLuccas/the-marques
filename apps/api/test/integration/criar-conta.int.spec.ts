@@ -99,6 +99,16 @@ describe('criar conta', () => {
     expect(answer.body.fields[0].field).toBe('password');
   });
 
+  it('guarda o ícone escolhido, aceita voltar à inicial e recusa um desconhecido', async () => {
+    const ana = await app.person();
+    expect((await ana.get('/me')).body.avatar).toBeNull();
+    await ana.patch('/me', { avatar: 'tim-drake' }).expect(200);
+    await ana.patch('/me', { name: 'Ana Maria' }).expect(200);
+    expect((await ana.get('/me')).body).toMatchObject({ name: 'Ana Maria', avatar: 'tim-drake' });
+    await ana.patch('/me', { avatar: 'superman' }).expect(400);
+    expect((await ana.patch('/me', { avatar: null }).expect(200)).body.avatar).toBeNull();
+  });
+
   it('aponta cada campo inválido no mesmo formato de erro', async () => {
     const answer = await app
       .visitor()

@@ -13,7 +13,14 @@ import { RequireSession, RequireVisitor } from './routes';
 import { useMe } from './session';
 
 const unauthenticated = { status: 401, body: { code: 'unauthenticated', message: '', fields: [] } };
-const me = { id: '1', name: 'Ana', email: 'ana@x.com', timezone: 'UTC', signInMethods: [] };
+const me = {
+  id: '1',
+  name: 'Ana',
+  email: 'ana@x.com',
+  timezone: 'UTC',
+  avatar: null,
+  signInMethods: [],
+};
 const config = { body: { googleSignIn: false, vapidPublicKey: '', version: '1' } };
 
 const Inside = () => <h1>Olá, {useMe().name}</h1>;

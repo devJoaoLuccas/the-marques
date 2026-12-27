@@ -56,3 +56,7 @@ Ao mudar uma rota, rode `pnpm run contract`. Ao mudar `contract.prisma`, rode `p
 ## Publicar
 
 O passo a passo está em [docs/publicacao.md](docs/publicacao.md).
+
+## Personagens
+
+Projeto pessoal, sem uso comercial. Os ícones de usuário são imagens oficiais de personagens da DC, então ficam fora do Git enquanto o repositório for público. Coloque os arquivos `.webp` em `apps/web/public/avatares`, com os nomes que estão em `apps/api/src/modules/contas/domain/avatar.ts`. Sem eles, o app mostra a inicial.

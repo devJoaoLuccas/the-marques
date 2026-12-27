@@ -18,6 +18,7 @@ import { Panel, Screen } from '../../shared/ui/screen';
 import { useToast } from '../../shared/ui/toasts';
 import { PushPanel } from '../avisos/push-panel';
 import { useMe, useSignOut } from '../contas/session';
+import { AvatarPanel } from '../perfil/avatar-panel';
 import { DevicesPanel } from './devices-panel';
 import { isInstalled, isIos, useInstallPrompt } from './install';
 
@@ -27,6 +28,7 @@ export function SettingsPage() {
       <div className="panel-grid is-wide">
         <div className="panel-grid">
           <ProfilePanel />
+          <AvatarPanel />
           <DevicesPanel />
         </div>
         <div className="panel-grid">

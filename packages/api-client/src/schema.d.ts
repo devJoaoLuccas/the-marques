@@ -387,12 +387,16 @@ export interface components {
             name: string;
             email: string;
             timezone: string;
+            /** @enum {string|null} */
+            avatar: "batman" | "dick-grayson" | "tim-drake" | "jason-todd" | "damian-wayne" | "barbara-gordon" | "cassandra-cain" | "oraculo" | "alfred" | "azrael" | "comissario-gordon" | "coringa" | "arlequina" | "pinguim" | "charada" | "duas-caras" | "mulher-gato" | "hera-venenosa" | "bane" | "espantalho" | "senhor-frio" | "ras-al-ghul" | "talia-al-ghul" | "cara-de-barro" | null;
             signInMethods: ("google" | "password")[];
         };
         UpdateProfileBody: {
             name?: string;
             /** @example America/Sao_Paulo */
             timezone?: string;
+            /** @enum {string|null} */
+            avatar?: "batman" | "dick-grayson" | "tim-drake" | "jason-todd" | "damian-wayne" | "barbara-gordon" | "cassandra-cain" | "oraculo" | "alfred" | "azrael" | "comissario-gordon" | "coringa" | "arlequina" | "pinguim" | "charada" | "duas-caras" | "mulher-gato" | "hera-venenosa" | "bane" | "espantalho" | "senhor-frio" | "ras-al-ghul" | "talia-al-ghul" | "cara-de-barro" | null;
         };
         DeviceSessions: components["schemas"]["DeviceSession"][];
         DeviceSession: {

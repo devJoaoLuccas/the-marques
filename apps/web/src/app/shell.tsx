@@ -11,6 +11,7 @@ import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useNoticeSync, useNotices } from '../features/avisos/notices';
 import { useMe } from '../features/contas/session';
+import { Avatar } from '../features/perfil/avatar';
 import { MODULES } from '../features/modulos/modules';
 import { timeText } from '../shared/lib/dates';
 import { useLastUpdate, useOnline } from '../shared/lib/hooks';
@@ -46,6 +47,16 @@ function NavItem({ item, count = 0 }: { item: Item; count?: number }) {
   );
 }
 
+function Person() {
+  const me = useMe();
+  return (
+    <div className="person">
+      <Avatar person={me} />
+      <span>{me.name}</span>
+    </div>
+  );
+}
+
 export function Shell() {
   useNoticeSync();
   const unread = useNotices().data?.unread ?? 0;
@@ -70,6 +81,7 @@ export function Shell() {
           <NavItem key={item.path} item={item} />
         ))}
         <span className="spacer" />
+        <Person />
         <NavItem item={NOTICES} count={unread} />
         <NavItem item={SETTINGS} />
       </nav>
@@ -113,6 +125,7 @@ export function MorePage() {
   const unread = useNotices().data?.unread ?? 0;
   return (
     <Screen title="Mais">
+      <Person />
       <ul className="plain-list card">
         {INSIDE_MORE.map((item) => (
           <li key={item.path}>

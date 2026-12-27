@@ -1,0 +1,109 @@
+[
+  {
+    "id": "column.public.preference.avatar",
+    "label": "Add column \"avatar\" to \"preference\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "avatar",
+        "table": "preference"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"avatar\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "avatar"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"avatar\" on \"preference\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"avatar\"",
+        "sql": "ALTER TABLE \"public\".\"preference\" ADD COLUMN \"avatar\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"avatar\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "avatar"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"avatar\" on \"preference\""
+        }
+      },
+      {
+        "description": "verify column \"avatar\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "avatar",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.preference.preference_avatar_check_393a7470",
+    "label": "Add check constraint \"preference_avatar_check_393a7470\" on \"preference\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "preference_avatar_check_393a7470",
+        "table": "preference"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"preference_avatar_check_393a7470\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "preference_avatar_check_393a7470",
+          "public",
+          "\"public\".\"preference\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"preference_avatar_check_393a7470\" on \"preference\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"preference_avatar_check_393a7470\"",
+        "sql": "ALTER TABLE \"public\".\"preference\" ADD CONSTRAINT \"preference_avatar_check_393a7470\" CHECK (\"avatar\" IN ('batman', 'dick-grayson', 'tim-drake', 'jason-todd', 'damian-wayne', 'barbara-gordon', 'cassandra-cain', 'oraculo', 'alfred', 'azrael', 'comissario-gordon'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"preference_avatar_check_393a7470\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "preference_avatar_check_393a7470",
+          "public",
+          "\"public\".\"preference\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]
