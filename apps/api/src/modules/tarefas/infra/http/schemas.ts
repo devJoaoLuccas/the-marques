@@ -6,6 +6,7 @@ import { FREQUENCIES } from '../../domain/repeat.js';
 
 /** Cabe um mês inteiro com as semanas das pontas. */
 const LONGEST_RANGE_DAYS = 62;
+const LONGEST_METRICS_DAYS = 366;
 
 const day = z.iso
   .date('Escolha um dia válido.')
@@ -22,6 +23,11 @@ const projectName = z
   .trim()
   .min(1, 'Digite o nome do projeto.')
   .max(80, 'Use no máximo 80 caracteres.');
+const categoryName = z
+  .string()
+  .trim()
+  .min(1, 'Digite o nome da categoria.')
+  .max(60, 'Use no máximo 60 caracteres.');
 const version = z.number().int().positive();
 const scope = z.enum(['one', 'following']);
 
@@ -51,6 +57,7 @@ const taskFields = {
   title,
   notes: notes.default(''),
   projectId: z.uuid('Projeto inválido.').nullable().default(null),
+  categoryId: z.uuid('Categoria inválida.').nullable().default(null),
   date: plan.date.default(null),
   period: plan.period.default(null),
   time: plan.time.default(null),
@@ -70,12 +77,25 @@ export const planTaskBody = z
   .meta({ id: 'PlanTaskBody' });
 export const projectBody = z.object({ name: projectName }).meta({ id: 'ProjectBody' });
 
-export const rangeQuery = z
-  .object({ from: day, to: day })
-  .refine(({ from, to }) => from <= to && to <= addDays(from, LONGEST_RANGE_DAYS - 1), {
-    path: ['to'],
-    error: `Peça no máximo ${LONGEST_RANGE_DAYS} dias por vez.`,
-  });
+export const createCategoryBody = z
+  .object({
+    name: categoryName,
+    parentId: z.uuid('Categoria inválida.').nullable().default(null),
+  })
+  .meta({ id: 'CreateCategoryBody' });
+export const renameCategoryBody = z
+  .object({ name: categoryName })
+  .meta({ id: 'RenameCategoryBody' });
+
+const rangeUpTo = (days: number) =>
+  z
+    .object({ from: day, to: day })
+    .refine(({ from, to }) => from <= to && to <= addDays(from, days - 1), {
+      path: ['to'],
+      error: `Peça no máximo ${days} dias por vez.`,
+    });
+export const rangeQuery = rangeUpTo(LONGEST_RANGE_DAYS);
+export const metricsQuery = rangeUpTo(LONGEST_METRICS_DAYS);
 export const scopeQuery = z.object({ scope: scope.default('one') });
 
 const taskShape = {
@@ -83,6 +103,7 @@ const taskShape = {
   title: z.string(),
   notes: z.string(),
   projectId: z.string().nullable(),
+  categoryId: z.string().nullable(),
   date: z.string().nullable(),
   period: z.enum(PERIODS).nullable(),
   time: z.string().nullable(),
@@ -110,10 +131,37 @@ export const projectDetailResponse = z
   .object({ ...projectShape, tasks: z.array(taskResponse) })
   .meta({ id: 'ProjectDetail' });
 
+const named = { id: z.string(), name: z.string() };
+export const categoryResponse = z.object(named).meta({ id: 'CategoryName' });
+export const categoriesResponse = z
+  .array(z.object({ ...named, subcategories: z.array(categoryResponse) }).meta({ id: 'Category' }))
+  .meta({ id: 'Categories' });
+
+const tally = { done: z.number().int(), late: z.number().int() };
+const metricRow = { id: z.string().nullable(), name: z.string().nullable(), ...tally };
+export const metricsResponse = z
+  .object({
+    ...tally,
+    categories: z.array(
+      z
+        .object({
+          ...metricRow,
+          subcategories: z.array(z.object(metricRow).meta({ id: 'MetricRow' })),
+        })
+        .meta({ id: 'CategoryMetric' }),
+    ),
+  })
+  .meta({ id: 'CategoryMetrics' });
+
 export type CreateTaskBody = z.output<typeof createTaskBody>;
 export type EditTaskBody = z.output<typeof editTaskBody>;
 export type PlanTaskBody = z.output<typeof planTaskBody>;
 export type ProjectBody = z.output<typeof projectBody>;
+export type CreateCategoryBody = z.output<typeof createCategoryBody>;
+export type RenameCategoryBody = z.output<typeof renameCategoryBody>;
+export type CategoryResponse = z.output<typeof categoryResponse>;
+export type CategoriesResponse = z.output<typeof categoriesResponse>;
+export type MetricsResponse = z.output<typeof metricsResponse>;
 export type RangeQuery = z.output<typeof rangeQuery>;
 export type ScopeQuery = z.output<typeof scopeQuery>;
 export type TaskResponse = z.output<typeof taskResponse>;

@@ -37,6 +37,7 @@ describe('tarefas (TAR-01)', () => {
       period: null,
       time: null,
       projectId: null,
+      categoryId: null,
       repeat: null,
       completedAt: null,
       lateAt: null,
@@ -192,6 +193,103 @@ describe('projetos (TAR-06)', () => {
     await expect(
       app.sql('UPDATE task SET project_id = $1 WHERE id = $2', [id, task.id]),
     ).rejects.toThrow(/foreign key/);
+  });
+});
+
+describe('categorias', () => {
+  const add = async (browser: Browser, name: string, parentId?: string) =>
+    (await browser.post('/task-categories', { name, parentId }).expect(201)).body.id as string;
+  const complete = (browser: Browser, id: string) =>
+    browser.post(`/tasks/${id}/complete`).expect(200);
+  const metrics = async (browser: Browser, from: string, to = from) =>
+    (await browser.get(`/task-categories/metrics?from=${from}&to=${to}`).expect(200)).body;
+
+  it('tem um nível de subcategorias, em ordem alfabética', async () => {
+    const ana = await app.person();
+    const work = await add(ana, ' Trabalho ');
+    const home = await add(ana, 'Casa');
+    const meetings = await add(ana, 'Reuniões', work);
+    const emails = await add(ana, 'E-mails', work);
+    await ana.put(`/task-categories/${home}`, { name: 'Lar' }).expect(200);
+    expect((await ana.get('/task-categories')).body).toEqual([
+      { id: home, name: 'Lar', subcategories: [] },
+      {
+        id: work,
+        name: 'Trabalho',
+        subcategories: [
+          { id: emails, name: 'E-mails' },
+          { id: meetings, name: 'Reuniões' },
+        ],
+      },
+    ]);
+    await ana.post('/task-categories', { name: ' ' }).expect(400);
+    const deep = await ana.post('/task-categories', { name: 'X', parentId: meetings }).expect(422);
+    expect(deep.body.fields[0].field).toBe('parentId');
+  });
+
+  it('acompanha a tarefa e todas as vezes de uma repetição', async () => {
+    const ana = await app.person();
+    const date = await today(ana);
+    const categoryId = await add(ana, 'Saúde');
+    await create(ana, { date, repeat: DAILY, categoryId });
+    app.clock.advance(3 * DAY);
+    await app.work();
+    const all = await list(ana, date, addDays(date, 61));
+    expect(all.length).toBeGreaterThan(60);
+    expect(all.every((task: { categoryId: string }) => task.categoryId === categoryId)).toBe(true);
+  });
+
+  it('excluir a subcategoria leva as tarefas para a categoria, e excluir a categoria as solta', async () => {
+    const ana = await app.person();
+    const work = await add(ana, 'Trabalho');
+    const meetings = await add(ana, 'Reuniões', work);
+    const emails = await add(ana, 'E-mails', work);
+    const date = await today(ana);
+    await create(ana, { date, categoryId: meetings });
+    await create(ana, { date, categoryId: emails, repeat: DAILY });
+    const categoriesOf = async () =>
+      (await list(ana, date)).map((task: { categoryId: string | null }) => task.categoryId);
+    await ana.delete(`/task-categories/${meetings}`).expect(204);
+    expect((await categoriesOf()).sort()).toEqual([work, emails].sort());
+    await ana.delete(`/task-categories/${work}`).expect(204);
+    expect(await categoriesOf()).toEqual([null, null]);
+    expect((await ana.get('/task-categories')).body).toEqual([]);
+  });
+
+  it('conta concluídas e atrasadas por categoria, no período e no fuso da pessoa', async () => {
+    const ana = await app.person();
+    const work = await add(ana, 'Trabalho');
+    const meetings = await add(ana, 'Reuniões', work);
+    const date = await today(ana);
+    for (const categoryId of [work, meetings, meetings, null]) {
+      await complete(ana, (await create(ana, { categoryId })).id);
+    }
+    const trashed = await create(ana, { categoryId: work });
+    await complete(ana, trashed.id);
+    await ana.delete(`/tasks/${trashed.id}`).expect(204);
+    await create(ana, { date: addDays(date, -1), categoryId: work });
+    // Ainda não venceu.
+    await create(ana, { date: addDays(date, 1), categoryId: work });
+    expect(await metrics(ana, addDays(date, -1), addDays(date, 1))).toEqual({
+      done: 4,
+      late: 1,
+      categories: [
+        {
+          id: work,
+          name: 'Trabalho',
+          done: 3,
+          late: 1,
+          subcategories: [
+            { id: meetings, name: 'Reuniões', done: 2, late: 0 },
+            { id: null, name: null, done: 1, late: 1 },
+          ],
+        },
+        { id: null, name: null, done: 1, late: 0, subcategories: [] },
+      ],
+    });
+    expect(await metrics(ana, date)).toMatchObject({ done: 4, late: 0 });
+    expect(await metrics(ana, addDays(date, -1))).toMatchObject({ done: 0, late: 1 });
+    await ana.get(`/task-categories/metrics?from=${date}&to=${addDays(date, 366)}`).expect(400);
   });
 });
 

@@ -51,7 +51,7 @@ export class ChangeTasks {
 
   create(userId: string, input: TaskInput): Promise<TaskView> {
     return this.change(userId, async (change) => {
-      await this.requireProject(change, input.content.projectId);
+      await this.requireOwned(change, input.content);
       if (input.repeat) return this.startSeries(change, { ...input, repeat: input.repeat });
       const [id = ''] = await change.stores.tasks.createAll(
         userId,
@@ -71,7 +71,7 @@ export class ChangeTasks {
     const { content, plan, repeat, version, scope } = input;
     return this.change(userId, async (change) => {
       const task = await this.current(change, id, version);
-      await this.requireProject(change, content.projectId);
+      await this.requireOwned(change, content);
       if (task.occurrence && scope === 'one') {
         return this.apply(change, task, { ...content, plan });
       }
@@ -142,8 +142,14 @@ export class ChangeTasks {
     return task;
   }
 
-  private async requireProject({ stores, userId }: Change, id: string | null): Promise<void> {
-    if (id && !(await stores.projects.find(userId, id))) {
+  private async requireOwned(
+    { stores, userId }: Change,
+    { projectId, categoryId }: TaskContent,
+  ): Promise<void> {
+    if (categoryId && !(await stores.categories.find(userId, categoryId))) {
+      throw invalidField('categoryId', 'Esta categoria não existe mais. Escolha outra.');
+    }
+    if (projectId && !(await stores.projects.find(userId, projectId))) {
       throw invalidField('projectId', 'Este projeto não existe mais. Escolha outro.');
     }
   }

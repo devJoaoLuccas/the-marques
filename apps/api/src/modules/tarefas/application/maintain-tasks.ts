@@ -34,7 +34,8 @@ export class MaintainTasks {
       if (!series) return 0;
       const now = this.deps.clock.now();
       const person = await stores.person(userId);
-      const { startsOn, generatedUntil, rule, period, time, title, notes, projectId } = series;
+      const { startsOn, generatedUntil, rule, period, time, title, notes, projectId, categoryId } =
+        series;
       const until = horizonFor(startsOn, todayIn(person.timezone, now));
       const days = occurrencesBetween(rule, startsOn, addDays(generatedUntil, 1), until);
       if (until <= generatedUntil) return 0;
@@ -44,6 +45,7 @@ export class MaintainTasks {
           title,
           notes,
           projectId,
+          categoryId,
           plan: { date, period, time },
           occurrence: { seriesId: id, date },
         })),

@@ -16,6 +16,7 @@ const at = (column: 'title_enc' | 'notes_enc', recordId: string) => ({
 interface Row {
   id: string;
   projectId: string | null;
+  categoryId: string | null;
   seriesId: string | null;
   occurrenceDate: string | null;
   titleEnc: string;
@@ -118,12 +119,13 @@ export class PrismaTaskStore implements TaskStore {
   async createAll(userId: string, tasks: NewTask[], now: Date): Promise<string[]> {
     if (tasks.length === 0) return [];
     const cipher = await this.vault.userCipher(this.db, userId);
-    const rows = tasks.map(({ title, notes, projectId, plan, occurrence }) => {
+    const rows = tasks.map(({ title, notes, projectId, categoryId, plan, occurrence }) => {
       const id = randomUUID();
       return {
         id,
         userId,
         projectId,
+        categoryId,
         titleEnc: cipher.encrypt(title, at('title_enc', id)),
         notesEnc: cipher.encrypt(notes, at('notes_enc', id)),
         ...planColumns(plan),
@@ -170,6 +172,31 @@ export class PrismaTaskStore implements TaskStore {
     return rows.flatMap(({ occurrenceDate }) => occurrenceDate ?? []);
   }
 
+  async doneBetween(userId: string, from: Date, before: Date): Promise<(string | null)[]> {
+    const rows = await this.live(userId)
+      .where((t) => t.completedAt.gte(from))
+      .where((t) => t.completedAt.lt(before))
+      .select('categoryId')
+      .all();
+    return rows.map(({ categoryId }) => categoryId);
+  }
+
+  async openBetween(
+    userId: string,
+    from: Day,
+    to: Day,
+  ): Promise<Pick<Task, 'categoryId' | 'plan'>[]> {
+    const rows = await this.open(userId)
+      .where((t) => t.plannedDate.gte(from))
+      .where((t) => t.plannedDate.lte(to))
+      .select('categoryId', 'plannedDate', 'period', 'time')
+      .all();
+    return rows.map(({ categoryId, plannedDate, period, time }) => ({
+      categoryId,
+      plan: { date: plannedDate, period, time },
+    }));
+  }
+
   async deleteTrashedBefore(date: Date): Promise<number> {
     return this.db.orm.public.Task.where((t) => t.deletedAt.lt(date)).deleteAndCount();
   }
@@ -210,6 +237,7 @@ export class PrismaTaskStore implements TaskStore {
       title: cipher.decrypt(row.titleEnc, at('title_enc', id)),
       notes: cipher.decrypt(row.notesEnc, at('notes_enc', id)),
       projectId: row.projectId,
+      categoryId: row.categoryId,
       plan: { date: row.plannedDate, period: row.period, time: row.time },
       occurrence: seriesId && occurrenceDate ? { seriesId, date: occurrenceDate } : null,
       repeat: rules.get(seriesId ?? '') ?? null,

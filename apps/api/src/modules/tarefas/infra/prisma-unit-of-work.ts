@@ -4,6 +4,7 @@ import type { TransactionRunner } from '../../../shared/database/transaction-run
 import { ModuleReminders } from '../../avisos/avisos.public.js';
 import { readPersonSettings } from '../../contas/contas.public.js';
 import type { TarefasStores, TarefasUnitOfWork } from '../application/ports.js';
+import { PrismaCategoryStore } from './prisma-category.store.js';
 import { PrismaProjectStore } from './prisma-project.store.js';
 import { PrismaSeriesStore } from './prisma-series.store.js';
 import { PrismaTaskStore } from './prisma-task.store.js';
@@ -51,6 +52,7 @@ export class PrismaTarefasUnitOfWork implements TarefasUnitOfWork {
       tasks: new PrismaTaskStore(session, this.vault),
       series: new PrismaSeriesStore(session, this.vault),
       projects: new PrismaProjectStore(session, this.vault),
+      categories: new PrismaCategoryStore(session, this.vault),
       person: async (userId) => {
         const { timezone, modules, ...periods } = await readPersonSettings(session, userId);
         const usesTasks = modules.length === 0 || modules.includes('tarefas');

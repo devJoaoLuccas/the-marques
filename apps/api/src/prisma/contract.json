@@ -48,6 +48,10 @@
       "model": "Task",
       "namespace": "public"
     },
+    "task_category": {
+      "model": "TaskCategory",
+      "namespace": "public"
+    },
     "task_series": {
       "model": "TaskSeries",
       "namespace": "public"
@@ -1304,6 +1308,13 @@
           },
           "Task": {
             "fields": {
+              "categoryId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "completedAt": {
                 "nullable": true,
                 "type": {
@@ -1419,6 +1430,24 @@
               }
             },
             "relations": {
+              "category": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "categoryId"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TaskCategory",
+                  "namespace": "public"
+                }
+              },
               "project": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -1474,6 +1503,9 @@
             },
             "storage": {
               "fields": {
+                "categoryId": {
+                  "column": "category_id"
+                },
                 "completedAt": {
                   "column": "completed_at"
                 },
@@ -1521,8 +1553,165 @@
               "table": "task"
             }
           },
+          "TaskCategory": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "nameEnc": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "parentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "parent": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "parentId"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TaskCategory",
+                  "namespace": "public"
+                }
+              },
+              "series": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "categoryId"
+                  ]
+                },
+                "to": {
+                  "model": "TaskSeries",
+                  "namespace": "public"
+                }
+              },
+              "subcategories": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "parentId"
+                  ]
+                },
+                "to": {
+                  "model": "TaskCategory",
+                  "namespace": "public"
+                }
+              },
+              "tasks": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "categoryId"
+                  ]
+                },
+                "to": {
+                  "model": "Task",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "nameEnc": {
+                  "column": "name_enc"
+                },
+                "parentId": {
+                  "column": "parent_id"
+                },
+                "userId": {
+                  "column": "user_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "task_category"
+            }
+          },
           "TaskSeries": {
             "fields": {
+              "categoryId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1637,6 +1826,24 @@
               }
             },
             "relations": {
+              "category": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "categoryId"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TaskCategory",
+                  "namespace": "public"
+                }
+              },
               "project": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -1691,6 +1898,9 @@
             },
             "storage": {
               "fields": {
+                "categoryId": {
+                  "column": "category_id"
+                },
                 "createdAt": {
                   "column": "created_at"
                 },
@@ -1980,6 +2190,21 @@
                 },
                 "to": {
                   "model": "Session",
+                  "namespace": "public"
+                }
+              },
+              "taskCategories": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "TaskCategory",
                   "namespace": "public"
                 }
               },
@@ -3113,6 +3338,11 @@
                 }
               ],
               "columns": {
+                "category_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
                 "completed_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -3210,6 +3440,27 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "task_user_id_category_id_idx_abf9a378"
+                  },
+                  "source": {
+                    "columns": [
+                      "user_id",
+                      "category_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task"
+                  },
+                  "target": {
+                    "columns": [
+                      "user_id",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task_category"
+                  }
+                },
+                {
+                  "index": {
                     "name": "task_user_id_idx_6c952402"
                   },
                   "onDelete": "cascade",
@@ -3282,6 +3533,24 @@
                 },
                 {
                   "columns": [
+                    "user_id",
+                    "category_id"
+                  ],
+                  "name": "task_user_id_category_id_idx_abf9a378",
+                  "prefix": "task_user_id_category_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id",
+                    "completed_at"
+                  ],
+                  "name": "task_user_id_completed_at_idx_44db5cf2",
+                  "prefix": "task_user_id_completed_at_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "user_id"
                   ],
                   "name": "task_user_id_idx_6c952402",
@@ -3330,6 +3599,117 @@
                 }
               ]
             },
+            "task_category": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "name_enc": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "parent_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "task_category_user_id_idx_6c952402"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task_category"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "user"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "task_category_user_id_parent_id_idx_4a996a4e"
+                  },
+                  "source": {
+                    "columns": [
+                      "user_id",
+                      "parent_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task_category"
+                  },
+                  "target": {
+                    "columns": [
+                      "user_id",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task_category"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "task_category_user_id_idx_6c952402",
+                  "prefix": "task_category_user_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id",
+                    "parent_id"
+                  ],
+                  "name": "task_category_user_id_parent_id_idx_4a996a4e",
+                  "prefix": "task_category_user_id_parent_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "user_id",
+                    "id"
+                  ]
+                }
+              ]
+            },
             "task_series": {
               "checks": [
                 {
@@ -3349,6 +3729,11 @@
                 }
               ],
               "columns": {
+                "category_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -3447,6 +3832,27 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "task_series_user_id_category_id_idx_abf9a378"
+                  },
+                  "source": {
+                    "columns": [
+                      "user_id",
+                      "category_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task_series"
+                  },
+                  "target": {
+                    "columns": [
+                      "user_id",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task_category"
+                  }
+                },
+                {
+                  "index": {
                     "name": "task_series_user_id_idx_6c952402"
                   },
                   "onDelete": "cascade",
@@ -3495,6 +3901,15 @@
                   ],
                   "name": "task_series_ended_at_generated_until_idx_30b9d33e",
                   "prefix": "task_series_ended_at_generated_until_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id",
+                    "category_id"
+                  ],
+                  "name": "task_series_user_id_category_id_idx_abf9a378",
+                  "prefix": "task_series_user_id_category_id_idx",
                   "unique": false
                 },
                 {
@@ -3758,7 +4173,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "40c6e475f1bfad0441925f7cd5205a29400ecb60bf57309f308d2a98a4e89ae7"
+    "storageHash": "9c352f870afd4aeb195b378a252108cf292684bacab93d2412ac0fdb0a82d3c8"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

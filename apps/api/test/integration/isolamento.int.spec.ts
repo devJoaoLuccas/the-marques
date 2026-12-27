@@ -24,12 +24,15 @@ const newTask = async (ana: Browser) =>
   (await ana.post('/tasks', { title: 'Só da Ana' }).expect(201)).body.id as string;
 const newProject = async (ana: Browser) =>
   (await ana.post('/projects', { name: 'Só da Ana' }).expect(201)).body.id as string;
+const newCategory = async (ana: Browser) =>
+  (await ana.post('/task-categories', { name: 'Só da Ana' }).expect(201)).body.id as string;
 
 /** O corpo das rotas com {id} que pedem um. */
 const BODIES: Record<string, object> = {
   'put /tasks/{id}': { title: 'Invadida', version: 1 },
   'patch /tasks/{id}/plan': { date: null, period: null, time: null, version: 1 },
   'put /projects/{id}': { name: 'Invadido' },
+  'put /task-categories/{id}': { name: 'Invadida' },
 };
 
 /** Como a Ana cria o registro que cada rota com {id} usa. */
@@ -52,6 +55,7 @@ const OWNED: Record<string, (ana: Browser) => Promise<string>> = {
     return id;
   },
   '/projects/{id}': newProject,
+  '/task-categories/{id}': newCategory,
 };
 
 let app: TestApp;
@@ -127,6 +131,14 @@ describe('isolamento entre contas', () => {
     expect((await bia.get('/today')).body).toMatchObject({ late: [], tasks: [] });
     const stolen = await bia.post('/tasks', { title: 'Minha', projectId: project }).expect(422);
     expect(stolen.body.fields[0].field).toBe('projectId');
+    const categoryId = await newCategory(ana);
+    expect((await bia.get('/task-categories')).body).toEqual([]);
+    const metrics = await bia.get(`/task-categories/metrics?from=${date}&to=${date}`);
+    expect(metrics.body).toEqual({ done: 0, late: 0, categories: [] });
+    const taken = await bia.post('/tasks', { title: 'Minha', categoryId }).expect(422);
+    expect(taken.body.fields[0].field).toBe('categoryId');
+    const inside = { name: 'Minha', parentId: categoryId };
+    expect((await bia.post('/task-categories', inside)).status).toBe(422);
     await bia.post('/notices/read-all').expect(204);
     expect((await ana.get('/notices')).body.unread).toBe(1);
   });

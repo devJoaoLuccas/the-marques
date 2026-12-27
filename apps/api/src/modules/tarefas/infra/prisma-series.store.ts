@@ -40,6 +40,7 @@ export class PrismaSeriesStore implements SeriesStore {
       title: cipher.decrypt(row.titleEnc, at('title_enc', id)),
       notes: cipher.decrypt(row.notesEnc, at('notes_enc', id)),
       projectId: row.projectId,
+      categoryId: row.categoryId,
       rule: { frequency: row.frequency, weekdays: [...row.weekdays] },
       startsOn: row.startsOn,
       period: row.period,

@@ -7,6 +7,8 @@ export interface TaskContent {
   title: string;
   notes: string;
   projectId: string | null;
+  /** Uma categoria ou uma subcategoria. */
+  categoryId: string | null;
 }
 
 /** Liga a tarefa à repetição que a criou. O dia não muda se a pessoa levar a tarefa para outro. */
@@ -46,6 +48,10 @@ export interface TaskStore {
   removeOccurrences(userId: string, from: Occurrence, exceptId: string): Promise<Day[]>;
   /** Dias em que já há uma ocorrência concluída. */
   doneOccurrences(userId: string, from: Occurrence): Promise<Day[]>;
+  /** A categoria de cada tarefa concluída no intervalo. O fim fica de fora. */
+  doneBetween(userId: string, from: Date, before: Date): Promise<(string | null)[]>;
+  /** As tarefas ainda abertas que foram planejadas para o intervalo. */
+  openBetween(userId: string, from: Day, to: Day): Promise<Pick<Task, 'categoryId' | 'plan'>[]>;
   deleteTrashedBefore(date: Date): Promise<number>;
 }
 
@@ -84,6 +90,23 @@ export interface ProjectStore {
   remove(userId: string, id: string): Promise<void>;
 }
 
+export interface Category {
+  id: string;
+  name: string;
+  /** Preenchido quando é uma subcategoria. */
+  parentId: string | null;
+}
+
+export interface CategoryStore {
+  /** Todas, em ordem alfabética. */
+  list(userId: string): Promise<Category[]>;
+  find(userId: string, id: string): Promise<Category | null>;
+  create(userId: string, category: Omit<Category, 'id'>, now: Date): Promise<string>;
+  rename(userId: string, id: string, name: string): Promise<void>;
+  /** As tarefas passam para a categoria de cima. Sem ela, ficam sem categoria. */
+  remove(userId: string, category: Category): Promise<void>;
+}
+
 export interface LateReminder {
   key: string;
   title: string;
@@ -106,6 +129,7 @@ export interface TarefasStores {
   tasks: TaskStore;
   series: SeriesStore;
   projects: ProjectStore;
+  categories: CategoryStore;
   reminders: LateReminders;
   person(userId: string): Promise<PersonDay>;
 }
