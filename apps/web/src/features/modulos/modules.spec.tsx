@@ -107,6 +107,14 @@ describe('módulos depois do primeiro acesso', () => {
     expect(saved(calls)).toEqual([{ modules: ['agenda'] }]);
   });
 
+  it('pede para tentar de novo quando a API ainda é a antiga, sem os módulos', async () => {
+    const { modules: _modules, askModules: _askModules, ...old } = me;
+    open('/', { 'GET /me': { body: old } });
+    expect(
+      await screen.findByText(/O app está sendo atualizado/, {}, { timeout: 8000 }),
+    ).toBeTruthy();
+  }, 10_000);
+
   it('avisa quando o endereço é de um módulo desligado', async () => {
     open('/financeiro', { 'GET /me': { body: { ...me, modules: ['tarefas'] } } });
     expect(await screen.findByText('Módulo desligado')).toBeTruthy();
