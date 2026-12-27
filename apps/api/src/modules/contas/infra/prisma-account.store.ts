@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type { DbSession } from '../../../prisma/db.js';
 import type { KeyVault } from '../../../shared/crypto/key-vault.js';
 import { APP_MODULES } from '../domain/app-module.js';
-import type { Account, AccountStore, ProfileChanges, SignInMethod } from '../application/ports.js';
+import type {
+  Account,
+  AccountStore,
+  NewAccount,
+  ProfileChanges,
+  SignInMethod,
+} from '../application/ports.js';
 
 const emailAt = (recordId: string) => ({ table: 'user', column: 'email_enc', recordId });
 const nameAt = (recordId: string) => ({ table: 'user', column: 'name_enc', recordId });
@@ -39,9 +45,7 @@ export class PrismaAccountStore implements AccountStore {
     return identity?.userId ?? null;
   }
 
-  async create(
-    input: Omit<Account, 'id' | 'avatar' | 'avatarAnswered' | 'modules'>,
-  ): Promise<Account> {
+  async create(input: NewAccount): Promise<Account> {
     const id = randomUUID();
     const emailLookup = await this.emailLookup(input.email);
     const cipher = this.vault.newUserCipher(id);
@@ -54,7 +58,9 @@ export class PrismaAccountStore implements AccountStore {
     });
     await this.db.orm.public.UserKey.create({ userId: id, ...cipher.wrapped });
     await this.db.orm.public.Preference.create({ userId: id, timezone: input.timezone });
-    return { id, avatar: null, avatarAnswered: false, modules: [], ...input };
+    const account = await this.findById(id);
+    if (!account) throw new Error('A conta criada não foi encontrada.');
+    return account;
   }
 
   async confirm(id: string, input: { name: string; at: Date }): Promise<void> {
@@ -65,13 +71,14 @@ export class PrismaAccountStore implements AccountStore {
     });
   }
 
-  async update(id: string, { name, ...preference }: ProfileChanges): Promise<void> {
+  async update(id: string, { name, dayPeriods, ...plain }: ProfileChanges): Promise<void> {
     if (name !== undefined) {
       const cipher = await this.vault.userCipher(this.db, id);
       await this.db.orm.public.User.where({ id }).updateAll({
         nameEnc: cipher.encrypt(name, nameAt(id)),
       });
     }
+    const preference = { ...plain, ...dayPeriods };
     if (Object.keys(preference).length > 0) {
       // Ficar com a inicial também é uma resposta: a pergunta do primeiro acesso não volta.
       const answered = preference.avatar === undefined ? {} : { avatarAnswered: true };
@@ -149,6 +156,7 @@ export class PrismaAccountStore implements AccountStore {
       avatarAnswered: preference.avatarAnswered,
       // Sai sempre na ordem do menu e sem repetição, seja como for que chegou.
       modules: APP_MODULES.filter((module) => preference.modules.includes(module)),
+      dayPeriods: { morningEnd: preference.morningEnd, afternoonEnd: preference.afternoonEnd },
       confirmedAt: row.emailVerifiedAt,
     };
   }

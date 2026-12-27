@@ -16,11 +16,12 @@ const restrict = (files, patterns) => ({
   files,
   rules: { 'no-restricted-imports': ['error', { patterns }] },
 });
+const MODULES = ['contas', 'avisos', 'tarefas', 'hoje'];
 /** Um módulo não entra nas pastas internas de outro. */
 const moduleRules = (name, others) => {
   const inside = others.map((other) => ({
     group: ['domain', 'application', 'infra'].map((layer) => `**/${other}/${layer}/**`),
-    message: `O módulo ${name} não acessa o interior de ${other}.`,
+    message: `O módulo ${name} só usa ${other}.public.ts, e não o interior de ${other}.`,
   }));
   const root = `apps/api/src/modules/${name}`;
   return [
@@ -86,8 +87,12 @@ export default defineConfig(
       ],
     },
   },
-  ...moduleRules('contas', ['avisos']),
-  ...moduleRules('avisos', ['contas']),
+  ...MODULES.flatMap((name) =>
+    moduleRules(
+      name,
+      MODULES.filter((other) => other !== name),
+    ),
+  ),
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
     extends: [hooks.configs.flat['recommended-latest']],

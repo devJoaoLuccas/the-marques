@@ -11,6 +11,7 @@ import type { Env } from './config/env.js';
 import { KeyVault } from './crypto/key-vault.js';
 import { MasterKeyring } from './crypto/master-keyring.js';
 import { TransactionRunner } from './database/transaction-runner.js';
+import { PersonEvents } from './events/person-events.js';
 import { HealthController } from './health/health.controller.js';
 import { SmtpMailer } from './mail/mailer.js';
 import { WorkQueue } from './queue/work-queue.js';
@@ -35,6 +36,7 @@ export class SharedModule implements OnApplicationShutdown {
       providers: [
         { provide: ENV, useValue: env },
         { provide: CLOCK, useValue: clock },
+        PersonEvents,
         { provide: DB, useFactory: () => createDb(env.DATABASE_URL) },
         { provide: WorkQueue, useFactory: () => new WorkQueue(env.REDIS_URL) },
         { provide: MAILER, useFactory: () => new SmtpMailer(env.SMTP_URL, env.MAIL_FROM) },
@@ -50,7 +52,7 @@ export class SharedModule implements OnApplicationShutdown {
           useFactory: (db: Db, queue: WorkQueue) => new TransactionRunner(db, queue),
         },
       ],
-      exports: [ENV, CLOCK, DB, WorkQueue, MAILER, KeyVault, TransactionRunner],
+      exports: [ENV, CLOCK, DB, WorkQueue, MAILER, KeyVault, TransactionRunner, PersonEvents],
     };
   }
 
