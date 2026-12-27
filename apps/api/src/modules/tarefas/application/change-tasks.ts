@@ -11,7 +11,14 @@ import {
 } from '../domain/repeat.js';
 import { invalidField, staleVersion } from './errors.js';
 import { syncLateNotices } from './late-notices.js';
-import type { PersonDay, TarefasStores, TarefasUnitOfWork, Task, TaskContent } from './ports.js';
+import type {
+  PersonDay,
+  Series,
+  TarefasStores,
+  TarefasUnitOfWork,
+  Task,
+  TaskContent,
+} from './ports.js';
 import { toTaskView, type TaskView } from './task-view.js';
 
 /** `one`: só esta tarefa. `following`: esta e as próximas da mesma repetição. */
@@ -31,6 +38,13 @@ interface Change {
   now: Date;
   touch: (day: Day | null) => void;
 }
+
+interface EndedSeries {
+  /** Dias à frente em que já há uma ocorrência concluída. */
+  done: Day[];
+  series: Series | null;
+}
+const NOTHING_ENDED: EndedSeries = { done: [], series: null };
 
 export class ChangeTasks {
   constructor(private readonly deps: { unitOfWork: TarefasUnitOfWork; clock: Clock }) {}
@@ -61,8 +75,8 @@ export class ChangeTasks {
       if (task.occurrence && scope === 'one') {
         return this.apply(change, task, { ...content, plan });
       }
-      const done = task.occurrence ? await this.endSeries(change, task) : [];
-      if (repeat) return this.startSeries(change, { content, plan, repeat }, task, done);
+      const ended = await this.endSeries(change, task);
+      if (repeat) return this.startSeries(change, { content, plan, repeat }, task, ended);
       return this.apply(change, task, { ...content, plan, occurrence: null });
     });
   }
@@ -150,7 +164,7 @@ export class ChangeTasks {
     change: Change,
     { content, plan, repeat }: TaskInput & { repeat: RepeatRule },
     existing?: Task,
-    taken: Day[] = [],
+    { done, series }: EndedSeries = NOTHING_ENDED,
   ): Promise<string> {
     const { stores, userId, person, now, touch } = change;
     const today = todayIn(person.timezone, now);
@@ -158,8 +172,14 @@ export class ChangeTasks {
     if (plan.date < addDays(today, -HORIZON_DAYS)) {
       throw invalidField('date', `A repetição pode começar até ${HORIZON_DAYS} dias atrás.`);
     }
-    const startsOn = firstOccurrence(repeat, plan.date);
-    const until = horizonFor(startsOn, today);
+    const first = firstOccurrence(repeat, plan.date);
+    // Dia 31 que caiu em 28 de fevereiro: a regra nova continua sendo a do dia 31.
+    const sameMonthlyDay =
+      series?.rule.frequency === 'monthly' &&
+      repeat.frequency === 'monthly' &&
+      plan.date === existing?.occurrence?.date;
+    const startsOn = sameMonthlyDay ? series.startsOn : first;
+    const until = horizonFor(first, today);
     const seriesId = await stores.series.create({
       ...content,
       userId,
@@ -174,32 +194,29 @@ export class ChangeTasks {
       plan: { ...plan, date },
       occurrence: { seriesId, date },
     });
-    const later = occurrencesBetween(repeat, startsOn, addDays(startsOn, 1), until).filter(
-      (day) => !taken.includes(day),
+    const later = occurrencesBetween(repeat, startsOn, addDays(first, 1), until).filter(
+      (day) => !done.includes(day),
     );
     later.forEach(touch);
     if (existing) {
       await stores.tasks.createAll(userId, later.map(occurrence), now);
-      return this.apply(change, existing, occurrence(startsOn));
+      return this.apply(change, existing, occurrence(first));
     }
-    touch(startsOn);
-    const [first = ''] = await stores.tasks.createAll(
-      userId,
-      [startsOn, ...later].map(occurrence),
-      now,
-    );
-    return first;
+    touch(first);
+    const [id = ''] = await stores.tasks.createAll(userId, [first, ...later].map(occurrence), now);
+    return id;
   }
 
-  /** Encerra a repetição a partir desta ocorrência e devolve os dias já concluídos à frente. */
+  /** Encerra a repetição a partir desta ocorrência. */
   private async endSeries(
     { stores, userId, now, touch }: Change,
     { id, occurrence }: Task,
-  ): Promise<Day[]> {
-    if (!occurrence) return [];
+  ): Promise<EndedSeries> {
+    if (!occurrence) return NOTHING_ENDED;
+    const series = await stores.series.findActive(occurrence.seriesId);
     const done = await stores.tasks.doneOccurrences(userId, occurrence);
     (await stores.tasks.removeOccurrences(userId, occurrence, id)).forEach(touch);
     await stores.series.end(userId, occurrence.seriesId, now);
-    return done;
+    return { done, series };
   }
 }

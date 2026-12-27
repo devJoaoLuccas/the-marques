@@ -342,6 +342,27 @@ describe('repetir (TAR-08)', () => {
     expect(await list(ana, start, addDays(start, 61))).toHaveLength(61);
   });
 
+  it('mantém o dia 31 ao mudar a repetição mensal em um mês curto', async () => {
+    const other = await TestApp.start();
+    try {
+      const ana = await other.person();
+      other.clock.advance(new Date('2027-01-31T15:00:00Z').getTime() - other.clock.now().getTime());
+      await ana.signIn().expect(204);
+      const repeat = { frequency: 'monthly', weekdays: [] };
+      await create(ana, { date: '2027-01-31', repeat });
+      const [short] = await list(ana, '2027-02-28');
+      await ana
+        .put(`/tasks/${short.id}`, { ...short, title: 'Nova', scope: 'following' })
+        .expect(200);
+      expect(datesOf(await list(ana, '2027-02-01', '2027-04-01'))).toEqual([
+        '2027-02-28',
+        '2027-03-31',
+      ]);
+    } finally {
+      await other.stop();
+    }
+  });
+
   it('para de repetir, e excluir esta e as próximas mantém as anteriores', async () => {
     const ana = await app.person();
     const start = await today(ana);
