@@ -6,7 +6,11 @@ body {
   height: 100%;
 }
 #root {
+  --sidebar-width: 224px;
   min-height: 100dvh;
+}
+#root:has(> .shell.is-collapsed) {
+  --sidebar-width: 72px;
 }
 #root > .shell,
 #root > .auth,
@@ -40,7 +44,13 @@ body {
   display: grid;
   gap: var(--space-6);
   align-content: start;
-  max-width: 1080px;
+}
+/* A tela usa a largura toda; só o texto corrido tem limite, para a linha não ficar longa demais. */
+.page p {
+  max-width: 75ch;
+}
+.empty > p {
+  text-wrap: balance;
 }
 .panel-grid {
   display: grid;
@@ -118,11 +128,48 @@ select.input {
 @container app (min-width: 900px) {
   .toasts {
     bottom: var(--space-6);
-    padding-left: 224px;
+    padding-left: var(--sidebar-width);
   }
   .panel-grid.is-wide {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
+  }
+}
+
+/* Menu recolhido: ficam os ícones. Os nomes saem da vista, mas não do leitor de tela. */
+.nav-toggle {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+@container app (min-width: 900px) {
+  .is-collapsed .sidebar .brand,
+  .is-collapsed .sidebar .person,
+  .is-collapsed .sidebar .nav-item {
+    position: relative;
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .is-collapsed .brand .title-section,
+  .is-collapsed .sidebar .person > span:last-child,
+  .is-collapsed .sidebar .nav-item > span:not(.nav-count) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .is-collapsed .sidebar .nav-count {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    margin: 0;
+    padding: 0 5px;
+    font-size: 11px;
+    line-height: 16px;
   }
 }
 
