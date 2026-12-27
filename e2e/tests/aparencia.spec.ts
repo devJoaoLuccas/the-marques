@@ -56,6 +56,9 @@ for (const theme of ['Escuro', 'Claro']) {
     for (const [path, title] of [
       ['/', 'Hoje'],
       ['/tarefas', 'Tarefas'],
+      ['/tarefas?ver=mes', 'Tarefas'],
+      ['/tarefas?ver=projetos', 'Tarefas'],
+      ['/tarefas?ver=lixeira', 'Tarefas'],
       ['/avisos', 'Avisos'],
       ['/perfil', 'Perfil'],
       ['/ajustes', 'Ajustes'],
@@ -121,7 +124,7 @@ test('a navegação chega a todos os módulos', async ({ ana, page, isMobile }) 
   await ana.enter();
   const menu = page.getByRole('navigation', { name: 'Principal' });
   for (const title of ['Tarefas', 'Hábitos', 'Financeiro', 'Agenda', 'Segundo Cérebro']) {
-    const hidden = isMobile && ['Agenda', 'Segundo Cérebro'].includes(title);
+    const hidden = isMobile && ['Financeiro', 'Agenda', 'Segundo Cérebro'].includes(title);
     if (hidden) await menu.getByRole('link', { name: 'Mais' }).click();
     const place = hidden ? page.getByRole('main') : menu;
     await place.getByRole('link', { name: title }).click();
@@ -147,8 +150,8 @@ test('os morcegos voam na troca de tela sem atrapalhar e param sozinhos', async 
   await menu.getByRole('link', { name: 'Tarefas' }).click();
   await expect.poll(moving).toBeGreaterThan(0);
   // Troca de tela no meio do voo.
-  await menu.getByRole('link', { name: 'Financeiro' }).click();
-  await expect(ana.heading('Financeiro')).toBeVisible();
+  await menu.getByRole('link', { name: 'Hábitos' }).click();
+  await expect(ana.heading('Hábitos')).toBeVisible();
   await expectNoSideScroll(page);
   await expect.poll(moving).toBe(0);
 
