@@ -58,3 +58,13 @@ export function useLastUpdate(): Date | null {
   );
   return latest > 0 ? new Date(latest) : null;
 }
+
+/** A hora atual, atualizada a cada minuto. */
+export function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}

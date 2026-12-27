@@ -3,7 +3,7 @@ import type { DbSession } from '../../../prisma/db.js';
 import type { KeyVault } from '../../../shared/crypto/key-vault.js';
 import type { Reminder, ReminderStore } from '../application/ports.js';
 
-const at = (column: 'title_enc' | 'body_enc', recordId: string) => ({
+export const reminderAt = (column: 'title_enc' | 'body_enc', recordId: string) => ({
   table: 'reminder',
   column,
   recordId,
@@ -26,8 +26,8 @@ export class PrismaReminderStore implements ReminderStore {
       id,
       userId,
       uniqueKey,
-      titleEnc: cipher.encrypt(content.title, at('title_enc', id)),
-      bodyEnc: cipher.encrypt(content.body, at('body_enc', id)),
+      titleEnc: cipher.encrypt(content.title, reminderAt('title_enc', id)),
+      bodyEnc: cipher.encrypt(content.body, reminderAt('body_enc', id)),
       dueAt: content.dueAt,
     });
     return id;
@@ -51,8 +51,8 @@ export class PrismaReminderStore implements ReminderStore {
     const cipher = await this.vault.userCipher(this.db, row.userId);
     return {
       userId: row.userId,
-      title: cipher.decrypt(row.titleEnc, at('title_enc', id)),
-      body: cipher.decrypt(row.bodyEnc, at('body_enc', id)),
+      title: cipher.decrypt(row.titleEnc, reminderAt('title_enc', id)),
+      body: cipher.decrypt(row.bodyEnc, reminderAt('body_enc', id)),
       dueAt: row.dueAt,
     };
   }

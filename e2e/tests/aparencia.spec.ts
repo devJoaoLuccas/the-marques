@@ -48,30 +48,46 @@ test('as perguntas do primeiro acesso são acessíveis e cabem na tela', async (
   await expectNoSideScroll(page);
 });
 
+// Em dois grupos, para cada teste ficar longe do limite de tempo.
+const screens = {
+  'telas do app': [
+    ['/', 'Hoje'],
+    ['/avisos', 'Avisos'],
+    ['/perfil', 'Perfil'],
+    ['/ajustes', 'Ajustes'],
+    ['/sobre', 'Sobre'],
+    ['/mais', 'Mais'],
+  ],
+  'telas de tarefas': [
+    ['/tarefas', 'Tarefas'],
+    ['/tarefas?ver=mes', 'Tarefas'],
+    ['/tarefas/projetos', 'Projetos'],
+    ['/tarefas/categorias', 'Categorias'],
+    ['/tarefas?ver=lixeira', 'Tarefas'],
+  ],
+} as const;
+
 for (const theme of ['Escuro', 'Claro']) {
-  test(`telas do app são acessíveis no tema ${theme.toLowerCase()}`, async ({ ana, page }) => {
-    await ana.enter();
-    await ana.open('/ajustes', 'Ajustes');
-    await ana.click(theme);
-    for (const [path, title] of [
-      ['/', 'Hoje'],
-      ['/tarefas', 'Tarefas'],
-      ['/avisos', 'Avisos'],
-      ['/perfil', 'Perfil'],
-      ['/ajustes', 'Ajustes'],
-      ['/sobre', 'Sobre'],
-      ['/mais', 'Mais'],
-    ] as const) {
-      await ana.open(path, title);
-      await page.waitForLoadState('networkidle');
-      await expect(page.locator('html')).toHaveAttribute(
-        'data-theme',
-        theme === 'Claro' ? 'light' : 'dark',
-      );
-      await expectAccessible(page);
-      await expectNoSideScroll(page);
-    }
-  });
+  for (const [group, paths] of Object.entries(screens)) {
+    test(`${group} são acessíveis no tema ${theme.toLowerCase()}`, async ({ ana, page }) => {
+      // Tela alta: sem isto, a barra de baixo cobre um botão que só precisa rolar para aparecer.
+      const { width = 1280 } = page.viewportSize() ?? {};
+      await page.setViewportSize({ width, height: 2400 });
+      await ana.enter();
+      await ana.open('/ajustes', 'Ajustes');
+      await ana.click(theme);
+      for (const [path, title] of paths) {
+        await ana.open(path, title);
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-theme',
+          theme === 'Claro' ? 'light' : 'dark',
+        );
+        await expectAccessible(page);
+        await expectNoSideScroll(page);
+      }
+    });
+  }
 }
 
 test('as telas ocupam a largura toda, com o menu aberto ou recolhido', async ({
@@ -113,6 +129,10 @@ test('as telas ocupam a largura toda, com o menu aberto ou recolhido', async ({
   await expectAccessible(page);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Abrir menu' })).toBeVisible();
+  await menu.getByRole('button', { name: 'Tarefas' }).click();
+  await menu.getByRole('link', { name: 'Projetos' }).click();
+  await expect(ana.heading('Projetos')).toBeVisible();
+  await expectAccessible(page);
   await menu.getByRole('link', { name: 'Agenda' }).click();
   await expect(ana.heading('Agenda')).toBeVisible();
 });
@@ -121,10 +141,19 @@ test('a navegação chega a todos os módulos', async ({ ana, page, isMobile }) 
   await ana.enter();
   const menu = page.getByRole('navigation', { name: 'Principal' });
   for (const title of ['Tarefas', 'Hábitos', 'Financeiro', 'Agenda', 'Segundo Cérebro']) {
-    const hidden = isMobile && ['Agenda', 'Segundo Cérebro'].includes(title);
+    const hidden = isMobile && ['Financeiro', 'Agenda', 'Segundo Cérebro'].includes(title);
     if (hidden) await menu.getByRole('link', { name: 'Mais' }).click();
     const place = hidden ? page.getByRole('main') : menu;
+    const group = place.getByRole('button', { name: title, exact: true });
+    if (title === 'Tarefas' && !isMobile) await group.click();
     await place.getByRole('link', { name: title }).click();
+    await expect(ana.heading(title)).toBeVisible();
+  }
+  // As páginas de Tarefas: no menu lateral ou, no celular, em abas.
+  await menu.getByRole(isMobile ? 'link' : 'button', { name: 'Tarefas' }).click();
+  const pages = isMobile ? page.getByRole('navigation', { name: 'Páginas de Tarefas' }) : menu;
+  for (const title of ['Projetos', 'Categorias']) {
+    await pages.getByRole('link', { name: title }).click();
     await expect(ana.heading(title)).toBeVisible();
   }
 });
@@ -144,11 +173,12 @@ test('os morcegos voam na troca de tela sem atrapalhar e param sozinhos', async 
           bats.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length,
       );
   const menu = page.locator(isMobile ? '.bottom-nav' : '.sidebar');
+  if (!isMobile) await menu.getByRole('button', { name: 'Tarefas' }).click();
   await menu.getByRole('link', { name: 'Tarefas' }).click();
   await expect.poll(moving).toBeGreaterThan(0);
   // Troca de tela no meio do voo.
-  await menu.getByRole('link', { name: 'Financeiro' }).click();
-  await expect(ana.heading('Financeiro')).toBeVisible();
+  await menu.getByRole('link', { name: 'Hábitos' }).click();
+  await expect(ana.heading('Hábitos')).toBeVisible();
   await expectNoSideScroll(page);
   await expect.poll(moving).toBe(0);
 

@@ -1,0 +1,25 @@
+import { Temporal } from 'temporal-polyfill';
+
+/** Um dia do calendário, sem hora nem fuso, como 2026-12-27. A ordem do texto é a das datas. */
+export type Day = string;
+
+export const addDays = (day: Day, days: number): Day =>
+  Temporal.PlainDate.from(day).add({ days }).toString();
+
+export const daysBetween = (from: Day, to: Day): number =>
+  Temporal.PlainDate.from(from).until(to).days;
+
+/** De 1 (segunda) a 7 (domingo). */
+export const weekdayOf = (day: Day): number => Temporal.PlainDate.from(day).dayOfWeek;
+
+export const todayIn = (timezone: string, now: Date): Day =>
+  Temporal.Instant.fromEpochMilliseconds(now.getTime())
+    .toZonedDateTimeISO(timezone)
+    .toPlainDate()
+    .toString();
+
+/** O instante em que o relógio da pessoa marca aquele dia e aquela hora. */
+export const instantAt = (day: Day, time: string, timezone: string): Date =>
+  new Date(
+    Temporal.PlainDateTime.from(`${day}T${time}`).toZonedDateTime(timezone).epochMilliseconds,
+  );

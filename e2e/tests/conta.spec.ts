@@ -134,6 +134,9 @@ test('o ícone da pessoa abre o perfil e pede confirmação para sair', async ({
   await person.click();
   const leave = page.getByRole('button', { name: 'Sair do aplicativo' });
   await expect(leave).toBeInViewport({ ratio: 1 });
+  // Com o menu recolhido, as opções continuam com os nomes à vista.
+  const label = await leave.getByText('Sair do aplicativo').boundingBox();
+  expect(label?.width).toBeGreaterThan(100);
   await page.keyboard.press('Escape');
   await expect(leave).toBeHidden();
   await expect(person).toBeFocused();
@@ -156,7 +159,11 @@ test('o ícone da pessoa abre o perfil e pede confirmação para sair', async ({
   await expect(ana.heading('Entrar')).toBeVisible();
 });
 
-test('escolhe os módulos no primeiro acesso e muda depois em Ajustes', async ({ ana, page }) => {
+test('escolhe os módulos no primeiro acesso e muda depois em Ajustes', async ({
+  ana,
+  page,
+  isMobile,
+}) => {
   await ana.signUp();
   await ana.confirm();
   await ana.signIn();
@@ -166,12 +173,20 @@ test('escolhe os módulos no primeiro acesso e muda depois em Ajustes', async ({
   await expect(ana.heading('Hoje')).toBeVisible();
   const menu = page.getByRole('navigation', { name: 'Principal' });
   await expect(menu.getByRole('link', { name: 'Financeiro' })).toBeVisible();
-  await expect(menu.getByRole('link', { name: 'Tarefas' })).toBeHidden();
+  // No menu lateral, Tarefas é um botão que abre as páginas do módulo.
+  const tasks = menu.getByRole(isMobile ? 'link' : 'button', { name: 'Tarefas' });
+  await expect(tasks).toBeHidden();
 
   await ana.open('/tarefas', 'Tarefas');
   await page.getByRole('link', { name: 'Ir para Ajustes' }).click();
-  await page.getByRole('button', { name: /^Tarefas/ }).click();
-  await expect(menu.getByRole('link', { name: 'Tarefas' })).toBeVisible();
+  await page
+    .getByRole('group', { name: 'Módulos' })
+    .getByRole('button', { name: /^Tarefas/ })
+    .click();
+  await expect(page.getByRole('dialog', { name: 'Ativar Tarefas?' })).toBeVisible();
+  await expect(tasks).toBeHidden();
+  await ana.click('Ativar');
+  await expect(tasks).toBeVisible();
   await page.reload();
-  await expect(menu.getByRole('link', { name: 'Tarefas' })).toBeVisible();
+  await expect(tasks).toBeVisible();
 });

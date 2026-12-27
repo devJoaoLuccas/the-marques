@@ -4,6 +4,12 @@ import type { Avatar } from '../domain/avatar.js';
 import type { GoogleProfile } from '../domain/google-sign-in.js';
 import type { ThrottleScope } from '../domain/throttle-rules.js';
 
+/** Horas em que a manhã e a tarde terminam. A noite vai até o fim do dia. */
+export interface DayPeriods {
+  morningEnd: string;
+  afternoonEnd: string;
+}
+
 export interface Account {
   id: string;
   email: string;
@@ -14,10 +20,15 @@ export interface Account {
   avatarAnswered: boolean;
   /** Os módulos que a pessoa quer usar. Vazio até ela responder no primeiro acesso. */
   modules: AppModule[];
+  dayPeriods: DayPeriods;
   confirmedAt: Date | null;
 }
 
-export type ProfileChanges = Partial<Pick<Account, 'name' | 'timezone' | 'avatar' | 'modules'>>;
+export type ProfileChanges = Partial<
+  Pick<Account, 'name' | 'timezone' | 'avatar' | 'modules' | 'dayPeriods'>
+>;
+
+export type NewAccount = Pick<Account, 'email' | 'name' | 'timezone' | 'confirmedAt'>;
 
 export type SignInMethod = 'password' | 'google';
 
@@ -27,7 +38,7 @@ export interface AccountStore {
   findByEmail(email: string): Promise<Account | null>;
   findById(id: string): Promise<Account | null>;
   findIdByGoogleSub(sub: string): Promise<string | null>;
-  create(input: Omit<Account, 'id' | 'avatar' | 'avatarAnswered' | 'modules'>): Promise<Account>;
+  create(input: NewAccount): Promise<Account>;
   confirm(id: string, input: { name: string; at: Date }): Promise<void>;
   update(id: string, input: ProfileChanges): Promise<void>;
   methods(id: string): Promise<SignInMethod[]>;
@@ -105,15 +116,21 @@ export interface MailOutbox {
   send(userId: string, message: MailMessage, now: Date): Promise<void>;
 }
 
+/** Conta aos outros módulos que o fuso, os períodos ou os módulos da pessoa mudaram. */
+export interface PersonAnnouncer {
+  settingsChanged(userId: string): Promise<void>;
+}
+
 export interface ContasStores {
   accounts: AccountStore;
   tokens: TokenStore;
   sessions: SessionStore;
   mail: MailOutbox;
+  announce: PersonAnnouncer;
 }
 
 export interface ContasUnitOfWork {
-  readonly stores: Omit<ContasStores, 'mail'>;
+  readonly stores: Omit<ContasStores, 'mail' | 'announce'>;
   transaction<T>(work: (stores: ContasStores) => Promise<T>): Promise<T>;
 }
 

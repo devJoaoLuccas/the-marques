@@ -33,6 +33,16 @@ const modules = z
   .min(1, 'Escolha pelo menos um módulo.')
   .max(APP_MODULES.length);
 
+const hour = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use um horário como 12:00.');
+const dayPeriods = z
+  .object({ morningEnd: hour, afternoonEnd: hour })
+  .refine(
+    ({ morningEnd, afternoonEnd }) =>
+      morningEnd > '00:00' && morningEnd < afternoonEnd && afternoonEnd < '23:59',
+    { path: ['afternoonEnd'], error: 'A tarde precisa terminar depois da manhã.' },
+  )
+  .meta({ id: 'DayPeriods' });
+
 export const signUpBody = z.object({ name, email, password, timezone }).meta({ id: 'SignUpBody' });
 export const emailBody = z.object({ email }).meta({ id: 'EmailBody' });
 export const signInBody = z.object({ email, password }).meta({ id: 'SignInBody' });
@@ -44,6 +54,7 @@ export const updateProfileBody = z
     timezone: timezone.optional(),
     avatar: avatar.optional(),
     modules: modules.optional(),
+    dayPeriods: dayPeriods.optional(),
   })
   .meta({ id: 'UpdateProfileBody' });
 
@@ -58,6 +69,7 @@ export const profileResponse = z
     askAvatar: z.boolean(),
     modules: z.array(z.enum(APP_MODULES)),
     askModules: z.boolean(),
+    dayPeriods,
     signInMethods: z.array(z.enum(['google', 'password'])),
   })
   .meta({ id: 'Profile' });

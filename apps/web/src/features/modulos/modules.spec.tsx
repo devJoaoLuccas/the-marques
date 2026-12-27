@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { renderApp, stubApi, type Replies } from '../../../test/render-app';
 import { MorePage, Shell } from '../../app/shell';
 import { RequireSession } from '../contas/routes';
@@ -18,6 +18,7 @@ const me = {
   askAvatar: false,
   modules: all,
   askModules: false,
+  dayPeriods: { morningEnd: '12:00', afternoonEnd: '18:00' },
   signInMethods: [],
 };
 const routes = [
@@ -57,6 +58,16 @@ const barLinks = () => {
     .getAllByRole('link')
     .map((link) => link.textContent);
 };
+
+beforeEach(() => {
+  // O jsdom não tem janela modal.
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close: () => undefined,
+  });
+});
 
 describe('módulos no primeiro acesso', () => {
   const asking = { ...me, askModules: true };
@@ -100,11 +111,22 @@ describe('módulos depois do primeiro acesso', () => {
       'GET /me': { body: { ...me, modules: ['tarefas', 'agenda'] } },
       'PATCH /me': { body: { ...me, modules: ['agenda'] } },
     });
-    await user.click(await screen.findByRole('button', { name: /^Tarefas/ }));
+    const option = async () =>
+      within(await screen.findByRole('group', { name: 'Módulos' })).getByRole('button', {
+        name: /^Tarefas/,
+      });
+    await user.click(await option());
+    const dialog = screen.getByRole('dialog', { name: 'Desativar Tarefas?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(saved(calls)).toEqual([]);
+    await user.click(await option());
+    await user.click(screen.getByRole('button', { name: 'Desativar' }));
     await waitFor(() => expect(barLinks()).toEqual(['Hoje', 'Agenda', 'Mais']));
     await user.click(screen.getByRole('button', { name: /^Agenda/ }));
     expect(await screen.findByText('Deixe pelo menos um módulo marcado.')).toBeTruthy();
     expect(saved(calls)).toEqual([{ modules: ['agenda'] }]);
+    await user.click(await option());
+    expect(screen.getByRole('dialog', { name: 'Ativar Tarefas?' })).toBeTruthy();
   });
 
   it('pede para tentar de novo quando a API ainda é a antiga, sem os módulos', async () => {

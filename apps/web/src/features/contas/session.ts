@@ -14,7 +14,7 @@ export async function fetchMe(): Promise<Profile | null> {
     const me = await call(api.GET('/api/v1/me'));
     // Durante uma atualização, o site novo pode falar com a API antiga. Guardar essa resposta
     // incompleta deixaria o app quebrado também nas próximas vezes.
-    if (!Array.isArray(me.modules)) {
+    if (!Array.isArray(me.modules) || !('dayPeriods' in me)) {
       throw new Error('O app está sendo atualizado. Tente de novo em instantes.');
     }
     return me;

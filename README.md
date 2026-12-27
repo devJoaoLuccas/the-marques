@@ -1,6 +1,6 @@
 # The Marques
 
-Tarefas, hábitos, finanças, agenda e segundo cérebro em um só app. Esta é a fase 1, a fundação: contas, segurança dos dados, avisos e o app instalável. Os módulos entram nas próximas fases.
+Tarefas, hábitos, finanças, agenda e segundo cérebro em um só app. Já tem a fundação (contas, segurança dos dados, avisos e o app instalável) e o módulo de Tarefas. Os outros módulos entram nas próximas fases.
 
 ## Rodar na sua máquina
 
@@ -33,7 +33,7 @@ Os dois últimos precisam de `pnpm run dev:infra`. No primeiro uso, instale o na
 
 ```
 apps/api              API e worker, em NestJS
-  src/modules/*       um módulo por assunto (contas, avisos)
+  src/modules/*       um módulo por assunto (contas, avisos, tarefas, hoje)
     domain            regras puras
     application       casos de uso e portas
     infra             banco, HTTP e serviços de fora

@@ -42,6 +42,17 @@ describe('criptografia', () => {
     await ana.google({ sub: `sub-${mark}`, email });
     await ana.patch('/me', { name: `Outro ${mark}` }).expect(200);
     await ana.put('/notice-devices', subscription).expect(200);
+    const { id: projectId } = (await ana.post('/projects', { name: `Projeto ${mark}` })).body;
+    const { date } = (await ana.get('/today')).body;
+    await ana
+      .post('/tasks', {
+        title: `Tarefa ${mark}`,
+        notes: `Notas ${mark}`,
+        projectId,
+        date,
+        repeat: { frequency: 'daily', weekdays: [] },
+      })
+      .expect(201);
     await ana.post('/notices/test');
     await app.work();
     await ana.post('/auth/forgot-password', { email });

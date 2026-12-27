@@ -1,14 +1,26 @@
 import { faCircleExclamation, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  useId,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { Icon } from './icon';
 
-interface Props extends InputHTMLAttributes<HTMLInputElement> {
+interface Labels {
   label: string;
   error?: string | undefined;
   hint?: string;
 }
+type Props = InputHTMLAttributes<HTMLInputElement> & Labels;
 
-const message = (id: string, error: string | undefined, hint: string | undefined): ReactNode =>
+export const message = (
+  id: string,
+  error: string | undefined,
+  hint: string | undefined,
+): ReactNode =>
   error ? (
     <span className="field-error" id={id}>
       <Icon icon={faCircleExclamation} />
@@ -22,7 +34,7 @@ const message = (id: string, error: string | undefined, hint: string | undefined
     )
   );
 
-function useDescription(error?: string, hint?: string) {
+export function useDescription(error?: string, hint?: string) {
   const id = useId();
   const messageId = `${id}-m`;
   return {
@@ -42,6 +54,41 @@ export function Field({ label, error, hint, ...input }: Props) {
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <input className="input" type="text" {...input} {...described} />
+      {message(messageId, error, hint)}
+    </div>
+  );
+}
+
+export function SelectField({
+  label,
+  error,
+  hint,
+  children,
+  ...select
+}: SelectHTMLAttributes<HTMLSelectElement> & Labels) {
+  const { id, messageId, described } = useDescription(error, hint);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select className="input" {...select} {...described}>
+        {children}
+      </select>
+      {message(messageId, error, hint)}
+    </div>
+  );
+}
+
+export function TextField({
+  label,
+  error,
+  hint,
+  ...text
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & Labels) {
+  const { id, messageId, described } = useDescription(error, hint);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <textarea className="input" rows={3} {...text} {...described} />
       {message(messageId, error, hint)}
     </div>
   );

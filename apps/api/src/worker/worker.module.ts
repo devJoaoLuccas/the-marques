@@ -3,6 +3,7 @@ import type { Db } from '../prisma/db.js';
 import { DeliverPush } from '../modules/avisos/application/deliver-push.js';
 import { AvisosWorkerModule } from '../modules/avisos/avisos.module.js';
 import { ContasMaintenanceModule } from '../modules/contas/contas.module.js';
+import { TarefasWorkerModule } from '../modules/tarefas/tarefas.module.js';
 import type { Clock } from '../shared/clock.js';
 import { KeyVault } from '../shared/crypto/key-vault.js';
 import type { Mailer } from '../shared/mail/mailer.js';
@@ -16,7 +17,12 @@ export class WorkerModule {
   static register(options: SharedOptions): DynamicModule {
     return {
       module: WorkerModule,
-      imports: [SharedModule.register(options), ContasMaintenanceModule, AvisosWorkerModule],
+      imports: [
+        SharedModule.register(options),
+        ContasMaintenanceModule,
+        AvisosWorkerModule,
+        TarefasWorkerModule,
+      ],
       providers: [
         WorkRunner,
         {

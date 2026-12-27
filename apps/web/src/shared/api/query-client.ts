@@ -33,7 +33,7 @@ export function createQueryClient(): QueryClient {
   return client;
 }
 
-const KEPT = new Set<unknown>(['me', 'notices', 'config']);
+const KEPT = new Set<unknown>(['me', 'notices', 'config', 'tasks']);
 
 /** "Ninguém entrou" não é guardado: ao abrir, quem responde isso é a API. */
 const shouldKeep = ({ queryKey, state }: Query) =>
@@ -48,6 +48,6 @@ export const persistOptions = {
   }),
   maxAge: 7 * DAY,
   // Troque sempre que uma resposta guardada mudar de formato: a cópia antiga quebraria as telas novas.
-  buster: '3',
+  buster: '7',
   dehydrateOptions: { shouldDehydrateQuery: shouldKeep },
 };

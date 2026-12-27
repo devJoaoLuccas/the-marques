@@ -1,0 +1,672 @@
+[
+  {
+    "id": "table.task_category",
+    "label": "Create table \"task_category\"",
+    "summary": "Creates table \"task_category\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "task_category"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"task_category\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"task_category\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"task_category\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"task_category\"",
+        "sql": "CREATE TABLE \"public\".\"task_category\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name_enc\" text NOT NULL,\n  \"parent_id\" uuid,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"task_category\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"task_category\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"task_category\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.task.category_id",
+    "label": "Add column \"category_id\" to \"task\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category_id",
+        "table": "task"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task",
+          "category_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"category_id\" on \"task\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"category_id\"",
+        "sql": "ALTER TABLE \"public\".\"task\" ADD COLUMN \"category_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"category_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task",
+          "category_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"category_id\" on \"task\""
+        }
+      },
+      {
+        "description": "verify column \"category_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "task",
+          "category_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.task_series.category_id",
+    "label": "Add column \"category_id\" to \"task_series\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category_id",
+        "table": "task_series"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task_series",
+          "category_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"category_id\" on \"task_series\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"category_id\"",
+        "sql": "ALTER TABLE \"public\".\"task_series\" ADD COLUMN \"category_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"category_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task_series",
+          "category_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"category_id\" on \"task_series\""
+        }
+      },
+      {
+        "description": "verify column \"category_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "task_series",
+          "category_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.task_category.task_category_user_id_id_key",
+    "label": "Add unique constraint on \"task_category\" (user_id, id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "task_category_user_id_id_key",
+        "table": "task_category"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"task_category_user_id_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "task_category_user_id_id_key",
+          "public",
+          "\"public\".\"task_category\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"task_category_user_id_id_key\" on \"task_category\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"task_category_user_id_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"task_category\" ADD CONSTRAINT \"task_category_user_id_id_key\" UNIQUE (\"user_id\", \"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"task_category_user_id_id_key\" exists on (user_id, id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "task_category_user_id_id_key",
+          "public",
+          "\"public\".\"task_category\"",
+          "u",
+          "[\"user_id\",\"id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.task.task_user_id_category_id_idx_abf9a378",
+    "label": "Create index \"task_user_id_category_id_idx_abf9a378\" on \"task\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "task_user_id_category_id_idx_abf9a378",
+        "table": "task"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"task_user_id_category_id_idx_abf9a378\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"task_user_id_category_id_idx_abf9a378\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"task_user_id_category_id_idx_abf9a378\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"task_user_id_category_id_idx_abf9a378\"",
+        "sql": "CREATE INDEX \"task_user_id_category_id_idx_abf9a378\" ON \"public\".\"task\" (\"user_id\", \"category_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"task_user_id_category_id_idx_abf9a378\" exists on \"task\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"task_user_id_category_id_idx_abf9a378\"",
+          "i",
+          "I",
+          "\"public\".\"task\"",
+          "btree",
+          "[\"user_id\",\"category_id\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.task.task_user_id_completed_at_idx_44db5cf2",
+    "label": "Create index \"task_user_id_completed_at_idx_44db5cf2\" on \"task\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "task_user_id_completed_at_idx_44db5cf2",
+        "table": "task"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"task_user_id_completed_at_idx_44db5cf2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"task_user_id_completed_at_idx_44db5cf2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"task_user_id_completed_at_idx_44db5cf2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"task_user_id_completed_at_idx_44db5cf2\"",
+        "sql": "CREATE INDEX \"task_user_id_completed_at_idx_44db5cf2\" ON \"public\".\"task\" (\"user_id\", \"completed_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"task_user_id_completed_at_idx_44db5cf2\" exists on \"task\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"task_user_id_completed_at_idx_44db5cf2\"",
+          "i",
+          "I",
+          "\"public\".\"task\"",
+          "btree",
+          "[\"user_id\",\"completed_at\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.task_category.task_category_user_id_idx_6c952402",
+    "label": "Create index \"task_category_user_id_idx_6c952402\" on \"task_category\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "task_category_user_id_idx_6c952402",
+        "table": "task_category"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"task_category_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"task_category_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"task_category_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"task_category_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"task_category_user_id_idx_6c952402\" ON \"public\".\"task_category\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"task_category_user_id_idx_6c952402\" exists on \"task_category\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"task_category_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"task_category\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.task_category.task_category_user_id_parent_id_idx_4a996a4e",
+    "label": "Create index \"task_category_user_id_parent_id_idx_4a996a4e\" on \"task_category\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "task_category_user_id_parent_id_idx_4a996a4e",
+        "table": "task_category"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"task_category_user_id_parent_id_idx_4a996a4e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"task_category_user_id_parent_id_idx_4a996a4e\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"task_category_user_id_parent_id_idx_4a996a4e\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"task_category_user_id_parent_id_idx_4a996a4e\"",
+        "sql": "CREATE INDEX \"task_category_user_id_parent_id_idx_4a996a4e\" ON \"public\".\"task_category\" (\"user_id\", \"parent_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"task_category_user_id_parent_id_idx_4a996a4e\" exists on \"task_category\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"task_category_user_id_parent_id_idx_4a996a4e\"",
+          "i",
+          "I",
+          "\"public\".\"task_category\"",
+          "btree",
+          "[\"user_id\",\"parent_id\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.task_series.task_series_user_id_category_id_idx_abf9a378",
+    "label": "Create index \"task_series_user_id_category_id_idx_abf9a378\" on \"task_series\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "task_series_user_id_category_id_idx_abf9a378",
+        "table": "task_series"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"task_series_user_id_category_id_idx_abf9a378\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"task_series_user_id_category_id_idx_abf9a378\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"task_series_user_id_category_id_idx_abf9a378\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"task_series_user_id_category_id_idx_abf9a378\"",
+        "sql": "CREATE INDEX \"task_series_user_id_category_id_idx_abf9a378\" ON \"public\".\"task_series\" (\"user_id\", \"category_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"task_series_user_id_category_id_idx_abf9a378\" exists on \"task_series\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"task_series_user_id_category_id_idx_abf9a378\"",
+          "i",
+          "I",
+          "\"public\".\"task_series\"",
+          "btree",
+          "[\"user_id\",\"category_id\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.task_category.task_category_user_id_fkey",
+    "label": "Add foreign key \"task_category_user_id_fkey\" on \"task_category\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "task_category_user_id_fkey",
+        "table": "task_category"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"task_category_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "task_category_user_id_fkey",
+          "public",
+          "\"public\".\"task_category\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"task_category_user_id_fkey\" on \"task_category\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"task_category_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"task_category\"\nADD CONSTRAINT \"task_category_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"user\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"task_category_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "task_category_user_id_fkey",
+          "public",
+          "\"public\".\"task_category\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"user\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.task_category.task_category_user_id_parent_id_fkey",
+    "label": "Add foreign key \"task_category_user_id_parent_id_fkey\" on \"task_category\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "task_category_user_id_parent_id_fkey",
+        "table": "task_category"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"task_category_user_id_parent_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "task_category_user_id_parent_id_fkey",
+          "public",
+          "\"public\".\"task_category\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"task_category_user_id_parent_id_fkey\" on \"task_category\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"task_category_user_id_parent_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"task_category\"\nADD CONSTRAINT \"task_category_user_id_parent_id_fkey\"\nFOREIGN KEY (\"user_id\", \"parent_id\")\nREFERENCES \"public\".\"task_category\" (\"user_id\", \"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"task_category_user_id_parent_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "task_category_user_id_parent_id_fkey",
+          "public",
+          "\"public\".\"task_category\"",
+          "f",
+          "[\"user_id\",\"parent_id\"]",
+          "\"public\".\"task_category\"",
+          "[\"user_id\",\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.task.task_user_id_category_id_fkey",
+    "label": "Add foreign key \"task_user_id_category_id_fkey\" on \"task\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "task_user_id_category_id_fkey",
+        "table": "task"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"task_user_id_category_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "task_user_id_category_id_fkey",
+          "public",
+          "\"public\".\"task\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"task_user_id_category_id_fkey\" on \"task\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"task_user_id_category_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"task\"\nADD CONSTRAINT \"task_user_id_category_id_fkey\"\nFOREIGN KEY (\"user_id\", \"category_id\")\nREFERENCES \"public\".\"task_category\" (\"user_id\", \"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"task_user_id_category_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "task_user_id_category_id_fkey",
+          "public",
+          "\"public\".\"task\"",
+          "f",
+          "[\"user_id\",\"category_id\"]",
+          "\"public\".\"task_category\"",
+          "[\"user_id\",\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.task_series.task_series_user_id_category_id_fkey",
+    "label": "Add foreign key \"task_series_user_id_category_id_fkey\" on \"task_series\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "task_series_user_id_category_id_fkey",
+        "table": "task_series"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"task_series_user_id_category_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "task_series_user_id_category_id_fkey",
+          "public",
+          "\"public\".\"task_series\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"task_series_user_id_category_id_fkey\" on \"task_series\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"task_series_user_id_category_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"task_series\"\nADD CONSTRAINT \"task_series_user_id_category_id_fkey\"\nFOREIGN KEY (\"user_id\", \"category_id\")\nREFERENCES \"public\".\"task_category\" (\"user_id\", \"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"task_series_user_id_category_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "task_series_user_id_category_id_fkey",
+          "public",
+          "\"public\".\"task_series\"",
+          "f",
+          "[\"user_id\",\"category_id\"]",
+          "\"public\".\"task_category\"",
+          "[\"user_id\",\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

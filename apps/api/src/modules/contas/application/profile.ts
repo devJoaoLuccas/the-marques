@@ -9,7 +9,7 @@ export class Profile {
     const { accounts } = this.deps.unitOfWork.stores;
     const account = await accounts.findById(userId);
     if (!account) throw notFound();
-    const { id, name, email, timezone, avatar, avatarAnswered, modules } = account;
+    const { id, name, email, timezone, avatar, avatarAnswered, modules, dayPeriods } = account;
     return {
       id,
       name,
@@ -20,12 +20,18 @@ export class Profile {
       // Sem resposta, nada fica escondido.
       modules: modules.length > 0 ? modules : [...APP_MODULES],
       askModules: modules.length === 0,
+      dayPeriods,
       signInMethods: await accounts.methods(userId),
     };
   }
 
   async update(userId: string, changes: ProfileChanges) {
-    await this.deps.unitOfWork.transaction(({ accounts }) => accounts.update(userId, changes));
+    await this.deps.unitOfWork.transaction(async ({ accounts, announce }) => {
+      await accounts.update(userId, changes);
+      if (changes.timezone ?? changes.dayPeriods ?? changes.modules) {
+        await announce.settingsChanged(userId);
+      }
+    });
     return this.get(userId);
   }
 }

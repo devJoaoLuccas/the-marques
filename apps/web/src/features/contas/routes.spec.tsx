@@ -10,6 +10,7 @@ const me = {
   timezone: 'UTC',
   avatar: null,
   modules: ['tarefas'],
+  dayPeriods: { morningEnd: '12:00', afternoonEnd: '18:00' },
   signInMethods: [],
 };
 const open = (reply: () => Reply) => {

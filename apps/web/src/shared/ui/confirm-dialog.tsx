@@ -1,8 +1,7 @@
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
-import { useId, useLayoutEffect, useRef } from 'react';
 import { Button } from './button';
-import { Icon } from './icon';
+import { Dialog } from './dialog';
 
 interface Props {
   icon: IconDefinition;
@@ -10,43 +9,31 @@ interface Props {
   text: string;
   confirm: string;
   cancel: string;
+  /** Para uma escolha em que nada se perde. */
+  safe?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
 
-/** O <dialog> do navegador já prende o foco, fecha com Esc e devolve o foco ao sair. */
-export function ConfirmDialog({ icon, title, text, confirm, cancel, onConfirm, onClose }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  // Fecha antes de a janela sair da página: depois disso o navegador não devolve mais o foco.
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-  // Em desenvolvimento o React monta duas vezes: o aviso de fechamento da primeira chega com a janela já reaberta.
-  const closed = () => {
-    if (!ref.current?.open) onClose();
-  };
-  return (
-    <dialog ref={ref} className="dialog" aria-labelledby={titleId} onClose={closed}>
-      <div className="dialog-head">
-        <span className="dialog-icon is-robin">
-          <Icon icon={icon} />
-        </span>
-        <h2 className="title-section" id={titleId}>
-          {title}
-        </h2>
-      </div>
-      <p>{text}</p>
-      <div className="dialog-actions">
-        <Button icon={faXmark} onClick={onClose}>
-          {cancel}
-        </Button>
-        <Button icon={icon} kind="danger-solid" onClick={onConfirm}>
-          {confirm}
-        </Button>
-      </div>
-    </dialog>
-  );
-}
+export const ConfirmDialog = ({
+  icon,
+  title,
+  text,
+  confirm,
+  cancel,
+  safe = false,
+  onConfirm,
+  onClose,
+}: Props) => (
+  <Dialog icon={icon} tone={safe ? 'nightwing' : 'robin'} title={title} onClose={onClose}>
+    <p>{text}</p>
+    <div className="dialog-actions">
+      <Button icon={faXmark} onClick={onClose}>
+        {cancel}
+      </Button>
+      <Button icon={icon} kind={safe ? 'primary' : 'danger-solid'} onClick={onConfirm}>
+        {confirm}
+      </Button>
+    </div>
+  </Dialog>
+);

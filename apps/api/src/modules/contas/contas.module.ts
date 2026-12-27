@@ -4,6 +4,7 @@ import type { Clock } from '../../shared/clock.js';
 import type { Env } from '../../shared/config/env.js';
 import { KeyVault } from '../../shared/crypto/key-vault.js';
 import { TransactionRunner } from '../../shared/database/transaction-runner.js';
+import { PersonEvents } from '../../shared/events/person-events.js';
 import { CLOCK, DB, ENV, provideUseCase } from '../../shared/tokens.js';
 import { ConfirmEmail } from './application/confirm-email.js';
 import { GoogleSignIn } from './application/google-sign-in.js';
@@ -43,9 +44,9 @@ const fromEnv = (token: InjectionToken, create: (env: Env) => object): Provider 
 const stores: Provider[] = [
   {
     provide: PrismaContasUnitOfWork,
-    inject: [DB, TransactionRunner, KeyVault],
-    useFactory: (db: Db, runner: TransactionRunner, vault: KeyVault) =>
-      new PrismaContasUnitOfWork(db, runner, vault),
+    inject: [DB, TransactionRunner, KeyVault, PersonEvents],
+    useFactory: (db: Db, runner: TransactionRunner, vault: KeyVault, events: PersonEvents) =>
+      new PrismaContasUnitOfWork(db, runner, vault, events),
   },
   {
     provide: PrismaThrottle,
