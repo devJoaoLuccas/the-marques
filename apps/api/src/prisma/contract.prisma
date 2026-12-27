@@ -27,6 +27,21 @@ enum ReminderStatus {
   Sent    = "sent"
 }
 
+enum Avatar {
+  @@type("pg/text@1")
+  Batman           = "batman"
+  DickGrayson      = "dick-grayson"
+  TimDrake         = "tim-drake"
+  JasonTodd        = "jason-todd"
+  DamianWayne      = "damian-wayne"
+  BarbaraGordon    = "barbara-gordon"
+  CassandraCain    = "cassandra-cain"
+  Oraculo          = "oraculo"
+  Alfred           = "alfred"
+  Azrael           = "azrael"
+  ComissarioGordon = "comissario-gordon"
+}
+
 model LookupKey {
   id          String   @id
   wrappedKey  String   @map("wrapped_key")
@@ -71,6 +86,7 @@ model UserKey {
 model Preference {
   userId   Uuid   @id @map("user_id")
   timezone String
+  avatar   Avatar?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

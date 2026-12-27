@@ -7,14 +7,16 @@ import { EmptyState, Panel, Screen } from '../../shared/ui/screen';
 import { isInstalled } from '../ajustes/install';
 import { pushState } from '../avisos/push';
 import { useMe } from '../contas/session';
+import { Avatar } from '../perfil/avatar';
 
 export function TodayPage() {
-  const { name, timezone } = useMe();
+  const me = useMe();
   return (
-    <Screen title="Hoje" subtitle={dayText(new Date(), timezone)}>
+    <Screen title="Hoje" subtitle={dayText(new Date(), me.timezone)}>
       <div className="daybar">
+        <Avatar person={me} />
         <div>
-          <p className="title-section">Olá, {name}</p>
+          <p className="title-section">Olá, {me.name}</p>
           <p>Sua conta está pronta.</p>
         </div>
         <svg className="wing" viewBox="0 0 150 116" preserveAspectRatio="none" aria-hidden="true">

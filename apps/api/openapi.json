@@ -1102,6 +1102,23 @@
           "timezone": {
             "type": "string"
           },
+          "avatar": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "batman",
+              "dick-grayson",
+              "tim-drake",
+              "jason-todd",
+              "damian-wayne",
+              "barbara-gordon",
+              "cassandra-cain",
+              "oraculo",
+              "alfred",
+              "azrael",
+              "comissario-gordon"
+            ]
+          },
           "signInMethods": {
             "type": "array",
             "items": {
@@ -1118,6 +1135,7 @@
           "name",
           "email",
           "timezone",
+          "avatar",
           "signInMethods"
         ],
         "additionalProperties": false
@@ -1134,6 +1152,23 @@
             "type": "string",
             "maxLength": 64,
             "example": "America/Sao_Paulo"
+          },
+          "avatar": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "batman",
+              "dick-grayson",
+              "tim-drake",
+              "jason-todd",
+              "damian-wayne",
+              "barbara-gordon",
+              "cassandra-cain",
+              "oraculo",
+              "alfred",
+              "azrael",
+              "comissario-gordon"
+            ]
           }
         }
       },

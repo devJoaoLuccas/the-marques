@@ -56,3 +56,7 @@ Ao mudar uma rota, rode `pnpm run contract`. Ao mudar `contract.prisma`, rode `p
 ## Publicar
 
 O passo a passo está em [docs/publicacao.md](docs/publicacao.md).
+
+## Personagens
+
+Projeto pessoal, sem uso comercial. Os ícones de usuário são desenhos próprios, feitos para este app, de personagens que pertencem à DC.

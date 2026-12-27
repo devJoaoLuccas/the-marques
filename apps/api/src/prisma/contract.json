@@ -57,6 +57,55 @@
     "namespaces": {
       "public": {
         "enum": {
+          "Avatar": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Batman",
+                "value": "batman"
+              },
+              {
+                "name": "DickGrayson",
+                "value": "dick-grayson"
+              },
+              {
+                "name": "TimDrake",
+                "value": "tim-drake"
+              },
+              {
+                "name": "JasonTodd",
+                "value": "jason-todd"
+              },
+              {
+                "name": "DamianWayne",
+                "value": "damian-wayne"
+              },
+              {
+                "name": "BarbaraGordon",
+                "value": "barbara-gordon"
+              },
+              {
+                "name": "CassandraCain",
+                "value": "cassandra-cain"
+              },
+              {
+                "name": "Oraculo",
+                "value": "oraculo"
+              },
+              {
+                "name": "Alfred",
+                "value": "alfred"
+              },
+              {
+                "name": "Azrael",
+                "value": "azrael"
+              },
+              {
+                "name": "ComissarioGordon",
+                "value": "comissario-gordon"
+              }
+            ]
+          },
           "IdentityProvider": {
             "codecId": "pg/text@1",
             "members": [
@@ -576,6 +625,19 @@
           },
           "Preference": {
             "fields": {
+              "avatar": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Avatar",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "timezone": {
                 "nullable": false,
                 "type": {
@@ -611,6 +673,9 @@
             },
             "storage": {
               "fields": {
+                "avatar": {
+                  "column": "avatar"
+                },
                 "timezone": {
                   "column": "timezone"
                 },
@@ -1783,7 +1848,25 @@
               "uniques": []
             },
             "preference": {
+              "checks": [
+                {
+                  "expression": "\"avatar\" IN ('batman', 'dick-grayson', 'tim-drake', 'jason-todd', 'damian-wayne', 'barbara-gordon', 'cassandra-cain', 'oraculo', 'alfred', 'azrael', 'comissario-gordon')",
+                  "name": "preference_avatar_check_393a7470",
+                  "prefix": "preference_avatar_check"
+                }
+              ],
               "columns": {
+                "avatar": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Avatar",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "timezone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2333,6 +2416,22 @@
             }
           },
           "valueSet": {
+            "Avatar": {
+              "kind": "valueSet",
+              "values": [
+                "batman",
+                "dick-grayson",
+                "tim-drake",
+                "jason-todd",
+                "damian-wayne",
+                "barbara-gordon",
+                "cassandra-cain",
+                "oraculo",
+                "alfred",
+                "azrael",
+                "comissario-gordon"
+              ]
+            },
             "IdentityProvider": {
               "kind": "valueSet",
               "values": [
@@ -2361,7 +2460,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ab0a9fe027cd478a888eb893430bf4d4b7f965ddb3ca9aad15cb497c95098620"
+    "storageHash": "4665df3d383794d8bb1d70f9927f0be91753a606d877174897db6b3c0533454b"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

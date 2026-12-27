@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'ab0a9fe027cd478a888eb893430bf4d4b7f965ddb3ca9aad15cb497c95098620'>;
+  StorageHashBase<'4665df3d383794d8bb1d70f9927f0be91753a606d877174897db6b3c0533454b'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -304,6 +304,34 @@ type FieldTypeOverrides = {
           readonly input: 'password' | 'google';
         };
       };
+      readonly Preference: {
+        readonly avatar: {
+          readonly output:
+            | 'batman'
+            | 'dick-grayson'
+            | 'tim-drake'
+            | 'jason-todd'
+            | 'damian-wayne'
+            | 'barbara-gordon'
+            | 'cassandra-cain'
+            | 'oraculo'
+            | 'alfred'
+            | 'azrael'
+            | 'comissario-gordon';
+          readonly input:
+            | 'batman'
+            | 'dick-grayson'
+            | 'tim-drake'
+            | 'jason-todd'
+            | 'damian-wayne'
+            | 'barbara-gordon'
+            | 'cassandra-cain'
+            | 'oraculo'
+            | 'alfred'
+            | 'azrael'
+            | 'comissario-gordon';
+        };
+      };
       readonly Reminder: {
         readonly status: {
           readonly output: 'pending' | 'sent';
@@ -341,6 +369,34 @@ type ColumnTypeOverrides = {
       readonly provider: {
         readonly output: 'password' | 'google';
         readonly input: 'password' | 'google';
+      };
+    };
+    readonly preference: {
+      readonly avatar: {
+        readonly output:
+          | 'batman'
+          | 'dick-grayson'
+          | 'tim-drake'
+          | 'jason-todd'
+          | 'damian-wayne'
+          | 'barbara-gordon'
+          | 'cassandra-cain'
+          | 'oraculo'
+          | 'alfred'
+          | 'azrael'
+          | 'comissario-gordon';
+        readonly input:
+          | 'batman'
+          | 'dick-grayson'
+          | 'tim-drake'
+          | 'jason-todd'
+          | 'damian-wayne'
+          | 'barbara-gordon'
+          | 'cassandra-cain'
+          | 'oraculo'
+          | 'alfred'
+          | 'azrael'
+          | 'comissario-gordon';
       };
     };
     readonly reminder: {
@@ -415,6 +471,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'user';
   };
   export type public_Preference = {
+    avatar: FieldOutputTypes['public']['Preference']['avatar'];
     timezone: FieldOutputTypes['public']['Preference']['timezone'];
     userId: FieldOutputTypes['public']['Preference']['userId'];
     user: public_User;
@@ -887,6 +944,12 @@ type ContractBase = Omit<
             };
             readonly preference: {
               columns: {
+                readonly avatar: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly timezone: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1312,6 +1375,22 @@ type ContractBase = Omit<
             };
           };
           readonly valueSet: {
+            readonly Avatar: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'batman',
+                'dick-grayson',
+                'tim-drake',
+                'jason-todd',
+                'damian-wayne',
+                'barbara-gordon',
+                'cassandra-cain',
+                'oraculo',
+                'alfred',
+                'azrael',
+                'comissario-gordon',
+              ];
+            };
             readonly IdentityProvider: {
               readonly kind: 'valueSet';
               readonly values: readonly ['password', 'google'];
@@ -1655,6 +1734,10 @@ type ContractBase = Omit<
           };
           readonly Preference: {
             readonly fields: {
+              readonly avatar: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly timezone: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1679,6 +1762,7 @@ type ContractBase = Omit<
               readonly table: 'preference';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly avatar: { readonly column: 'avatar' };
                 readonly timezone: { readonly column: 'timezone' };
                 readonly userId: { readonly column: 'user_id' };
               };
@@ -2128,6 +2212,22 @@ type ContractBase = Omit<
           };
         };
         readonly enum: {
+          readonly Avatar: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Batman'; readonly value: 'batman' },
+              { readonly name: 'DickGrayson'; readonly value: 'dick-grayson' },
+              { readonly name: 'TimDrake'; readonly value: 'tim-drake' },
+              { readonly name: 'JasonTodd'; readonly value: 'jason-todd' },
+              { readonly name: 'DamianWayne'; readonly value: 'damian-wayne' },
+              { readonly name: 'BarbaraGordon'; readonly value: 'barbara-gordon' },
+              { readonly name: 'CassandraCain'; readonly value: 'cassandra-cain' },
+              { readonly name: 'Oraculo'; readonly value: 'oraculo' },
+              { readonly name: 'Alfred'; readonly value: 'alfred' },
+              { readonly name: 'Azrael'; readonly value: 'azrael' },
+              { readonly name: 'ComissarioGordon'; readonly value: 'comissario-gordon' },
+            ];
+          };
           readonly IdentityProvider: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -2152,6 +2252,19 @@ type ContractBase = Omit<
           };
         };
         readonly enumMemberTypes?: {
+          readonly Avatar: readonly [
+            { readonly name: 'Batman'; readonly value: 'batman' },
+            { readonly name: 'DickGrayson'; readonly value: 'dick-grayson' },
+            { readonly name: 'TimDrake'; readonly value: 'tim-drake' },
+            { readonly name: 'JasonTodd'; readonly value: 'jason-todd' },
+            { readonly name: 'DamianWayne'; readonly value: 'damian-wayne' },
+            { readonly name: 'BarbaraGordon'; readonly value: 'barbara-gordon' },
+            { readonly name: 'CassandraCain'; readonly value: 'cassandra-cain' },
+            { readonly name: 'Oraculo'; readonly value: 'oraculo' },
+            { readonly name: 'Alfred'; readonly value: 'alfred' },
+            { readonly name: 'Azrael'; readonly value: 'azrael' },
+            { readonly name: 'ComissarioGordon'; readonly value: 'comissario-gordon' },
+          ];
           readonly IdentityProvider: readonly [
             { readonly name: 'Password'; readonly value: 'password' },
             { readonly name: 'Google'; readonly value: 'google' },

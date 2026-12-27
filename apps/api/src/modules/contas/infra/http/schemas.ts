@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AVATARS } from '../../domain/avatar.js';
 import { dateTime } from '../../../../shared/http/schemas.js';
 
 const isTimezone = (value: string) => {
@@ -25,13 +26,15 @@ const timezone = z
   .refine(isTimezone, 'Fuso horário desconhecido.')
   .meta({ example: 'America/Sao_Paulo' });
 
+const avatar = z.enum(AVATARS, 'Escolha um dos ícones da lista.').nullable();
+
 export const signUpBody = z.object({ name, email, password, timezone }).meta({ id: 'SignUpBody' });
 export const emailBody = z.object({ email }).meta({ id: 'EmailBody' });
 export const signInBody = z.object({ email, password }).meta({ id: 'SignInBody' });
 export const confirmEmailBody = z.object({ token }).meta({ id: 'ConfirmEmailBody' });
 export const tokenPasswordBody = z.object({ token, password }).meta({ id: 'TokenPasswordBody' });
 export const updateProfileBody = z
-  .object({ name: name.optional(), timezone: timezone.optional() })
+  .object({ name: name.optional(), timezone: timezone.optional(), avatar: avatar.optional() })
   .meta({ id: 'UpdateProfileBody' });
 
 export const messageResponse = z.object({ message: z.string() }).meta({ id: 'MessageResponse' });
@@ -41,6 +44,7 @@ export const profileResponse = z
     name: z.string(),
     email: z.string(),
     timezone: z.string(),
+    avatar,
     signInMethods: z.array(z.enum(['google', 'password'])),
   })
   .meta({ id: 'Profile' });

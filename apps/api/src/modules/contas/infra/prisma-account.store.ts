@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DbSession } from '../../../prisma/db.js';
 import type { KeyVault } from '../../../shared/crypto/key-vault.js';
-import type { Account, AccountStore, SignInMethod } from '../application/ports.js';
+import type { Account, AccountStore, ProfileChanges, SignInMethod } from '../application/ports.js';
 
 const emailAt = (recordId: string) => ({ table: 'user', column: 'email_enc', recordId });
 const nameAt = (recordId: string) => ({ table: 'user', column: 'name_enc', recordId });
@@ -38,7 +38,7 @@ export class PrismaAccountStore implements AccountStore {
     return identity?.userId ?? null;
   }
 
-  async create(input: Omit<Account, 'id'>): Promise<Account> {
+  async create(input: Omit<Account, 'id' | 'avatar'>): Promise<Account> {
     const id = randomUUID();
     const emailLookup = await this.emailLookup(input.email);
     const cipher = this.vault.newUserCipher(id);
@@ -51,7 +51,7 @@ export class PrismaAccountStore implements AccountStore {
     });
     await this.db.orm.public.UserKey.create({ userId: id, ...cipher.wrapped });
     await this.db.orm.public.Preference.create({ userId: id, timezone: input.timezone });
-    return { id, ...input };
+    return { id, avatar: null, ...input };
   }
 
   async confirm(id: string, input: { name: string; at: Date }): Promise<void> {
@@ -62,17 +62,15 @@ export class PrismaAccountStore implements AccountStore {
     });
   }
 
-  async update(id: string, input: { name?: string; timezone?: string }): Promise<void> {
-    if (input.name !== undefined) {
+  async update(id: string, { name, ...preference }: ProfileChanges): Promise<void> {
+    if (name !== undefined) {
       const cipher = await this.vault.userCipher(this.db, id);
       await this.db.orm.public.User.where({ id }).updateAll({
-        nameEnc: cipher.encrypt(input.name, nameAt(id)),
+        nameEnc: cipher.encrypt(name, nameAt(id)),
       });
     }
-    if (input.timezone !== undefined) {
-      await this.db.orm.public.Preference.where({ userId: id }).updateAll({
-        timezone: input.timezone,
-      });
+    if (Object.keys(preference).length > 0) {
+      await this.db.orm.public.Preference.where({ userId: id }).updateAll(preference);
     }
   }
 
@@ -139,6 +137,7 @@ export class PrismaAccountStore implements AccountStore {
       email: cipher.decrypt(row.emailEnc, emailAt(row.id)),
       name: cipher.decrypt(row.nameEnc, nameAt(row.id)),
       timezone: preference.timezone,
+      avatar: preference.avatar,
       confirmedAt: row.emailVerifiedAt,
     };
   }

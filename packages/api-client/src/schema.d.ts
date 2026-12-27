@@ -387,12 +387,16 @@ export interface components {
             name: string;
             email: string;
             timezone: string;
+            /** @enum {string|null} */
+            avatar: "batman" | "dick-grayson" | "tim-drake" | "jason-todd" | "damian-wayne" | "barbara-gordon" | "cassandra-cain" | "oraculo" | "alfred" | "azrael" | "comissario-gordon" | null;
             signInMethods: ("google" | "password")[];
         };
         UpdateProfileBody: {
             name?: string;
             /** @example America/Sao_Paulo */
             timezone?: string;
+            /** @enum {string|null} */
+            avatar?: "batman" | "dick-grayson" | "tim-drake" | "jason-todd" | "damian-wayne" | "barbara-gordon" | "cassandra-cain" | "oraculo" | "alfred" | "azrael" | "comissario-gordon" | null;
         };
         DeviceSessions: components["schemas"]["DeviceSession"][];
         DeviceSession: {
