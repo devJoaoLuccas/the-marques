@@ -7,10 +7,12 @@ import { PersonEvents } from '../../shared/events/person-events.js';
 import { CLOCK, DB, provideUseCase } from '../../shared/tokens.js';
 import { Categories } from './application/categories.js';
 import { ChangeTasks } from './application/change-tasks.js';
+import { ExportChecklist } from './application/export-checklist.js';
 import { rebuildLateNotices } from './application/late-notices.js';
 import { MaintainTasks } from './application/maintain-tasks.js';
 import { Projects } from './application/projects.js';
 import { ReadTasks } from './application/read-tasks.js';
+import { checklistPdf } from './infra/checklist-pdf.js';
 import { CategoriesController } from './infra/http/categories.controller.js';
 import { ProjectsController } from './infra/http/projects.controller.js';
 import { TasksController } from './infra/http/tasks.controller.js';
@@ -32,6 +34,12 @@ const unitOfWorkProvider: Provider = {
     unitOfWorkProvider,
     provideUseCase(ReadTasks, { unitOfWork, clock }),
     provideUseCase(ChangeTasks, { unitOfWork, clock }),
+    {
+      provide: ExportChecklist,
+      inject: [PrismaTarefasUnitOfWork],
+      useFactory: (stores: PrismaTarefasUnitOfWork) =>
+        new ExportChecklist({ unitOfWork: stores, printer: { print: checklistPdf } }),
+    },
     provideUseCase(Projects, { unitOfWork, clock }),
     provideUseCase(Categories, { unitOfWork, clock }),
   ],

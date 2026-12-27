@@ -420,6 +420,38 @@ export interface paths {
         patch: operations["tasks_replan"];
         trace?: never;
     };
+    "/api/v1/tasks/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["tasks_checkItem"];
+        trace?: never;
+    };
+    "/api/v1/tasks/{id}/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tasks_checklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tasks/{id}/complete": {
         parameters: {
             query?: never;
@@ -712,6 +744,7 @@ export interface components {
             id: string;
             title: string;
             notes: string;
+            items: components["schemas"]["ChecklistItem"][];
             projectId: string | null;
             categoryId: string | null;
             date: string | null;
@@ -726,6 +759,12 @@ export interface components {
             lateAt: string | null;
             version: number;
         };
+        ChecklistItem: {
+            id: string;
+            text: string;
+            quantity: string;
+            done: boolean;
+        };
         RepeatRule: {
             /** @enum {string} */
             frequency: "daily" | "weekly" | "monthly";
@@ -736,6 +775,7 @@ export interface components {
             id: string;
             title: string;
             notes: string;
+            items: components["schemas"]["ChecklistItem"][];
             projectId: string | null;
             categoryId: string | null;
             date: string | null;
@@ -756,6 +796,8 @@ export interface components {
             title: string;
             /** @default  */
             notes: string;
+            /** @default [] */
+            items: components["schemas"]["ChecklistItemInput"][];
             /**
              * Format: uuid
              * @default null
@@ -786,10 +828,21 @@ export interface components {
             /** @default null */
             repeat: components["schemas"]["RepeatRule"] | null;
         };
+        ChecklistItemInput: {
+            /** Format: uuid */
+            id?: string;
+            text: string;
+            /** @default  */
+            quantity: string;
+            /** @default false */
+            done: boolean;
+        };
         EditTaskBody: {
             title: string;
             /** @default  */
             notes: string;
+            /** @default [] */
+            items: components["schemas"]["ChecklistItemInput"][];
             /**
              * Format: uuid
              * @default null
@@ -833,6 +886,9 @@ export interface components {
             period: "morning" | "afternoon" | "evening" | null;
             time: string | null;
             version: number;
+        };
+        CheckItemBody: {
+            done: boolean;
         };
         Projects: components["schemas"]["Project"][];
         Project: {
@@ -1999,6 +2055,101 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tasks_checkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckItemBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tasks_checklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -316,6 +316,8 @@ model TaskSeries {
   categoryId     Uuid?           @map("category_id")
   titleEnc       String          @map("title_enc")
   notesEnc       String          @map("notes_enc")
+  /// A lista da tarefa, em JSON. Vazio nas tarefas criadas antes das listas.
+  itemsEnc       String?         @map("items_enc")
   frequency      RepeatFrequency
   /// Dias da semana, de 1 (segunda) a 7 (domingo). Só para a repetição semanal.
   weekdays       Int[]           @default([])
@@ -350,6 +352,8 @@ model Task {
   occurrenceDate DateString?   @map("occurrence_date")
   titleEnc       String        @map("title_enc")
   notesEnc       String        @map("notes_enc")
+  /// A lista da tarefa, em JSON. Vazio nas tarefas criadas antes das listas.
+  itemsEnc       String?       @map("items_enc")
   plannedDate    DateString?   @map("planned_date")
   /// Vazio quando há horário: o período sai dele e dos períodos da pessoa.
   period         TaskPeriod?

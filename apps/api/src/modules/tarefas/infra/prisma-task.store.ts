@@ -13,8 +13,9 @@ import type {
 import type { Day } from '../domain/day.js';
 import type { Period } from '../domain/period.js';
 import type { RepeatRule } from '../domain/repeat.js';
+import { openItems } from './sealed-items.js';
 
-const at = (column: 'title_enc' | 'notes_enc', recordId: string) => ({
+const at = (column: 'title_enc' | 'notes_enc' | 'items_enc', recordId: string) => ({
   table: 'task',
   column,
   recordId,
@@ -28,6 +29,7 @@ interface Row {
   occurrenceDate: string | null;
   titleEnc: string;
   notesEnc: string;
+  itemsEnc: string | null;
   plannedDate: string | null;
   period: Period | null;
   time: string | null;
@@ -147,32 +149,38 @@ export class PrismaTaskStore implements TaskStore {
   async createAll(userId: string, tasks: NewTask[], now: Date): Promise<string[]> {
     if (tasks.length === 0) return [];
     const cipher = await this.vault.userCipher(this.db, userId);
-    const rows = tasks.map(({ title, notes, projectId, categoryId, plan, dueDate, occurrence }) => {
-      const id = randomUUID();
-      return {
-        id,
-        userId,
-        projectId,
-        categoryId,
-        titleEnc: cipher.encrypt(title, at('title_enc', id)),
-        notesEnc: cipher.encrypt(notes, at('notes_enc', id)),
-        ...planColumns(plan),
-        dueDate,
-        ...occurrenceColumns(occurrence),
-        createdAt: now,
-      };
-    });
+    const rows = tasks.map(
+      ({ title, notes, items, projectId, categoryId, plan, dueDate, occurrence }) => {
+        const id = randomUUID();
+        return {
+          id,
+          userId,
+          projectId,
+          categoryId,
+          titleEnc: cipher.encrypt(title, at('title_enc', id)),
+          notesEnc: cipher.encrypt(notes, at('notes_enc', id)),
+          itemsEnc: cipher.encrypt(JSON.stringify(items), at('items_enc', id)),
+          ...planColumns(plan),
+          dueDate,
+          ...occurrenceColumns(occurrence),
+          createdAt: now,
+        };
+      },
+    );
     await this.db.orm.public.Task.createAll(rows);
     return rows.map(({ id }) => id);
   }
 
   async update(userId: string, id: string, changes: TaskChanges): Promise<void> {
-    const { title, notes, plan, occurrence, ...plain } = changes;
+    const { title, notes, items, plan, occurrence, ...plain } = changes;
     const cipher = await this.vault.userCipher(this.db, userId);
     await this.db.orm.public.Task.where({ id, userId }).updateAll((t, { fns }) => ({
       ...plain,
       ...(title === undefined ? {} : { titleEnc: cipher.encrypt(title, at('title_enc', id)) }),
       ...(notes === undefined ? {} : { notesEnc: cipher.encrypt(notes, at('notes_enc', id)) }),
+      ...(items === undefined
+        ? {}
+        : { itemsEnc: cipher.encrypt(JSON.stringify(items), at('items_enc', id)) }),
       ...(plan ? planColumns(plan) : {}),
       ...(occurrence === undefined ? {} : occurrenceColumns(occurrence)),
       version: fns.raw`${t.version} + 1`.returns('pg/int4@1'),
@@ -273,6 +281,7 @@ export class PrismaTaskStore implements TaskStore {
       id,
       title: cipher.decrypt(row.titleEnc, at('title_enc', id)),
       notes: cipher.decrypt(row.notesEnc, at('notes_enc', id)),
+      items: openItems(cipher, row.itemsEnc, at('items_enc', id)),
       projectId: row.projectId,
       categoryId: row.categoryId,
       plan: { date: row.plannedDate, period: row.period, time: row.time },

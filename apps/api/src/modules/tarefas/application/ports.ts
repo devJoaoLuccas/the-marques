@@ -1,4 +1,5 @@
 import type { CategoryIcon } from '../domain/category-icon.js';
+import type { ChecklistItem } from '../domain/checklist.js';
 import type { Day } from '../domain/day.js';
 import type { DaySettings, Plan } from '../domain/period.js';
 import type { TaskCount } from '../domain/progress.js';
@@ -10,6 +11,8 @@ export interface TaskContent {
   projectId: string | null;
   /** Uma categoria ou uma subcategoria. */
   categoryId: string | null;
+  /** Vazia quando a tarefa não tem lista. */
+  items: ChecklistItem[];
 }
 
 /** Liga a tarefa à repetição que a criou. O dia não muda se a pessoa levar a tarefa para outro. */
@@ -134,6 +137,18 @@ export interface CategoryStore {
   uses(userId: string, today: Day): Promise<Map<string, CategoryUse>>;
   /** Leva as subcategorias junto. Só tarefas da lixeira ainda podem apontar para ela. */
   remove(userId: string, category: Category): Promise<void>;
+}
+
+export interface PrintedChecklist {
+  title: string;
+  /** O que aparece abaixo do título, como o prazo. */
+  facts: { name: string; value: string }[];
+  items: Pick<ChecklistItem, 'text' | 'quantity' | 'done'>[];
+}
+
+export interface ChecklistPrinter {
+  /** Devolve o PDF pronto. */
+  print(list: PrintedChecklist): Promise<Buffer>;
 }
 
 export interface LateReminder {

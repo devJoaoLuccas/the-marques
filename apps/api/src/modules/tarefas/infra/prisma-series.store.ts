@@ -3,8 +3,9 @@ import type { DbSession } from '../../../prisma/db.js';
 import type { KeyVault } from '../../../shared/crypto/key-vault.js';
 import type { Series, SeriesStore } from '../application/ports.js';
 import type { Day } from '../domain/day.js';
+import { openItems } from './sealed-items.js';
 
-const at = (column: 'title_enc' | 'notes_enc', recordId: string) => ({
+const at = (column: 'title_enc' | 'notes_enc' | 'items_enc', recordId: string) => ({
   table: 'task_series',
   column,
   recordId,
@@ -16,7 +17,7 @@ export class PrismaSeriesStore implements SeriesStore {
     private readonly vault: KeyVault,
   ) {}
 
-  async create({ title, notes, rule, ...plain }: Omit<Series, 'id'>): Promise<string> {
+  async create({ title, notes, items, rule, ...plain }: Omit<Series, 'id'>): Promise<string> {
     const id = randomUUID();
     const cipher = await this.vault.userCipher(this.db, plain.userId);
     await this.db.orm.public.TaskSeries.create({
@@ -24,6 +25,7 @@ export class PrismaSeriesStore implements SeriesStore {
       id,
       titleEnc: cipher.encrypt(title, at('title_enc', id)),
       notesEnc: cipher.encrypt(notes, at('notes_enc', id)),
+      itemsEnc: cipher.encrypt(JSON.stringify(items), at('items_enc', id)),
       frequency: rule.frequency,
       weekdays: rule.weekdays,
     });
@@ -39,6 +41,7 @@ export class PrismaSeriesStore implements SeriesStore {
       userId: row.userId,
       title: cipher.decrypt(row.titleEnc, at('title_enc', id)),
       notes: cipher.decrypt(row.notesEnc, at('notes_enc', id)),
+      items: openItems(cipher, row.itemsEnc, at('items_enc', id)),
       projectId: row.projectId,
       categoryId: row.categoryId,
       rule: { frequency: row.frequency, weekdays: [...row.weekdays] },

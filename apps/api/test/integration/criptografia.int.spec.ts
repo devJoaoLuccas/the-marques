@@ -48,6 +48,7 @@ describe('criptografia', () => {
       .post('/tasks', {
         title: `Tarefa ${mark}`,
         notes: `Notas ${mark}`,
+        items: [{ text: `Item ${mark}`, quantity: mark }],
         projectId,
         date,
         repeat: { frequency: 'daily', weekdays: [] },
