@@ -136,6 +136,18 @@ describe('semana e mês (TAR-02 e TAR-03)', () => {
     );
   });
 
+  it('traz também as abertas que vencem nesses dias, sem repetir nem trazer as concluídas', async () => {
+    const ana = await app.person();
+    const [date, dueDate] = ['2027-03-10', '2027-03-15'];
+    await create(ana, { title: 'Vence na semana', date, dueDate });
+    await create(ana, { title: 'Só prazo', dueDate });
+    await create(ana, { title: 'As duas coisas', date: '2027-03-16', dueDate });
+    const done = await create(ana, { title: 'Concluída', date, dueDate });
+    await ana.post(`/tasks/${done.id}/complete`).expect(200);
+    const week = titles(await list(ana, '2027-03-15', '2027-03-21'));
+    expect(week.sort()).toEqual(['As duas coisas', 'Só prazo', 'Vence na semana']);
+  });
+
   it('limita o tamanho do período pedido', async () => {
     const ana = await app.person();
     await ana.get('/tasks?from=2027-01-01&to=2027-03-03').expect(200);
@@ -470,6 +482,68 @@ describe('atraso (TAR-07)', () => {
   });
 });
 
+describe('resumo por e-mail', () => {
+  const digests = async (browser: Browser) =>
+    (await browser.mails()).filter(({ subject }) => subject.startsWith('Seu dia'));
+  /** As 8h em São Paulo. */
+  const morning = (day: string) => `${day}T11:00:00.000Z`;
+
+  it('sai uma vez por dia, às 8h, com o que vence e o que atrasou', async () => {
+    const ana = await app.person('Ana');
+    const day = addDays(await today(ana), 1);
+    await create(ana, { title: 'Atrasada', date: addDays(day, -1) });
+    await create(ana, { title: 'De hoje', date: day });
+    await create(ana, { title: 'Em <dois> dias', date: day, dueDate: addDays(day, 2) });
+    await create(ana, { title: 'Longe', dueDate: addDays(day, 4) });
+    await create(ana, { title: 'Sem prazo' });
+    const done = await create(ana, { title: 'Feita', date: day });
+    await ana.post(`/tasks/${done.id}/complete`).expect(200);
+
+    goTo(morning(day), -60_000);
+    expect(await digests(ana)).toEqual([]);
+    goTo(morning(day));
+    const [mail, ...others] = await digests(ana);
+    expect(others).toEqual([]);
+    expect(mail?.subject).toBe('Seu dia: 1 tarefa vence hoje, 1 a vencer, 1 atrasada');
+    const yesterday = addDays(day, -1);
+    // O e-mail viaja com o fim de linha do SMTP.
+    const text = mail?.text.replaceAll('\r\n', '\n');
+    expect(text).toContain('Vence hoje:\n- De hoje\n');
+    expect(text).toContain('A vencer:\n- Em <dois> dias (em 2 dias)');
+    expect(text).toContain(
+      `Atrasadas:\n- Atrasada (${yesterday.slice(8)}/${yesterday.slice(5, 7)})`,
+    );
+    expect(mail?.html).not.toContain('<dois>');
+    const shown = [...(mail?.html.matchAll(/cid:([^"]+)/g) ?? [])].map(([, cid]) => cid);
+    expect(shown).toHaveLength(5);
+    expect(mail?.images.toSorted()).toEqual(shown.toSorted());
+    expect(text).not.toMatch(/Longe|Sem prazo|Feita/);
+    expect(await digests(ana)).toHaveLength(1);
+    goTo(morning(addDays(day, 1)));
+    expect(await digests(ana)).toHaveLength(2);
+  });
+
+  it('não sai sem nada a avisar, desligado em Ajustes ou sem o módulo', async () => {
+    const [free, off, without] = [await app.person(), await app.person(), await app.person()];
+    const day = addDays(await today(off), 1);
+    await create(free, { title: 'Sem prazo' });
+    await create(off, { date: day });
+    await create(without, { date: day });
+    expect((await off.get('/me')).body.emailDigest).toBe(true);
+    const changed = await off.patch('/me', { emailDigest: false }).expect(200);
+    expect(changed.body.emailDigest).toBe(false);
+    await without.patch('/me', { modules: ['agenda'] }).expect(200);
+    goTo(morning(day));
+    for (const person of [free, off, without]) expect(await digests(person)).toEqual([]);
+
+    // Ligar de novo no meio do dia só vale a partir da manhã seguinte.
+    await off.patch('/me', { emailDigest: true }).expect(200);
+    expect(await digests(off)).toEqual([]);
+    goTo(morning(addDays(day, 1)));
+    expect(await digests(off)).toHaveLength(1);
+  });
+});
+
 describe('repetir (TAR-08)', () => {
   it('cria os próximos 60 dias, e concluir uma não conclui as outras', async () => {
     const ana = await app.person();
@@ -492,7 +566,9 @@ describe('repetir (TAR-08)', () => {
       other.clock.advance(5 * DAY);
       await Promise.all([other.runner.cleanup(), other.runner.cleanup()]);
       await other.runner.cleanup();
-      const next = await list(ana, addDays(start, 50), addDays(start, 80));
+      const found = await list(ana, addDays(start, 50), addDays(start, 80));
+      // As dos dois dias anteriores vêm pelo prazo.
+      const next = found.filter((t: { date: string }) => t.date >= addDays(start, 50));
       expect(datesOf(next)).toEqual(Array.from({ length: 16 }, (_, i) => addDays(start, 50 + i)));
       expect(next.at(-1).dueDate).toBe(addDays(start, 67));
     } finally {
@@ -624,6 +700,23 @@ describe('Hoje (GER-02)', () => {
       ['Sem dia', 'De ontem', 'Vence hoje'],
       ['Às 8', 'Às 10'],
     ]);
+  });
+
+  it('separa as que vencem em até três dias, na ordem do prazo e sem repetir', async () => {
+    const ana = await app.person();
+    const date = await today(ana);
+    const [tomorrow, second, third, fourth] = [1, 2, 3, 4].map((n) => addDays(date, n));
+    await create(ana, { title: 'Em três', dueDate: third });
+    await create(ana, { title: 'Amanhã', date: second, dueDate: tomorrow });
+    await create(ana, { title: 'Em quatro', dueDate: fourth });
+    await create(ana, { title: 'Já no dia', date, dueDate: second });
+    await create(ana, { title: 'Já pendente', date: addDays(date, -1), dueDate: second });
+    await create(ana, { title: 'Só planejada', date: tomorrow });
+    const done = await create(ana, { title: 'Concluída', dueDate: second });
+    await ana.post(`/tasks/${done.id}/complete`).expect(200);
+    const screen = (await ana.get('/today').expect(200)).body;
+    expect(titles(screen.upcoming)).toEqual(['Amanhã', 'Em três']);
+    expect(titles(screen.pending)).toEqual(['Já pendente']);
   });
 
   it('não encontra uma tarefa que não existe', async () => {

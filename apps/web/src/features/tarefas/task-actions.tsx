@@ -28,6 +28,7 @@ export function TaskActionsProvider({ children }: { children: ReactNode }) {
     () => ({
       create: (at = {}) => setOpen({ kind: 'create', at }),
       open: (task, anchor) => setOpen({ kind: 'menu', task, anchor }),
+      showDetails: (task) => setOpen({ kind: 'details', task }),
       move: (task: Task, plan: Plan) => {
         moved.current = task.id;
         setSaid(`${task.title}: ${placeName(plan)}.`);

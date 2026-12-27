@@ -21,11 +21,13 @@ export interface Account {
   /** Os módulos que a pessoa quer usar. Vazio até ela responder no primeiro acesso. */
   modules: AppModule[];
   dayPeriods: DayPeriods;
+  /** Recebe o resumo diário das tarefas por e-mail. */
+  emailDigest: boolean;
   confirmedAt: Date | null;
 }
 
 export type ProfileChanges = Partial<
-  Pick<Account, 'name' | 'timezone' | 'avatar' | 'modules' | 'dayPeriods'>
+  Pick<Account, 'name' | 'timezone' | 'avatar' | 'modules' | 'dayPeriods' | 'emailDigest'>
 >;
 
 export type NewAccount = Pick<Account, 'email' | 'name' | 'timezone' | 'confirmedAt'>;

@@ -9,7 +9,7 @@ import { createQueryClient } from '../src/shared/api/query-client';
 import { ToastProvider } from '../src/shared/ui/toasts';
 
 export type Reply = { status?: number; body?: unknown } | 'offline';
-export type Replies = Record<string, Reply | (() => Reply)>;
+export type Replies = Record<string, Reply | (() => Reply | Promise<Reply>)>;
 
 /** Responde no lugar da API. A chave é "MÉTODO /caminho", sem o prefixo /api/v1. */
 export function stubApi(replies: Replies) {
@@ -19,7 +19,7 @@ export function stubApi(replies: Replies) {
     const text = await request.text();
     calls.push({ route, body: text ? (JSON.parse(text) as unknown) : undefined });
     const found = replies[route];
-    const reply = typeof found === 'function' ? found() : found;
+    const reply = typeof found === 'function' ? await found() : found;
     if (reply === 'offline') throw new TypeError('Failed to fetch');
     const { status = 200, body } = reply ?? { status: 404, body: { code: 'not_found' } };
     return new Response(body === undefined ? null : JSON.stringify(body), {

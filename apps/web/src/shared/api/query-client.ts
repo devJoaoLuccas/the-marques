@@ -48,6 +48,6 @@ export const persistOptions = {
   }),
   maxAge: 7 * DAY,
   // Troque sempre que uma resposta guardada mudar de formato: a cópia antiga quebraria as telas novas.
-  buster: '8',
+  buster: '10',
   dehydrateOptions: { shouldDehydrateQuery: shouldKeep },
 };

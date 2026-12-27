@@ -10,8 +10,8 @@ import type {
   SignInMethod,
 } from '../application/ports.js';
 
-const emailAt = (recordId: string) => ({ table: 'user', column: 'email_enc', recordId });
-const nameAt = (recordId: string) => ({ table: 'user', column: 'name_enc', recordId });
+export const emailAt = (recordId: string) => ({ table: 'user', column: 'email_enc', recordId });
+export const nameAt = (recordId: string) => ({ table: 'user', column: 'name_enc', recordId });
 
 export class PrismaAccountStore implements AccountStore {
   constructor(
@@ -157,6 +157,7 @@ export class PrismaAccountStore implements AccountStore {
       // Sai sempre na ordem do menu e sem repetição, seja como for que chegou.
       modules: APP_MODULES.filter((module) => preference.modules.includes(module)),
       dayPeriods: { morningEnd: preference.morningEnd, afternoonEnd: preference.afternoonEnd },
+      emailDigest: preference.emailDigest,
       confirmedAt: row.emailVerifiedAt,
     };
   }

@@ -807,6 +807,20 @@
                   "kind": "scalar"
                 }
               },
+              "digestDay": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "emailDigest": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "modules": {
                 "many": {
                   "elementNullable": false
@@ -867,6 +881,12 @@
                 },
                 "avatarAnswered": {
                   "column": "avatar_answered"
+                },
+                "digestDay": {
+                  "column": "digest_day"
+                },
+                "emailDigest": {
+                  "column": "email_digest"
                 },
                 "modules": {
                   "column": "modules"
@@ -2958,6 +2978,20 @@
                   },
                   "nullable": false
                 },
+                "digest_day": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "email_digest": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
                 "modules": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -4365,7 +4399,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "bfd5e91ad9f9966984d5e6f39436e5c56c8fb8bf0846b8cf374ec26e5f4180c5"
+    "storageHash": "ea1e0c8bd0f0bc7dd683891c4fd725dc03f2852d08fb0d0c8fd5a6b1408c2827"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

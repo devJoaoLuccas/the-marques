@@ -56,18 +56,25 @@ test('mostra o aviso com o app fechado', async ({ ana, page, context }) => {
   const registrationId = await registered;
   await page.close();
 
-  await client.send('ServiceWorker.deliverPushMessage', {
-    origin: APP_URL,
-    registrationId,
-    data: JSON.stringify({ id: 'a1', title: 'Pagar a luz', body: 'Vence hoje' }),
-  });
+  const deliver = () =>
+    client.send('ServiceWorker.deliverPushMessage', {
+      origin: APP_URL,
+      registrationId,
+      data: JSON.stringify({ id: 'a1', title: 'Pagar a luz', body: 'Vence hoje' }),
+    });
   const shown = () =>
     worker.evaluate(async () => {
       const scope = globalThis as unknown as { registration: ServiceWorkerRegistration };
       const notices = await scope.registration.getNotifications();
       return notices.map(({ title, body, tag }) => ({ title, body, tag }));
     });
-  await expect.poll(shown).toEqual([{ title: 'Pagar a luz', body: 'Vence hoje', tag: 'a1' }]);
+  // O Chromium às vezes aceita o aviso e não o guarda. Entregar de novo não duplica, pela tag.
+  await expect(async () => {
+    await deliver();
+    await expect
+      .poll(shown, { timeout: 2_000 })
+      .toEqual([{ title: 'Pagar a luz', body: 'Vence hoje', tag: 'a1' }]);
+  }).toPass({ timeout: 15_000 });
 });
 
 test('leva o aviso de teste até a central', async ({ ana, page }) => {

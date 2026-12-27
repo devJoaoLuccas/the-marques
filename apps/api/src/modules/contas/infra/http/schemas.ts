@@ -55,6 +55,7 @@ export const updateProfileBody = z
     avatar: avatar.optional(),
     modules: modules.optional(),
     dayPeriods: dayPeriods.optional(),
+    emailDigest: z.boolean().optional(),
   })
   .meta({ id: 'UpdateProfileBody' });
 
@@ -70,6 +71,7 @@ export const profileResponse = z
     modules: z.array(z.enum(APP_MODULES)),
     askModules: z.boolean(),
     dayPeriods,
+    emailDigest: z.boolean(),
     signInMethods: z.array(z.enum(['google', 'password'])),
   })
   .meta({ id: 'Profile' });

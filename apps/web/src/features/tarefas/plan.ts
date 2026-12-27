@@ -1,5 +1,5 @@
 import type { Schemas } from '@marques/api-client';
-import { addDays, shortDay, type Day } from '../../shared/lib/day';
+import { addDays, daysBetween, shortDay, type Day } from '../../shared/lib/day';
 
 export type Task = Schemas['Task'];
 export type Period = NonNullable<Task['period']>;
@@ -46,6 +46,21 @@ export const isLate = (task: Task, now: Date) =>
 
 /** O prazo escolhido ou, sem ele, o dia planejado. */
 export const deadlineOf = ({ dueDate, date }: Pick<Task, 'dueDate' | 'date'>) => dueDate ?? date;
+
+/** O prazo de uma tarefa aberta que vence em outro dia: é ele que ganha a bandeira no calendário. */
+export const flaggedDay = ({ dueDate, date, completedAt }: Task) =>
+  completedAt || dueDate === date ? null : dueDate;
+
+/** "Vence amanhã" ou "Vence em 3 dias" */
+export function dueText(today: Day, dueDate: Day): string {
+  const days = daysBetween(today, dueDate);
+  if (days <= 0) return 'Vence hoje';
+  return days === 1 ? 'Vence amanhã' : `Vence em ${days} dias`;
+}
+
+/** Aparece no calendário entre esses dias, pelo dia planejado ou pelo prazo. */
+export const isInCalendar = (from: Day, to: Day) => (task: Task) =>
+  [task.date, flaggedDay(task)].some((day) => day !== null && day >= from && day <= to);
 
 /** Com horário primeiro, na ordem do relógio. As outras ficam na ordem em que chegaram. */
 export const inOrder = <T extends Task>(tasks: T[]): T[] =>

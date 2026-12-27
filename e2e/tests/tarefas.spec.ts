@@ -282,3 +282,48 @@ test('cria uma lista, marca os itens e exporta em PDF', async ({ ana, page }) =>
   await expect(page.getByText('Lista: 2 de 2')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Concluir Feira' })).toBeChecked();
 });
+
+test('mostra o prazo no calendário e o que está a vencer no Hoje', async ({
+  ana,
+  page,
+  isMobile,
+}) => {
+  await ana.enter();
+  await page.evaluate(async () => {
+    const day = (days: number) =>
+      new Intl.DateTimeFormat('sv-SE').format(new Date(Date.now() + days * 86_400_000));
+    const empty = { notes: '', items: [], projectId: null, categoryId: null, period: null };
+    for (const [title, date, dueDate] of [
+      ['Imposto', null, day(2)],
+      ['Relatório', day(0), day(0)],
+      ['Aluguel', day(1), day(0)],
+    ]) {
+      const body = JSON.stringify({ ...empty, title, date, dueDate, time: null, repeat: null });
+      const headers = { 'Content-Type': 'application/json' };
+      const saved = await fetch('/api/v1/tasks', { method: 'POST', headers, body });
+      if (!saved.ok) throw new Error(await saved.text());
+    }
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'A vencer' })).toBeVisible();
+  await expect(page.getByText('Vence em 2 dias')).toBeVisible();
+
+  await ana.open('/tarefas', 'Tarefas');
+  const flag = main(page).getByRole('button', { name: /^Prazo:\s*Aluguel$/ });
+  await expect(flag).toBeVisible();
+  const week = await new AxeBuilder({ page }).include('main').analyze();
+  expect(week.violations).toEqual([]);
+  await flag.click();
+  await expect(page.getByRole('dialog', { name: 'Aluguel' })).toBeVisible();
+  await ana.click('Fechar');
+
+  await ana.open('/tarefas?ver=mes', 'Tarefas');
+  await expect(page.getByRole('button', { name: /, hoje, 1 tarefa, 1 prazo$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vence hoje' })).toBeVisible();
+  const flags = page.locator('.cal-event.is-due');
+  await expect(flags.first()).toBeVisible();
+  // No celular cabe só a bandeira.
+  await expect(flags.first().getByText('Aluguel')).toBeVisible({ visible: !isMobile });
+  const month = await new AxeBuilder({ page }).include('main').analyze();
+  expect(month.violations).toEqual([]);
+});

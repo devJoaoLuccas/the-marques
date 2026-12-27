@@ -24,6 +24,18 @@ export const instantAt = (day: Day, time: string, timezone: string): Date =>
     Temporal.PlainDateTime.from(`${day}T${time}`).toZonedDateTime(timezone).epochMilliseconds,
   );
 
+/** "21/12" */
+export const numericDay = (day: Day): string => `${day.slice(8)}/${day.slice(5, 7)}`;
+
+const LONG_DAY = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long',
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: 'UTC',
+});
+/** "segunda-feira, 21/12" */
+export const longDay = (day: Day): string => LONG_DAY.format(new Date(`${day}T00:00:00Z`));
+
 const FULL_DAY = new Intl.DateTimeFormat('pt-BR', {
   weekday: 'short',
   day: '2-digit',

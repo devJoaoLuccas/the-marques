@@ -2,8 +2,8 @@ import { Fragment, useEffect, useRef } from 'react';
 import { dayNumber, longDay, shortWeekday, weekOf, type Day } from '../../shared/lib/day';
 import { LoadError } from '../../shared/ui/screen';
 import { LoadingList } from '../../shared/ui/loading';
-import { Board, TaskMini, useDropPlace } from './board';
-import { inOrder, SLOTS, slotName, type Slot } from './plan';
+import { Board, DeadlineFlag, TaskMini, useDropPlace } from './board';
+import { flaggedDay, inOrder, isInCalendar, SLOTS, slotName, type Slot } from './plan';
 import { useTaskActions } from './task-actions-context';
 import { useShown, useTasksBetween, useUndatedTasks, type ShownTask } from './tasks';
 
@@ -14,10 +14,7 @@ export function WeekView({ day, today }: { day: Day; today: Day }) {
   const days = weekOf(day);
   const [from = day, to = day] = [days[0], days[6]];
   const query = useTasksBetween(from, to);
-  const tasks = useShown(
-    query.data ?? [],
-    ({ date }) => date !== null && date >= from && date <= to,
-  );
+  const tasks = useShown(query.data ?? [], isInCalendar(from, to));
   const retry = () => void query.refetch();
   if (query.isPending) return <LoadingList label="Carregando a semana" onRetry={retry} />;
   if (!query.data) return <LoadError error={query.error} onRetry={retry} />;
@@ -42,6 +39,7 @@ interface GridProps {
 function WeekGrid({ days, today, tasks }: GridProps) {
   const grid = useRef<HTMLDivElement>(null);
   const first = days[0];
+  const deadlines = days.map((day) => tasks.filter((task) => flaggedDay(task) === day));
   useEffect(() => {
     // Em tela estreita cabem poucos dias: começa mostrando hoje.
     const current = grid.current?.querySelector<HTMLElement>('.is-today');
@@ -60,6 +58,23 @@ function WeekGrid({ days, today, tasks }: GridProps) {
           <b>{dayNumber(day)}</b>
         </div>
       ))}
+      {deadlines.some((due) => due.length > 0) && (
+        <>
+          <span className="week-period">Prazos</span>
+          {days.map((day, i) => (
+            <div
+              key={day}
+              className="week-deadlines"
+              role="group"
+              aria-label={`${longDay(day)}, prazos`}
+            >
+              {deadlines[i]?.map((task) => (
+                <DeadlineFlag key={task.id} task={task} />
+              ))}
+            </div>
+          ))}
+        </>
+      )}
       {SLOTS.map((slot) => (
         <Fragment key={slot}>
           <span className="week-period">{slotName(slot)}</span>

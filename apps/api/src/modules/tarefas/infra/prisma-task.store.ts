@@ -72,13 +72,21 @@ export class PrismaTaskStore implements TaskStore {
   }
 
   async between(userId: string, from: Day, to: Day): Promise<Task[]> {
-    return this.toTasks(
-      userId,
-      await this.live(userId)
-        .where((t) => t.plannedDate.gte(from))
-        .where((t) => t.plannedDate.lte(to))
-        .all(),
-    );
+    return this.toTasks(userId, await this.plannedBetween(userId, from, to).all());
+  }
+
+  async inCalendar(userId: string, from: Day, to: Day): Promise<Task[]> {
+    const [planned, due] = await Promise.all([
+      this.plannedBetween(userId, from, to).all(),
+      this.openWithDueDate(userId, from, to).all(),
+    ]);
+    const rows = new Map([...planned, ...due].map((row) => [row.id, row]));
+    return this.toTasks(userId, [...rows.values()]);
+  }
+
+  async dueBetween(userId: string, from: Day, to: Day): Promise<Task[]> {
+    const tasks = await this.toTasks(userId, await this.openWithDueDate(userId, from, to).all());
+    return tasks.sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
   }
 
   async withoutDate(userId: string): Promise<Task[]> {
@@ -239,6 +247,18 @@ export class PrismaTaskStore implements TaskStore {
 
   async deleteTrashedBefore(date: Date): Promise<number> {
     return this.db.orm.public.Task.where((t) => t.deletedAt.lt(date)).deleteAndCount();
+  }
+
+  private openWithDueDate(userId: string, from: Day, to: Day) {
+    return this.open(userId)
+      .where((t) => t.dueDate.gte(from))
+      .where((t) => t.dueDate.lte(to));
+  }
+
+  private plannedBetween(userId: string, from: Day, to: Day) {
+    return this.live(userId)
+      .where((t) => t.plannedDate.gte(from))
+      .where((t) => t.plannedDate.lte(to));
   }
 
   private live(userId: string) {

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'bfd5e91ad9f9966984d5e6f39436e5c56c8fb8bf0846b8cf374ec26e5f4180c5'>;
+  StorageHashBase<'ea1e0c8bd0f0bc7dd683891c4fd725dc03f2852d08fb0d0c8fd5a6b1408c2827'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -618,6 +618,8 @@ export namespace Models {
     afternoonEnd: FieldOutputTypes['public']['Preference']['afternoonEnd'];
     avatar: FieldOutputTypes['public']['Preference']['avatar'];
     avatarAnswered: FieldOutputTypes['public']['Preference']['avatarAnswered'];
+    digestDay: FieldOutputTypes['public']['Preference']['digestDay'];
+    emailDigest: FieldOutputTypes['public']['Preference']['emailDigest'];
     modules: FieldOutputTypes['public']['Preference']['modules'];
     morningEnd: FieldOutputTypes['public']['Preference']['morningEnd'];
     timezone: FieldOutputTypes['public']['Preference']['timezone'];
@@ -1199,6 +1201,22 @@ type ContractBase = Omit<
                   readonly default: {
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly digest_day: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly email_digest: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
                   };
                   readonly many: false;
                 };
@@ -2603,6 +2621,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly digestDay: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly emailDigest: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly modules: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2639,6 +2665,8 @@ type ContractBase = Omit<
                 readonly afternoonEnd: { readonly column: 'afternoon_end' };
                 readonly avatar: { readonly column: 'avatar' };
                 readonly avatarAnswered: { readonly column: 'avatar_answered' };
+                readonly digestDay: { readonly column: 'digest_day' };
+                readonly emailDigest: { readonly column: 'email_digest' };
                 readonly modules: { readonly column: 'modules' };
                 readonly morningEnd: { readonly column: 'morning_end' };
                 readonly timezone: { readonly column: 'timezone' };

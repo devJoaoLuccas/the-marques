@@ -8,6 +8,8 @@ export interface ReceivedMail {
   subject: string;
   text: string;
   html: string;
+  /** O `cid` de cada imagem que veio no e-mail. */
+  images: string[];
   token: string | undefined;
 }
 
@@ -22,11 +24,13 @@ export async function mailsTo(address: string): Promise<ReceivedMail[]> {
       const mail = (await (await fetch(`${services.mailpit}/api/v1/message/${ID}`)).json()) as {
         Text: string;
         HTML: string;
+        Inline: { ContentID: string }[];
       };
       return {
         subject: Subject,
         text: mail.Text,
         html: mail.HTML,
+        images: mail.Inline.map(({ ContentID }) => ContentID),
         token: /#token=([\w-]+)/.exec(mail.Text)?.[1],
       };
     }),
