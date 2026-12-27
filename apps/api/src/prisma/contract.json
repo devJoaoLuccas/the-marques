@@ -28,6 +28,10 @@
       "model": "Preference",
       "namespace": "public"
     },
+    "project": {
+      "model": "Project",
+      "namespace": "public"
+    },
     "push_subscription": {
       "model": "PushSubscription",
       "namespace": "public"
@@ -38,6 +42,14 @@
     },
     "session": {
       "model": "Session",
+      "namespace": "public"
+    },
+    "task": {
+      "model": "Task",
+      "namespace": "public"
+    },
+    "task_series": {
+      "model": "TaskSeries",
       "namespace": "public"
     },
     "throttle": {
@@ -181,6 +193,40 @@
               {
                 "name": "Sent",
                 "value": "sent"
+              }
+            ]
+          },
+          "RepeatFrequency": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Daily",
+                "value": "daily"
+              },
+              {
+                "name": "Weekly",
+                "value": "weekly"
+              },
+              {
+                "name": "Monthly",
+                "value": "monthly"
+              }
+            ]
+          },
+          "TaskPeriod": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Morning",
+                "value": "morning"
+              },
+              {
+                "name": "Afternoon",
+                "value": "afternoon"
+              },
+              {
+                "name": "Evening",
+                "value": "evening"
               }
             ]
           },
@@ -677,6 +723,13 @@
           },
           "Preference": {
             "fields": {
+              "afternoonEnd": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "avatar": {
                 "nullable": true,
                 "type": {
@@ -701,6 +754,13 @@
                 "many": {
                   "elementNullable": false
                 },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "morningEnd": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -742,6 +802,9 @@
             },
             "storage": {
               "fields": {
+                "afternoonEnd": {
+                  "column": "afternoon_end"
+                },
                 "avatar": {
                   "column": "avatar"
                 },
@@ -750,6 +813,9 @@
                 },
                 "modules": {
                   "column": "modules"
+                },
+                "morningEnd": {
+                  "column": "morning_end"
                 },
                 "timezone": {
                   "column": "timezone"
@@ -760,6 +826,111 @@
               },
               "namespaceId": "public",
               "table": "preference"
+            }
+          },
+          "Project": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "nameEnc": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "series": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "projectId"
+                  ]
+                },
+                "to": {
+                  "model": "TaskSeries",
+                  "namespace": "public"
+                }
+              },
+              "tasks": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "projectId"
+                  ]
+                },
+                "to": {
+                  "model": "Task",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "nameEnc": {
+                  "column": "name_enc"
+                },
+                "userId": {
+                  "column": "user_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "project"
             }
           },
           "PushSubscription": {
@@ -1131,6 +1302,439 @@
               "table": "session"
             }
           },
+          "Task": {
+            "fields": {
+              "completedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "deletedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "notesEnc": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "occurrenceDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "period": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TaskPeriod",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "plannedDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "projectId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "seriesId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "time": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "titleEnc": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "version": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "project": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "projectId"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Project",
+                  "namespace": "public"
+                }
+              },
+              "series": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "seriesId"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TaskSeries",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "completedAt": {
+                  "column": "completed_at"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "deletedAt": {
+                  "column": "deleted_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "notesEnc": {
+                  "column": "notes_enc"
+                },
+                "occurrenceDate": {
+                  "column": "occurrence_date"
+                },
+                "period": {
+                  "column": "period"
+                },
+                "plannedDate": {
+                  "column": "planned_date"
+                },
+                "projectId": {
+                  "column": "project_id"
+                },
+                "seriesId": {
+                  "column": "series_id"
+                },
+                "time": {
+                  "column": "time"
+                },
+                "titleEnc": {
+                  "column": "title_enc"
+                },
+                "userId": {
+                  "column": "user_id"
+                },
+                "version": {
+                  "column": "version"
+                }
+              },
+              "namespaceId": "public",
+              "table": "task"
+            }
+          },
+          "TaskSeries": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "endedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "frequency": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "RepeatFrequency",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "generatedUntil": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "notesEnc": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "period": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TaskPeriod",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "projectId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "startsOn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "time": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "titleEnc": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "weekdays": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "project": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "projectId"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Project",
+                  "namespace": "public"
+                }
+              },
+              "tasks": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "userId",
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId",
+                    "seriesId"
+                  ]
+                },
+                "to": {
+                  "model": "Task",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "endedAt": {
+                  "column": "ended_at"
+                },
+                "frequency": {
+                  "column": "frequency"
+                },
+                "generatedUntil": {
+                  "column": "generated_until"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "notesEnc": {
+                  "column": "notes_enc"
+                },
+                "period": {
+                  "column": "period"
+                },
+                "projectId": {
+                  "column": "project_id"
+                },
+                "startsOn": {
+                  "column": "starts_on"
+                },
+                "time": {
+                  "column": "time"
+                },
+                "titleEnc": {
+                  "column": "title_enc"
+                },
+                "userId": {
+                  "column": "user_id"
+                },
+                "weekdays": {
+                  "column": "weekdays"
+                }
+              },
+              "namespaceId": "public",
+              "table": "task_series"
+            }
+          },
           "Throttle": {
             "fields": {
               "hits": {
@@ -1319,6 +1923,21 @@
                   "namespace": "public"
                 }
               },
+              "projects": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "Project",
+                  "namespace": "public"
+                }
+              },
               "pushSubscriptions": {
                 "cardinality": "1:N",
                 "on": {
@@ -1361,6 +1980,36 @@
                 },
                 "to": {
                   "model": "Session",
+                  "namespace": "public"
+                }
+              },
+              "taskSeries": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "TaskSeries",
+                  "namespace": "public"
+                }
+              },
+              "tasks": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "Task",
                   "namespace": "public"
                 }
               }
@@ -1936,6 +2585,15 @@
                 }
               ],
               "columns": {
+                "afternoon_end": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "18:00"
+                  },
+                  "nullable": false
+                },
                 "avatar": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1965,6 +2623,15 @@
                   },
                   "many": {
                     "elementNullable": false
+                  },
+                  "nullable": false
+                },
+                "morning_end": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "12:00"
                   },
                   "nullable": false
                 },
@@ -2008,6 +2675,82 @@
                 ]
               },
               "uniques": []
+            },
+            "project": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "name_enc": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "project_user_id_idx_6c952402"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "project"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "project_user_id_idx_6c952402",
+                  "prefix": "project_user_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "user_id",
+                    "id"
+                  ]
+                }
+              ]
             },
             "push_subscription": {
               "columns": {
@@ -2361,6 +3104,431 @@
                 }
               ]
             },
+            "task": {
+              "checks": [
+                {
+                  "expression": "\"period\" IN ('morning', 'afternoon', 'evening')",
+                  "name": "task_period_check_04282ff9",
+                  "prefix": "task_period_check"
+                }
+              ],
+              "columns": {
+                "completed_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "deleted_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "notes_enc": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "occurrence_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "period": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TaskPeriod",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "planned_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "project_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "series_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "time": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "title_enc": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "version": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "task_user_id_idx_6c952402"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "user"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "task_user_id_project_id_idx_3b33055b"
+                  },
+                  "source": {
+                    "columns": [
+                      "user_id",
+                      "project_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task"
+                  },
+                  "target": {
+                    "columns": [
+                      "user_id",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "project"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "task_user_id_series_id_idx_2dc4934f"
+                  },
+                  "source": {
+                    "columns": [
+                      "user_id",
+                      "series_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task"
+                  },
+                  "target": {
+                    "columns": [
+                      "user_id",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task_series"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "deleted_at"
+                  ],
+                  "name": "task_deleted_at_idx_4179a3b2",
+                  "prefix": "task_deleted_at_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "task_user_id_idx_6c952402",
+                  "prefix": "task_user_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id",
+                    "planned_date"
+                  ],
+                  "name": "task_user_id_planned_date_idx_17e22abc",
+                  "prefix": "task_user_id_planned_date_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id",
+                    "project_id"
+                  ],
+                  "name": "task_user_id_project_id_idx_3b33055b",
+                  "prefix": "task_user_id_project_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id",
+                    "series_id"
+                  ],
+                  "name": "task_user_id_series_id_idx_2dc4934f",
+                  "prefix": "task_user_id_series_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "series_id",
+                    "occurrence_date"
+                  ]
+                }
+              ]
+            },
+            "task_series": {
+              "checks": [
+                {
+                  "expression": "\"frequency\" IN ('daily', 'weekly', 'monthly')",
+                  "name": "task_series_frequency_check_4c6220f7",
+                  "prefix": "task_series_frequency_check"
+                },
+                {
+                  "expression": "\"period\" IN ('morning', 'afternoon', 'evening')",
+                  "name": "task_series_period_check_04282ff9",
+                  "prefix": "task_series_period_check"
+                },
+                {
+                  "expression": "array_position(\"weekdays\", NULL) IS NULL",
+                  "name": "task_series_weekdays_elem_not_null_08b1e3ec",
+                  "prefix": "task_series_weekdays_elem_not_null"
+                }
+              ],
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "ended_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "frequency": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "RepeatFrequency",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "generated_until": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "notes_enc": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "period": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TaskPeriod",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "project_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "starts_on": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "time": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "title_enc": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "weekdays": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": []
+                  },
+                  "many": {
+                    "elementNullable": false
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "task_series_user_id_idx_6c952402"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task_series"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "user"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "task_series_user_id_project_id_idx_3b33055b"
+                  },
+                  "source": {
+                    "columns": [
+                      "user_id",
+                      "project_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "task_series"
+                  },
+                  "target": {
+                    "columns": [
+                      "user_id",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "project"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "ended_at",
+                    "generated_until"
+                  ],
+                  "name": "task_series_ended_at_generated_until_idx_30b9d33e",
+                  "prefix": "task_series_ended_at_generated_until_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "task_series_user_id_idx_6c952402",
+                  "prefix": "task_series_user_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id",
+                    "project_id"
+                  ],
+                  "name": "task_series_user_id_project_id_idx_3b33055b",
+                  "prefix": "task_series_user_id_project_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "user_id",
+                    "id"
+                  ]
+                }
+              ]
+            },
             "throttle": {
               "columns": {
                 "hits": {
@@ -2560,6 +3728,22 @@
                 "sent"
               ]
             },
+            "RepeatFrequency": {
+              "kind": "valueSet",
+              "values": [
+                "daily",
+                "weekly",
+                "monthly"
+              ]
+            },
+            "TaskPeriod": {
+              "kind": "valueSet",
+              "values": [
+                "morning",
+                "afternoon",
+                "evening"
+              ]
+            },
             "TokenPurpose": {
               "kind": "valueSet",
               "values": [
@@ -2574,7 +3758,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f66669cce4e81b80f9190798063dc4a322a3e170e025dd3319a9dc05f2abc2ec"
+    "storageHash": "40c6e475f1bfad0441925f7cd5205a29400ecb60bf57309f308d2a98a4e89ae7"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

@@ -27,6 +27,20 @@ enum ReminderStatus {
   Sent    = "sent"
 }
 
+enum TaskPeriod {
+  @@type("pg/text@1")
+  Morning   = "morning"
+  Afternoon = "afternoon"
+  Evening   = "evening"
+}
+
+enum RepeatFrequency {
+  @@type("pg/text@1")
+  Daily   = "daily"
+  Weekly  = "weekly"
+  Monthly = "monthly"
+}
+
 enum Avatar {
   @@type("pg/text@1")
   Batman           = "batman"
@@ -81,6 +95,9 @@ model User {
   pushSubscriptions PushSubscription[]
   reminders         Reminder[]
   outbox            Outbox[]
+  projects          Project[]
+  taskSeries        TaskSeries[]
+  tasks             Task[]
 
   @@map("user")
 }
@@ -105,6 +122,10 @@ model Preference {
 
   /// Os módulos que a pessoa quer usar. Vazio enquanto ela não respondeu no primeiro acesso.
   modules String[] @default([])
+
+  /// Horas em que a manhã e a tarde terminam, como 12:00. A noite vai até o fim do dia.
+  morningEnd   String @default("12:00") @map("morning_end")
+  afternoonEnd String @default("18:00") @map("afternoon_end")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -230,4 +251,79 @@ model Outbox {
 
   @@index([failedAt, availableAt])
   @@map("outbox")
+}
+
+// As ligações entre tarefas, projetos e repetições levam o user_id: o próprio banco impede que
+// um registro aponte para dados de outra conta.
+
+model Project {
+  id        Uuid     @id
+  userId    Uuid     @map("user_id")
+  nameEnc   String   @map("name_enc")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks  Task[]
+  series TaskSeries[]
+
+  @@unique([userId, id])
+  @@map("project")
+}
+
+/// A regra de uma tarefa que se repete. As ocorrências são tarefas comuns, criadas aos poucos.
+model TaskSeries {
+  id             Uuid            @id
+  userId         Uuid            @map("user_id")
+  projectId      Uuid?           @map("project_id")
+  titleEnc       String          @map("title_enc")
+  notesEnc       String          @map("notes_enc")
+  frequency      RepeatFrequency
+  /// Dias da semana, de 1 (segunda) a 7 (domingo). Só para a repetição semanal.
+  weekdays       Int[]           @default([])
+  startsOn       DateString      @map("starts_on")
+  period         TaskPeriod?
+  time           String?
+  generatedUntil DateString      @map("generated_until")
+  endedAt        DateTime?       @map("ended_at")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project? @relation(fields: [userId, projectId], references: [userId, id], onDelete: NoAction)
+  tasks   Task[]
+
+  @@unique([userId, id])
+  @@index([userId, projectId])
+  @@index([endedAt, generatedUntil])
+  @@map("task_series")
+}
+
+model Task {
+  id             Uuid        @id
+  userId         Uuid        @map("user_id")
+  projectId      Uuid?       @map("project_id")
+  seriesId       Uuid?       @map("series_id")
+  /// O dia que a regra gerou. Não muda quando a pessoa leva a ocorrência para outro dia.
+  occurrenceDate DateString? @map("occurrence_date")
+  titleEnc       String      @map("title_enc")
+  notesEnc       String      @map("notes_enc")
+  plannedDate    DateString? @map("planned_date")
+  /// Vazio quando há horário: o período sai dele e dos períodos da pessoa.
+  period         TaskPeriod?
+  time           String?
+  /// Vazio enquanto a tarefa está aberta.
+  completedAt    DateTime?   @map("completed_at")
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  deletedAt      DateTime?   @map("deleted_at")
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project?    @relation(fields: [userId, projectId], references: [userId, id], onDelete: NoAction)
+  series  TaskSeries? @relation(fields: [userId, seriesId], references: [userId, id], onDelete: NoAction)
+
+  @@unique([seriesId, occurrenceDate])
+  @@index([userId, plannedDate])
+  @@index([userId, projectId])
+  @@index([userId, seriesId])
+  @@index([deletedAt])
+  @@map("task")
 }
