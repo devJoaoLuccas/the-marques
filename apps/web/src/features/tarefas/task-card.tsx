@@ -13,7 +13,7 @@ import { shortDay, type Day } from '../../shared/lib/day';
 import { useNow, useOnline } from '../../shared/lib/hooks';
 import { Icon } from '../../shared/ui/icon';
 import { checkedText } from './checklist';
-import { isLate, repeatName, SLOTS, slotName, inOrder } from './plan';
+import { dueText, isLate, repeatName, SLOTS, slotName, inOrder } from './plan';
 import { useTaskActions } from './task-actions-context';
 import { useCategoryName, useProjects, type ShownTask } from './tasks';
 
@@ -21,9 +21,11 @@ interface Props {
   task: ShownTask;
   /** Mostra o dia, em listas que juntam vários. */
   withDate?: boolean;
+  /** Conta os dias até o prazo a partir de hoje, em vez de mostrar a data dele. */
+  dueFrom?: Day | undefined;
 }
 
-export function TaskCard({ task, withDate = false }: Props) {
+export function TaskCard({ task, withDate = false, dueFrom }: Props) {
   const { open, setDone } = useTaskActions();
   const online = useOnline();
   const late = isLate(task, useNow());
@@ -60,9 +62,9 @@ export function TaskCard({ task, withDate = false }: Props) {
           {withDate && task.date && <span>{shortDay(task.date)}</span>}
           {task.time && <span className="value">{task.time}</span>}
           {task.dueDate && (
-            <span className="task-tag">
+            <span className={`task-tag ${dueFrom ? 'is-due' : ''}`.trim()}>
               <Icon icon={faFlag} />
-              Prazo: {shortDay(task.dueDate)}
+              {dueFrom ? dueText(dueFrom, task.dueDate) : `Prazo: ${shortDay(task.dueDate)}`}
             </span>
           )}
           {task.items.length > 0 && (
@@ -108,10 +110,10 @@ export function TaskCard({ task, withDate = false }: Props) {
   );
 }
 
-export const TaskList = ({ tasks, withDate }: { tasks: ShownTask[]; withDate?: boolean }) => (
+export const TaskList = ({ tasks, ...shown }: { tasks: ShownTask[] } & Omit<Props, 'task'>) => (
   <ul className="stack">
     {tasks.map((task) => (
-      <TaskCard key={task.id} task={task} withDate={withDate ?? false} />
+      <TaskCard key={task.id} task={task} {...shown} />
     ))}
   </ul>
 );

@@ -266,7 +266,7 @@ describe('semana (TAR-02, TAR-04 e TAR-05)', () => {
       'GET /tasks': { body: [task({ dueDate: addDays(monday, 2), notes: 'No banco' })] },
       'POST /tasks/t1/complete': { body: task() },
     });
-    await user.click(await screen.findByRole('button', { name: 'Pagar a luz' }));
+    await user.click(await screen.findByRole('button', { name: /^Pagar a luz/ }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Ver detalhes',
       'Editar',
@@ -346,6 +346,51 @@ describe('mês (TAR-03)', () => {
     await user.keyboard('{PageDown}');
     expect(await screen.findByRole('heading', { name: 'Janeiro de 2027' })).toBeTruthy();
     await waitFor(() => expect(document.activeElement?.textContent).toBe('24'));
+  });
+});
+
+describe('prazos no calendário (TAR-07)', () => {
+  const [, tuesday = '', , thursday = ''] = weekOf('2027-03-10');
+  const late = (day: string) => `${addDays(day, 1)}T00:00:00.000Z`;
+  const bill = task({ date: tuesday, dueDate: thursday, lateAt: late(thursday) });
+  const tax = task({
+    id: 't2',
+    title: 'Imposto',
+    date: null,
+    period: null,
+    dueDate: thursday,
+    lateAt: late(thursday),
+  });
+  const replies = { 'GET /tasks': { body: [bill, tax] } };
+
+  it('na semana, avisa no dia do prazo e abre os detalhes', async () => {
+    const { user } = open(`/tarefas?dia=${tuesday}`, replies);
+    const due = within(await screen.findByRole('group', { name: `${longDay(thursday)}, prazos` }));
+    expect(due.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Prazo: Pagar a luz',
+      'Prazo: Imposto',
+    ]);
+    const planned = within(await slot(tuesday, 'manhã'));
+    expect(planned.getByRole('button').textContent).toBe('Pagar a luzPrazo 11/03');
+    await user.click(due.getByRole('button', { name: /Imposto/ }));
+    expect(await screen.findByRole('dialog', { name: 'Imposto' })).toBeTruthy();
+  });
+
+  it('no mês, conta os prazos do dia e lista o que vence nele', async () => {
+    open(`/tarefas?ver=mes&dia=${thursday}`, replies);
+    expect(await screen.findByRole('button', { name: '11 de março, 2 prazos' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '9 de março, 1 tarefa' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Vence neste dia' })).toBeTruthy();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+  });
+
+  it('não avisa do prazo igual ao dia nem da tarefa concluída', async () => {
+    const same = task({ date: tuesday, dueDate: tuesday });
+    const done = task({ ...bill, id: 't3', title: 'Feita', completedAt: late(tuesday) });
+    open(`/tarefas?dia=${tuesday}`, { 'GET /tasks': { body: [same, done] } });
+    expect(await screen.findByRole('button', { name: 'Pagar a luz' })).toBeTruthy();
+    expect(screen.queryByText('Prazos')).toBeNull();
+    expect(screen.queryByText(/^Prazo/)).toBeNull();
   });
 });
 
@@ -546,6 +591,7 @@ describe('Hoje (GER-02, TAR-07 e GER-07)', () => {
         lateAt: '2020-01-01T12:00:00Z',
       }),
     ],
+    upcoming: [],
     tasks: [
       task({ id: 'b', title: 'Depois', date: today, time: '11:00' }),
       task({ id: 'a', title: 'Antes', date: today, time: '09:00' }),
@@ -560,6 +606,20 @@ describe('Hoje (GER-02, TAR-07 e GER-07)', () => {
       'Concluir Antes',
       'Concluir Depois',
     ]);
+  });
+
+  it('mostra o que está perto de vencer, e concluir não o leva para as pendentes', async () => {
+    const soon = (id: string, days: number) =>
+      task({ id, title: `Prazo ${days}`, date: null, period: null, dueDate: addDays(today, days) });
+    const { user } = open('/', {
+      'GET /today': { body: { ...day, pending: [], upcoming: [soon('x', 1), soon('y', 3)] } },
+      'POST /tasks/x/complete': () => new Promise(() => undefined),
+    });
+    expect(await screen.findByRole('heading', { name: 'A vencer' })).toBeTruthy();
+    expect(screen.getByText('Vence amanhã')).toBeTruthy();
+    expect(screen.getByText('Vence em 3 dias')).toBeTruthy();
+    await user.click(screen.getByRole('checkbox', { name: 'Concluir Prazo 1' }));
+    expect(screen.queryByRole('heading', { name: 'Pendentes' })).toBeNull();
   });
 
   it('desmarca e avisa quando a conclusão não salva', async () => {

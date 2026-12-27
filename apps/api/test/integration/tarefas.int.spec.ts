@@ -136,6 +136,18 @@ describe('semana e mês (TAR-02 e TAR-03)', () => {
     );
   });
 
+  it('traz também as abertas que vencem nesses dias, sem repetir nem trazer as concluídas', async () => {
+    const ana = await app.person();
+    const [date, dueDate] = ['2027-03-10', '2027-03-15'];
+    await create(ana, { title: 'Vence na semana', date, dueDate });
+    await create(ana, { title: 'Só prazo', dueDate });
+    await create(ana, { title: 'As duas coisas', date: '2027-03-16', dueDate });
+    const done = await create(ana, { title: 'Concluída', date, dueDate });
+    await ana.post(`/tasks/${done.id}/complete`).expect(200);
+    const week = titles(await list(ana, '2027-03-15', '2027-03-21'));
+    expect(week.sort()).toEqual(['As duas coisas', 'Só prazo', 'Vence na semana']);
+  });
+
   it('limita o tamanho do período pedido', async () => {
     const ana = await app.person();
     await ana.get('/tasks?from=2027-01-01&to=2027-03-03').expect(200);
@@ -492,7 +504,9 @@ describe('repetir (TAR-08)', () => {
       other.clock.advance(5 * DAY);
       await Promise.all([other.runner.cleanup(), other.runner.cleanup()]);
       await other.runner.cleanup();
-      const next = await list(ana, addDays(start, 50), addDays(start, 80));
+      const found = await list(ana, addDays(start, 50), addDays(start, 80));
+      // As dos dois dias anteriores vêm pelo prazo.
+      const next = found.filter((t: { date: string }) => t.date >= addDays(start, 50));
       expect(datesOf(next)).toEqual(Array.from({ length: 16 }, (_, i) => addDays(start, 50 + i)));
       expect(next.at(-1).dueDate).toBe(addDays(start, 67));
     } finally {
@@ -624,6 +638,23 @@ describe('Hoje (GER-02)', () => {
       ['Sem dia', 'De ontem', 'Vence hoje'],
       ['Às 8', 'Às 10'],
     ]);
+  });
+
+  it('separa as que vencem em até três dias, na ordem do prazo e sem repetir', async () => {
+    const ana = await app.person();
+    const date = await today(ana);
+    const [tomorrow, second, third, fourth] = [1, 2, 3, 4].map((n) => addDays(date, n));
+    await create(ana, { title: 'Em três', dueDate: third });
+    await create(ana, { title: 'Amanhã', date: second, dueDate: tomorrow });
+    await create(ana, { title: 'Em quatro', dueDate: fourth });
+    await create(ana, { title: 'Já no dia', date, dueDate: second });
+    await create(ana, { title: 'Já pendente', date: addDays(date, -1), dueDate: second });
+    await create(ana, { title: 'Só planejada', date: tomorrow });
+    const done = await create(ana, { title: 'Concluída', dueDate: second });
+    await ana.post(`/tasks/${done.id}/complete`).expect(200);
+    const screen = (await ana.get('/today').expect(200)).body;
+    expect(titles(screen.upcoming)).toEqual(['Amanhã', 'Em três']);
+    expect(titles(screen.pending)).toEqual(['Já pendente']);
   });
 
   it('não encontra uma tarefa que não existe', async () => {

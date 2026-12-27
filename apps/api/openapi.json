@@ -3796,6 +3796,12 @@
               "$ref": "#/components/schemas/Task"
             }
           },
+          "upcoming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          },
           "tasks": {
             "type": "array",
             "items": {
@@ -3806,6 +3812,7 @@
         "required": [
           "date",
           "pending",
+          "upcoming",
           "tasks"
         ],
         "additionalProperties": false

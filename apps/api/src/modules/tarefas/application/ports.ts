@@ -45,7 +45,11 @@ export interface CategoryDeadline {
 export interface TaskStore {
   find(userId: string, id: string): Promise<Task | null>;
   between(userId: string, from: Day, to: Day): Promise<Task[]>;
+  /** As planejadas para esses dias e as abertas com o prazo neles. */
+  inCalendar(userId: string, from: Day, to: Day): Promise<Task[]>;
   withoutDate(userId: string): Promise<Task[]>;
+  /** Abertas com o prazo escolhido nesses dias, na ordem do prazo. */
+  dueBetween(userId: string, from: Day, to: Day): Promise<Task[]>;
   /** Abertas de dias anteriores ou com o prazo até hoje, menos as planejadas para hoje. */
   pending(userId: string, today: Day): Promise<Task[]>;
   ofProject(userId: string, projectId: string): Promise<Task[]>;

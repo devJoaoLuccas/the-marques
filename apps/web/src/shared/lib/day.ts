@@ -23,6 +23,10 @@ export function addDays(day: Day, days: number): Day {
   return asDay(date);
 }
 
+/** Quantos dias faltam de um dia até outro. */
+export const daysBetween = (from: Day, to: Day) =>
+  Math.round((asDate(to).getTime() - asDate(from).getTime()) / 86_400_000);
+
 /** O mesmo dia em outro mês, ou o último dia dele quando o mês é mais curto. */
 export function addMonths(day: Day, months: number): Day {
   const first = asDate(`${day.slice(0, 7)}-01`);
@@ -76,9 +80,10 @@ export const longDay = (day: Day) =>
   capitalize(format(day, { weekday: 'long', day: 'numeric', month: 'long' }));
 /** "21 de dezembro" */
 export const dayAndMonth = (day: Day) => format(day, { day: 'numeric', month: 'long' });
+/** "21/12" */
+export const numericDay = (day: Day) => format(day, { day: '2-digit', month: '2-digit' });
 /** "seg, 21/12" */
-export const shortDay = (day: Day) =>
-  `${shortWeekday(day)}, ${format(day, { day: '2-digit', month: '2-digit' })}`;
+export const shortDay = (day: Day) => `${shortWeekday(day)}, ${numericDay(day)}`;
 /** "seg, 21/12/2026" */
 export const fullDay = (day: Day) => `${shortDay(day)}/${day.slice(0, 4)}`;
 /** "dez" */

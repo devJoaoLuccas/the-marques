@@ -974,6 +974,7 @@ export interface components {
         Today: {
             date: string;
             pending: components["schemas"]["Task"][];
+            upcoming: components["schemas"]["Task"][];
             tasks: components["schemas"]["Task"][];
         };
     };

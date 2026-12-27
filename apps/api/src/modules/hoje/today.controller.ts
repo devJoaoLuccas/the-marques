@@ -10,6 +10,8 @@ const todayResponse = z
     date: z.string(),
     /** Abertas de dias anteriores ou com o prazo até hoje, planejadas para outro dia. */
     pending: z.array(taskResponse),
+    /** Abertas que vencem nos próximos dias, na ordem do prazo. */
+    upcoming: z.array(taskResponse),
     tasks: z.array(taskResponse),
   })
   .meta({ id: 'Today' });

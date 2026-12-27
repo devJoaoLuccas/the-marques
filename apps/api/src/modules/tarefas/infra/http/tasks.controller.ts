@@ -63,7 +63,7 @@ export class TasksController {
     @CurrentSession() { userId }: AuthenticatedSession,
     @Query({ schema: rangeQuery }) { from, to }: RangeQuery,
   ): Promise<TaskResponse[]> {
-    return this.tasks.between(userId, from, to);
+    return this.tasks.calendar(userId, from, to);
   }
 
   @Get('without-date')

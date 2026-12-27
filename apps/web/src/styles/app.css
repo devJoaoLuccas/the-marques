@@ -470,6 +470,90 @@ button.task-mini.is-reverted {
   margin-top: 2px;
   color: var(--accent-robin);
 }
+/* Prazos no calendário: amarelo enquanto dá tempo, vermelho depois. */
+.cal-event.is-due:not(.is-late) {
+  --type: var(--accent-gold);
+}
+.cal-event.is-due {
+  cursor: pointer;
+}
+.cal-event.is-due .icon,
+.due-title .icon {
+  color: var(--type, var(--accent-gold));
+}
+.cal-event.is-due::before {
+  display: none;
+}
+.due-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.due-title .icon {
+  width: 16px;
+  height: 16px;
+}
+@container app (max-width: 899px) {
+  .cal-event.is-due {
+    display: flex;
+    width: 10px;
+    height: 10px;
+    margin-top: -1px;
+    background: none;
+  }
+  .cal-event.is-due .icon {
+    display: block;
+    width: 10px;
+    height: 10px;
+    margin: 0;
+  }
+}
+.week-deadlines {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+.deadline {
+  --type: var(--accent-gold);
+  --soft: var(--gold-soft);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px var(--space-2);
+  border: 0;
+  border-left: 3px solid var(--type);
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+  color: var(--text-primary);
+  font: 500 13px/18px var(--font-interface);
+  text-align: left;
+  cursor: pointer;
+}
+.deadline.is-late {
+  --type: var(--accent-robin);
+  --soft: var(--robin-soft);
+}
+.deadline .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--type);
+}
+.deadline .title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-tag.is-due {
+  color: var(--accent-gold);
+  font-weight: 600;
+}
+.task-mini small.is-due {
+  color: var(--accent-gold);
+}
 .project-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
