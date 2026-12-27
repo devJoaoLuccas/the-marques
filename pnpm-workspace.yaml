@@ -6,3 +6,5 @@ allowBuilds:
   esbuild: false
   msgpackr-extract: false
   '@swc/core': false
+  prisma: false
+  '@prisma/orm-postgres': false

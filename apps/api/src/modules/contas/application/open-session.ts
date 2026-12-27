@@ -1,5 +1,5 @@
 import { after } from '../../../shared/clock.js';
-import { deviceName } from '../domain/device-name.js';
+import { deviceName } from '../../../shared/http/device-name.js';
 import { SESSION_LIFETIME } from '../domain/lifetimes.js';
 import type { SessionStore, Visitor } from './ports.js';
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/e0840366ca71b065fee0c933965caa51cabd651a3821dd14b3d5f89a777be9d4/contract';
-import endContract from '../../snapshots/e0840366ca71b065fee0c933965caa51cabd651a3821dd14b3d5f89a777be9d4/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/ab0a9fe027cd478a888eb893430bf4d4b7f965ddb3ca9aad15cb497c95098620/contract';
+import endContract from '../../snapshots/ab0a9fe027cd478a888eb893430bf4d4b7f965ddb3ca9aad15cb497c95098620/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,
@@ -151,6 +151,7 @@ export default class M extends Migration<never, End> {
           col('device_enc', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('endpoint_lookup', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
+          col('session_id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('subscription_enc', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('user_id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
         ],
@@ -345,6 +346,12 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'push_subscription',
+        index: 'push_subscription_session_id_idx_00ba47bf',
+        columns: ['session_id'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'push_subscription',
         index: 'push_subscription_user_id_idx_6c952402',
         columns: ['user_id'],
       }),
@@ -431,6 +438,16 @@ export default class M extends Migration<never, End> {
           name: 'preference_user_id_fkey',
           columns: ['user_id'],
           references: { schema: 'public', table: 'user', columns: ['id'] },
+          onDelete: 'cascade',
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'push_subscription',
+        foreignKey: {
+          name: 'push_subscription_session_id_fkey',
+          columns: ['session_id'],
+          references: { schema: 'public', table: 'session', columns: ['id'] },
           onDelete: 'cascade',
         },
       }),

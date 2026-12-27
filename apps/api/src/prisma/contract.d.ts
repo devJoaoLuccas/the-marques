@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e0840366ca71b065fee0c933965caa51cabd651a3821dd14b3d5f89a777be9d4'>;
+  StorageHashBase<'ab0a9fe027cd478a888eb893430bf4d4b7f965ddb3ca9aad15cb497c95098620'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -425,10 +425,12 @@ export namespace Models {
     deviceEnc: FieldOutputTypes['public']['PushSubscription']['deviceEnc'];
     endpointLookup: FieldOutputTypes['public']['PushSubscription']['endpointLookup'];
     id: FieldOutputTypes['public']['PushSubscription']['id'];
+    sessionId: FieldOutputTypes['public']['PushSubscription']['sessionId'];
     subscriptionEnc: FieldOutputTypes['public']['PushSubscription']['subscriptionEnc'];
     userId: FieldOutputTypes['public']['PushSubscription']['userId'];
+    session: public_Session;
     user: public_User;
-    readonly [RelationKeys]?: 'user';
+    readonly [RelationKeys]?: 'session' | 'user';
   };
   export type public_Reminder = {
     bodyEnc: FieldOutputTypes['public']['Reminder']['bodyEnc'];
@@ -451,8 +453,9 @@ export namespace Models {
     lastSeenAt: FieldOutputTypes['public']['Session']['lastSeenAt'];
     tokenHash: FieldOutputTypes['public']['Session']['tokenHash'];
     userId: FieldOutputTypes['public']['Session']['userId'];
+    pushSubscriptions: public_PushSubscription[];
     user: public_User;
-    readonly [RelationKeys]?: 'user';
+    readonly [RelationKeys]?: 'pushSubscriptions' | 'user';
   };
   export type public_Throttle = {
     hits: FieldOutputTypes['public']['Throttle']['hits'];
@@ -943,6 +946,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly session_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly subscription_enc: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -960,6 +969,12 @@ type ContractBase = Omit<
               uniques: readonly [{ readonly columns: readonly ['endpoint_lookup'] }];
               indexes: readonly [
                 {
+                  readonly name: 'push_subscription_session_id_idx_00ba47bf';
+                  readonly prefix: 'push_subscription_session_id_idx';
+                  readonly columns: readonly ['session_id'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'push_subscription_user_id_idx_6c952402';
                   readonly prefix: 'push_subscription_user_id_idx';
                   readonly columns: readonly ['user_id'];
@@ -967,6 +982,18 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'push_subscription';
+                    readonly columns: readonly ['session_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'session';
+                    readonly columns: readonly ['id'];
+                  };
+                },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -1679,6 +1706,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly sessionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly subscriptionEnc: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1689,6 +1720,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly session: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Session';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['sessionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -1707,6 +1750,7 @@ type ContractBase = Omit<
                 readonly deviceEnc: { readonly column: 'device_enc' };
                 readonly endpointLookup: { readonly column: 'endpoint_lookup' };
                 readonly id: { readonly column: 'id' };
+                readonly sessionId: { readonly column: 'session_id' };
                 readonly subscriptionEnc: { readonly column: 'subscription_enc' };
                 readonly userId: { readonly column: 'user_id' };
               };
@@ -1829,6 +1873,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly pushSubscriptions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PushSubscription';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['sessionId'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';

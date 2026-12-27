@@ -655,6 +655,13 @@
                   "kind": "scalar"
                 }
               },
+              "sessionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "subscriptionEnc": {
                 "nullable": false,
                 "type": {
@@ -671,6 +678,22 @@
               }
             },
             "relations": {
+              "session": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "sessionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Session",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -701,6 +724,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "sessionId": {
+                  "column": "session_id"
                 },
                 "subscriptionEnc": {
                   "column": "subscription_enc"
@@ -902,6 +928,21 @@
               }
             },
             "relations": {
+              "pushSubscriptions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "sessionId"
+                  ]
+                },
+                "to": {
+                  "model": "PushSubscription",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -1813,6 +1854,11 @@
                   "dataType": "pg/uuid",
                   "nullable": false
                 },
+                "session_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
                 "subscription_enc": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1825,6 +1871,26 @@
                 }
               },
               "foreignKeys": [
+                {
+                  "index": {
+                    "name": "push_subscription_session_id_idx_00ba47bf"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "session_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "push_subscription"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "session"
+                  }
+                },
                 {
                   "index": {
                     "name": "push_subscription_user_id_idx_6c952402"
@@ -1847,6 +1913,14 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "session_id"
+                  ],
+                  "name": "push_subscription_session_id_idx_00ba47bf",
+                  "prefix": "push_subscription_session_id_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "user_id"
@@ -2287,7 +2361,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e0840366ca71b065fee0c933965caa51cabd651a3821dd14b3d5f89a777be9d4"
+    "storageHash": "ab0a9fe027cd478a888eb893430bf4d4b7f965ddb3ca9aad15cb497c95098620"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

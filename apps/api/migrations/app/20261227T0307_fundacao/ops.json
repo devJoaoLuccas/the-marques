@@ -339,7 +339,7 @@
     "execute": [
       {
         "description": "create table \"push_subscription\"",
-        "sql": "CREATE TABLE \"public\".\"push_subscription\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"device_enc\" text NOT NULL,\n  \"endpoint_lookup\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"subscription_enc\" text NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"push_subscription\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"device_enc\" text NOT NULL,\n  \"endpoint_lookup\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"session_id\" uuid NOT NULL,\n  \"subscription_enc\" text NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],
@@ -1333,6 +1333,55 @@
     ]
   },
   {
+    "id": "index.push_subscription.push_subscription_session_id_idx_00ba47bf",
+    "label": "Create index \"push_subscription_session_id_idx_00ba47bf\" on \"push_subscription\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "push_subscription_session_id_idx_00ba47bf",
+        "table": "push_subscription"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"push_subscription_session_id_idx_00ba47bf\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"push_subscription_session_id_idx_00ba47bf\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"push_subscription_session_id_idx_00ba47bf\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"push_subscription_session_id_idx_00ba47bf\"",
+        "sql": "CREATE INDEX \"push_subscription_session_id_idx_00ba47bf\" ON \"public\".\"push_subscription\" (\"session_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"push_subscription_session_id_idx_00ba47bf\" exists on \"push_subscription\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"push_subscription_session_id_idx_00ba47bf\"",
+          "i",
+          "I",
+          "\"public\".\"push_subscription\"",
+          "btree",
+          "[\"session_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
     "id": "index.push_subscription.push_subscription_user_id_idx_6c952402",
     "label": "Create index \"push_subscription_user_id_idx_6c952402\" on \"push_subscription\"",
     "operationClass": "additive",
@@ -1928,6 +1977,58 @@
           "f",
           "[\"user_id\"]",
           "\"public\".\"user\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.push_subscription.push_subscription_session_id_fkey",
+    "label": "Add foreign key \"push_subscription_session_id_fkey\" on \"push_subscription\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "push_subscription_session_id_fkey",
+        "table": "push_subscription"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"push_subscription_session_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "push_subscription_session_id_fkey",
+          "public",
+          "\"public\".\"push_subscription\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"push_subscription_session_id_fkey\" on \"push_subscription\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"push_subscription_session_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"push_subscription\"\nADD CONSTRAINT \"push_subscription_session_id_fkey\"\nFOREIGN KEY (\"session_id\")\nREFERENCES \"public\".\"session\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"push_subscription_session_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "push_subscription_session_id_fkey",
+          "public",
+          "\"public\".\"push_subscription\"",
+          "f",
+          "[\"session_id\"]",
+          "\"public\".\"session\"",
           "[\"id\"]",
           "c",
           "a"

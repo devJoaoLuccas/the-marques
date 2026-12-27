@@ -30,7 +30,6 @@
     "@prisma/orm-toolchain": "8.0.1",
     "bullmq": "^6.9.2",
     "cookie-parser": "^1.4.7",
-    "dotenv": "^18.0.10",
     "helmet": "^9.0.0",
     "ioredis": "^6.2.0",
     "jose": "^6.3.1",
