@@ -1,0 +1,152 @@
+# Stack de produção para o Portainer. O passo a passo está em docs/publicacao.md.
+name: the-marques
+
+x-api: &api
+  image: ghcr.io/devjoaoluccas/the-marques-api:${VERSAO:?Informe a versão publicada}
+  restart: unless-stopped
+  environment: &api-env
+    APP_URL: https://${APP_DOMAIN:?Informe o domínio}
+    DATABASE_URL_FILE: /run/secrets/database_url
+    REDIS_URL: redis://redis:6379
+    MASTER_KEY_FILE: /run/secrets/master_key
+    MASTER_KEY_PREVIOUS_FILE: /run/secrets/master_key_previous
+    SMTP_URL_FILE: /run/secrets/smtp_url
+    MAIL_FROM: ${MAIL_FROM:?Informe o remetente dos e-mails}
+    VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?Informe a chave pública dos avisos}
+    VAPID_PRIVATE_KEY_FILE: /run/secrets/vapid_private_key
+    VAPID_SUBJECT: ${VAPID_SUBJECT:?Informe um contato no formato mailto}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_client_secret
+  secrets:
+    - database_url
+    - master_key
+    - master_key_previous
+    - smtp_url
+    - vapid_private_key
+    - google_client_secret
+  networks: [interna, internet]
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: '5' }
+
+services:
+  web:
+    image: ghcr.io/devjoaoluccas/the-marques-web:${VERSAO}
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes: ['caddy:/data']
+    networks: [interna, internet]
+    depends_on:
+      api: { condition: service_healthy }
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+  api:
+    <<: *api
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck: &health
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    <<: *api
+    command: ['node', 'dist/worker.js']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      <<: *health
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3001/health']
+
+  # Roda uma vez a cada publicação, antes de a API nova subir.
+  migrate:
+    <<: *api
+    restart: 'no'
+    command:
+      - sh
+      - -c
+      - DATABASE_URL="$$(cat /run/secrets/database_url)" exec node_modules/.bin/prisma db migrate --yes --no-advance-ref
+    networks: [interna]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: marques
+      POSTGRES_DB: marques
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: ['postgres:/var/lib/postgresql']
+    networks: [interna]
+    shm_size: 128mb
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U marques -d marques']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes: ['redis:/data']
+    networks: [interna]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  # Não recebe a chave mestra: uma cópia do banco, sozinha, não mostra os dados de ninguém.
+  backup:
+    image: ghcr.io/devjoaoluccas/the-marques-backup:${VERSAO}
+    restart: unless-stopped
+    environment:
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?Informe a chave pública do backup}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      BACKUP_HOUR: ${BACKUP_HOUR:-03}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      TZ: ${TZ:-America/Sao_Paulo}
+    secrets: [database_url, rclone_conf]
+    volumes: ['backup:/backup']
+    networks: [interna, internet]
+    depends_on:
+      postgres: { condition: service_healthy }
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+secrets:
+  database_url: { file: '${SECRETS_DIR:-/opt/the-marques/segredos}/database_url' }
+  postgres_password: { file: '${SECRETS_DIR:-/opt/the-marques/segredos}/postgres_password' }
+  master_key: { file: '${SECRETS_DIR:-/opt/the-marques/segredos}/master_key' }
+  master_key_previous: { file: '${SECRETS_DIR:-/opt/the-marques/segredos}/master_key_previous' }
+  smtp_url: { file: '${SECRETS_DIR:-/opt/the-marques/segredos}/smtp_url' }
+  vapid_private_key: { file: '${SECRETS_DIR:-/opt/the-marques/segredos}/vapid_private_key' }
+  google_client_secret: { file: '${SECRETS_DIR:-/opt/the-marques/segredos}/google_client_secret' }
+  rclone_conf: { file: '${SECRETS_DIR:-/opt/the-marques/segredos}/rclone_conf' }
+
+networks:
+  # Sem saída para a internet: banco e fila só falam com a API.
+  interna: { internal: true }
+  internet:
+
+volumes:
+  postgres:
+  redis:
+  caddy:
+  backup:
