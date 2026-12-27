@@ -20,7 +20,7 @@ const routes = [
   },
   { path: '/entrar', element: <h1>Entrar</h1> },
 ];
-const open = () => {
+const open = (path = '/') => {
   // O jsdom não tem popover nem janela modal.
   Object.assign(HTMLElement.prototype, { hidePopover: () => undefined });
   Object.assign(HTMLDialogElement.prototype, {
@@ -34,7 +34,7 @@ const open = () => {
     'GET /me': { body: me },
     'GET /notices': { body: { items: [], unread: 0 } },
   });
-  return { calls, ...renderApp(routes, '/') };
+  return { calls, ...renderApp(routes, path) };
 };
 
 describe('menu lateral', () => {
@@ -57,11 +57,17 @@ describe('menu lateral', () => {
     const button = await screen.findByRole('button', { name: 'Recolher menu' });
     const sidebar = button.closest('nav');
     if (!sidebar) throw new Error('O botão saiu do menu lateral.');
-    expect(within(sidebar).getAllByRole('link')[0]?.textContent).toBe('Avisos');
-    expect(within(sidebar).getAllByRole('link')[1]?.textContent).toBe('Hoje');
+    expect(within(sidebar).getAllByRole('link')[1]?.textContent).toBe('Avisos');
+    expect(within(sidebar).getAllByRole('link')[2]?.textContent).toBe('Hoje');
     expect(button.nextElementSibling?.className).toBe('person');
     // Ajustes fica só nas opções da pessoa.
     expect(within(sidebar).queryByRole('link', { name: 'Ajustes' })).toBeNull();
+  });
+
+  it('volta para Hoje pelo símbolo do Robin', async () => {
+    const { user, router } = open('/agenda');
+    await user.click(await screen.findByRole('link', { name: 'The Marques' }));
+    expect(router.state.location.pathname).toBe('/');
   });
 
   it('lembra a escolha neste aparelho', async () => {

@@ -10,7 +10,7 @@ import {
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
 import { useEffect, useRef } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useNoticeSync, useNotices } from '../features/avisos/notices';
 import { useMe } from '../features/contas/session';
 import { MODULES } from '../features/modulos/modules';
@@ -79,10 +79,10 @@ export function Shell() {
   return (
     <div className={`shell ${collapsed ? 'is-collapsed' : ''}`.trim()}>
       <nav className="sidebar" aria-label="Principal">
-        <div className="screen-title brand">
+        <Link className="screen-title brand" to="/" title="Ir para Hoje">
           <img className="mark-r" alt="" src="/simbolos/r-512.png" />
           <span className="title-section">The Marques</span>
-        </div>
+        </Link>
         <NavItem item={NOTICES} count={unread} iconOnly={collapsed} />
         {[TODAY, ...MODULES].map((item) => (
           <NavItem key={item.path} item={item} iconOnly={collapsed} />
