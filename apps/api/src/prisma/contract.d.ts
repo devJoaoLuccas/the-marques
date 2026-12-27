@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'4665df3d383794d8bb1d70f9927f0be91753a606d877174897db6b3c0533454b'>;
+  StorageHashBase<'92b3c1d01fdb37045ffb33deadf8ebf5e4d957092ecfff7eed09860440ea1adf'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -317,7 +317,20 @@ type FieldTypeOverrides = {
             | 'oraculo'
             | 'alfred'
             | 'azrael'
-            | 'comissario-gordon';
+            | 'comissario-gordon'
+            | 'coringa'
+            | 'arlequina'
+            | 'pinguim'
+            | 'charada'
+            | 'duas-caras'
+            | 'mulher-gato'
+            | 'hera-venenosa'
+            | 'bane'
+            | 'espantalho'
+            | 'senhor-frio'
+            | 'ras-al-ghul'
+            | 'talia-al-ghul'
+            | 'cara-de-barro';
           readonly input:
             | 'batman'
             | 'dick-grayson'
@@ -329,7 +342,20 @@ type FieldTypeOverrides = {
             | 'oraculo'
             | 'alfred'
             | 'azrael'
-            | 'comissario-gordon';
+            | 'comissario-gordon'
+            | 'coringa'
+            | 'arlequina'
+            | 'pinguim'
+            | 'charada'
+            | 'duas-caras'
+            | 'mulher-gato'
+            | 'hera-venenosa'
+            | 'bane'
+            | 'espantalho'
+            | 'senhor-frio'
+            | 'ras-al-ghul'
+            | 'talia-al-ghul'
+            | 'cara-de-barro';
         };
       };
       readonly Reminder: {
@@ -384,7 +410,20 @@ type ColumnTypeOverrides = {
           | 'oraculo'
           | 'alfred'
           | 'azrael'
-          | 'comissario-gordon';
+          | 'comissario-gordon'
+          | 'coringa'
+          | 'arlequina'
+          | 'pinguim'
+          | 'charada'
+          | 'duas-caras'
+          | 'mulher-gato'
+          | 'hera-venenosa'
+          | 'bane'
+          | 'espantalho'
+          | 'senhor-frio'
+          | 'ras-al-ghul'
+          | 'talia-al-ghul'
+          | 'cara-de-barro';
         readonly input:
           | 'batman'
           | 'dick-grayson'
@@ -396,7 +435,20 @@ type ColumnTypeOverrides = {
           | 'oraculo'
           | 'alfred'
           | 'azrael'
-          | 'comissario-gordon';
+          | 'comissario-gordon'
+          | 'coringa'
+          | 'arlequina'
+          | 'pinguim'
+          | 'charada'
+          | 'duas-caras'
+          | 'mulher-gato'
+          | 'hera-venenosa'
+          | 'bane'
+          | 'espantalho'
+          | 'senhor-frio'
+          | 'ras-al-ghul'
+          | 'talia-al-ghul'
+          | 'cara-de-barro';
       };
     };
     readonly reminder: {
@@ -1389,6 +1441,19 @@ type ContractBase = Omit<
                 'alfred',
                 'azrael',
                 'comissario-gordon',
+                'coringa',
+                'arlequina',
+                'pinguim',
+                'charada',
+                'duas-caras',
+                'mulher-gato',
+                'hera-venenosa',
+                'bane',
+                'espantalho',
+                'senhor-frio',
+                'ras-al-ghul',
+                'talia-al-ghul',
+                'cara-de-barro',
               ];
             };
             readonly IdentityProvider: {
@@ -2226,6 +2291,19 @@ type ContractBase = Omit<
               { readonly name: 'Alfred'; readonly value: 'alfred' },
               { readonly name: 'Azrael'; readonly value: 'azrael' },
               { readonly name: 'ComissarioGordon'; readonly value: 'comissario-gordon' },
+              { readonly name: 'Coringa'; readonly value: 'coringa' },
+              { readonly name: 'Arlequina'; readonly value: 'arlequina' },
+              { readonly name: 'Pinguim'; readonly value: 'pinguim' },
+              { readonly name: 'Charada'; readonly value: 'charada' },
+              { readonly name: 'DuasCaras'; readonly value: 'duas-caras' },
+              { readonly name: 'MulherGato'; readonly value: 'mulher-gato' },
+              { readonly name: 'HeraVenenosa'; readonly value: 'hera-venenosa' },
+              { readonly name: 'Bane'; readonly value: 'bane' },
+              { readonly name: 'Espantalho'; readonly value: 'espantalho' },
+              { readonly name: 'SenhorFrio'; readonly value: 'senhor-frio' },
+              { readonly name: 'RasAlGhul'; readonly value: 'ras-al-ghul' },
+              { readonly name: 'TaliaAlGhul'; readonly value: 'talia-al-ghul' },
+              { readonly name: 'CaraDeBarro'; readonly value: 'cara-de-barro' },
             ];
           };
           readonly IdentityProvider: {
@@ -2264,6 +2342,19 @@ type ContractBase = Omit<
             { readonly name: 'Alfred'; readonly value: 'alfred' },
             { readonly name: 'Azrael'; readonly value: 'azrael' },
             { readonly name: 'ComissarioGordon'; readonly value: 'comissario-gordon' },
+            { readonly name: 'Coringa'; readonly value: 'coringa' },
+            { readonly name: 'Arlequina'; readonly value: 'arlequina' },
+            { readonly name: 'Pinguim'; readonly value: 'pinguim' },
+            { readonly name: 'Charada'; readonly value: 'charada' },
+            { readonly name: 'DuasCaras'; readonly value: 'duas-caras' },
+            { readonly name: 'MulherGato'; readonly value: 'mulher-gato' },
+            { readonly name: 'HeraVenenosa'; readonly value: 'hera-venenosa' },
+            { readonly name: 'Bane'; readonly value: 'bane' },
+            { readonly name: 'Espantalho'; readonly value: 'espantalho' },
+            { readonly name: 'SenhorFrio'; readonly value: 'senhor-frio' },
+            { readonly name: 'RasAlGhul'; readonly value: 'ras-al-ghul' },
+            { readonly name: 'TaliaAlGhul'; readonly value: 'talia-al-ghul' },
+            { readonly name: 'CaraDeBarro'; readonly value: 'cara-de-barro' },
           ];
           readonly IdentityProvider: readonly [
             { readonly name: 'Password'; readonly value: 'password' },

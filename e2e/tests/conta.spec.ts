@@ -100,8 +100,6 @@ test('escolhe um ícone, que continua depois de abrir o app de novo', async ({ a
   await choice.click();
   await expect(choice).toHaveAttribute('aria-pressed', 'true');
   await ana.open('/', 'Hoje');
-  await expect(page.locator('.daybar .avatar')).toHaveAttribute(
-    'src',
-    '/avatares/damian-wayne.svg',
-  );
+  await ana.open('/ajustes', 'Ajustes');
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
 });

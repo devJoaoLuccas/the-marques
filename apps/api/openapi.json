@@ -1116,7 +1116,20 @@
               "oraculo",
               "alfred",
               "azrael",
-              "comissario-gordon"
+              "comissario-gordon",
+              "coringa",
+              "arlequina",
+              "pinguim",
+              "charada",
+              "duas-caras",
+              "mulher-gato",
+              "hera-venenosa",
+              "bane",
+              "espantalho",
+              "senhor-frio",
+              "ras-al-ghul",
+              "talia-al-ghul",
+              "cara-de-barro"
             ]
           },
           "signInMethods": {
@@ -1167,7 +1180,20 @@
               "oraculo",
               "alfred",
               "azrael",
-              "comissario-gordon"
+              "comissario-gordon",
+              "coringa",
+              "arlequina",
+              "pinguim",
+              "charada",
+              "duas-caras",
+              "mulher-gato",
+              "hera-venenosa",
+              "bane",
+              "espantalho",
+              "senhor-frio",
+              "ras-al-ghul",
+              "talia-al-ghul",
+              "cara-de-barro"
             ]
           }
         }

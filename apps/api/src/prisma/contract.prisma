@@ -40,6 +40,19 @@ enum Avatar {
   Alfred           = "alfred"
   Azrael           = "azrael"
   ComissarioGordon = "comissario-gordon"
+  Coringa          = "coringa"
+  Arlequina        = "arlequina"
+  Pinguim          = "pinguim"
+  Charada          = "charada"
+  DuasCaras        = "duas-caras"
+  MulherGato       = "mulher-gato"
+  HeraVenenosa     = "hera-venenosa"
+  Bane             = "bane"
+  Espantalho       = "espantalho"
+  SenhorFrio       = "senhor-frio"
+  RasAlGhul        = "ras-al-ghul"
+  TaliaAlGhul      = "talia-al-ghul"
+  CaraDeBarro      = "cara-de-barro"
 }
 
 model LookupKey {

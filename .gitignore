@@ -12,3 +12,6 @@ test-results/
 .idea/
 .vscode/
 *.log
+
+# Arte oficial da DC: fica só na máquina, enquanto o repositório for público
+apps/web/public/avatares/

@@ -103,6 +103,58 @@
               {
                 "name": "ComissarioGordon",
                 "value": "comissario-gordon"
+              },
+              {
+                "name": "Coringa",
+                "value": "coringa"
+              },
+              {
+                "name": "Arlequina",
+                "value": "arlequina"
+              },
+              {
+                "name": "Pinguim",
+                "value": "pinguim"
+              },
+              {
+                "name": "Charada",
+                "value": "charada"
+              },
+              {
+                "name": "DuasCaras",
+                "value": "duas-caras"
+              },
+              {
+                "name": "MulherGato",
+                "value": "mulher-gato"
+              },
+              {
+                "name": "HeraVenenosa",
+                "value": "hera-venenosa"
+              },
+              {
+                "name": "Bane",
+                "value": "bane"
+              },
+              {
+                "name": "Espantalho",
+                "value": "espantalho"
+              },
+              {
+                "name": "SenhorFrio",
+                "value": "senhor-frio"
+              },
+              {
+                "name": "RasAlGhul",
+                "value": "ras-al-ghul"
+              },
+              {
+                "name": "TaliaAlGhul",
+                "value": "talia-al-ghul"
+              },
+              {
+                "name": "CaraDeBarro",
+                "value": "cara-de-barro"
               }
             ]
           },
@@ -1850,8 +1902,8 @@
             "preference": {
               "checks": [
                 {
-                  "expression": "\"avatar\" IN ('batman', 'dick-grayson', 'tim-drake', 'jason-todd', 'damian-wayne', 'barbara-gordon', 'cassandra-cain', 'oraculo', 'alfred', 'azrael', 'comissario-gordon')",
-                  "name": "preference_avatar_check_393a7470",
+                  "expression": "\"avatar\" IN ('batman', 'dick-grayson', 'tim-drake', 'jason-todd', 'damian-wayne', 'barbara-gordon', 'cassandra-cain', 'oraculo', 'alfred', 'azrael', 'comissario-gordon', 'coringa', 'arlequina', 'pinguim', 'charada', 'duas-caras', 'mulher-gato', 'hera-venenosa', 'bane', 'espantalho', 'senhor-frio', 'ras-al-ghul', 'talia-al-ghul', 'cara-de-barro')",
+                  "name": "preference_avatar_check_e16c126f",
                   "prefix": "preference_avatar_check"
                 }
               ],
@@ -2429,7 +2481,20 @@
                 "oraculo",
                 "alfred",
                 "azrael",
-                "comissario-gordon"
+                "comissario-gordon",
+                "coringa",
+                "arlequina",
+                "pinguim",
+                "charada",
+                "duas-caras",
+                "mulher-gato",
+                "hera-venenosa",
+                "bane",
+                "espantalho",
+                "senhor-frio",
+                "ras-al-ghul",
+                "talia-al-ghul",
+                "cara-de-barro"
               ]
             },
             "IdentityProvider": {
@@ -2460,7 +2525,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4665df3d383794d8bb1d70f9927f0be91753a606d877174897db6b3c0533454b"
+    "storageHash": "92b3c1d01fdb37045ffb33deadf8ebf5e4d957092ecfff7eed09860440ea1adf"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

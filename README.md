@@ -59,4 +59,4 @@ O passo a passo está em [docs/publicacao.md](docs/publicacao.md).
 
 ## Personagens
 
-Projeto pessoal, sem uso comercial. Os ícones de usuário são desenhos próprios, feitos para este app, de personagens que pertencem à DC.
+Projeto pessoal, sem uso comercial. Os ícones de usuário são imagens oficiais de personagens da DC, então ficam fora do Git enquanto o repositório for público. Coloque os arquivos `.webp` em `apps/web/public/avatares`, com os nomes que estão em `apps/api/src/modules/contas/domain/avatar.ts`. Sem eles, o app mostra a inicial.

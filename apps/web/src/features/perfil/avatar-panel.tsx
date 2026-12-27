@@ -20,30 +20,35 @@ export function AvatarPanel() {
   });
   // Enquanto salva, a escolha nova já aparece marcada.
   const chosen = save.isPending ? save.variables : (me.avatar ?? null);
-  const options: { id: AvatarId | null; name: string; detail?: string }[] = [
-    { id: null, name: 'Inicial do nome' },
-    ...AVATAR_IDS.map((id) => ({ id, ...AVATARS[id] })),
-  ];
+  const option = (id: AvatarId | null, name: string, detail?: string) => (
+    <button
+      key={name}
+      type="button"
+      className="avatar-option"
+      aria-pressed={chosen === id}
+      disabled={!online}
+      onClick={() => {
+        if (chosen !== id && !save.isPending) save.mutate(id);
+      }}
+    >
+      <Avatar person={{ name: me.name, avatar: id }} />
+      <span>{name}</span>
+      {detail && <small>{detail}</small>}
+    </button>
+  );
   return (
     <Panel title="Seu ícone">
-      <div className="avatar-grid" role="group" aria-label="Ícone">
-        {options.map(({ id, name, detail }) => (
-          <button
-            key={name}
-            type="button"
-            className="avatar-option"
-            aria-pressed={chosen === id}
-            disabled={!online}
-            onClick={() => {
-              if (chosen !== id && !save.isPending) save.mutate(id);
-            }}
-          >
-            <Avatar person={{ name: me.name, avatar: id }} />
-            <span>{name}</span>
-            {detail && <small>{detail}</small>}
-          </button>
-        ))}
-      </div>
+      {(['Batfamília', 'Vilões'] as const).map((group) => (
+        <div key={group} className="stack" role="group" aria-label={group}>
+          <h3 className="body-strong">{group}</h3>
+          <div className="avatar-grid">
+            {group === 'Batfamília' && option(null, 'Inicial do nome')}
+            {AVATAR_IDS.filter((id) => AVATARS[id].group === group).map((id) =>
+              option(id, AVATARS[id].name, AVATARS[id].detail),
+            )}
+          </div>
+        </div>
+      ))}
     </Panel>
   );
 }

@@ -1,4 +1,4 @@
-/** Ícones que a pessoa pode escolher. O desenho de cada um fica em `apps/web/public/avatares`. */
+/** Ícones que a pessoa pode escolher. O imagem de cada um fica em `apps/web/public/avatares`. */
 export const AVATARS = [
   'batman',
   'dick-grayson',
@@ -11,6 +11,19 @@ export const AVATARS = [
   'alfred',
   'azrael',
   'comissario-gordon',
+  'coringa',
+  'arlequina',
+  'pinguim',
+  'charada',
+  'duas-caras',
+  'mulher-gato',
+  'hera-venenosa',
+  'bane',
+  'espantalho',
+  'senhor-frio',
+  'ras-al-ghul',
+  'talia-al-ghul',
+  'cara-de-barro',
 ] as const;
 
 export type Avatar = (typeof AVATARS)[number];
