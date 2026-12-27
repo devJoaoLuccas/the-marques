@@ -1,0 +1,14 @@
+**/dist
+**/dev-dist
+**/coverage
+pnpm-lock.yaml
+apps/api/src/prisma/contract.json
+apps/api/src/prisma/contract.d.ts
+apps/api/migrations
+apps/api/openapi.json
+packages/api-client/src/schema.d.ts
+apps/web/src/styles
+apps/web/src/features/contas/caverna/caverna.svg
+apps/web/public
+test-results
+playwright-report

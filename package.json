@@ -1,0 +1,21 @@
+{
+  "name": "the-marques",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "pnpm run dev:infra && pnpm --filter @marques/api run build && pnpm --filter @marques/api run db:migrate && pnpm -r --parallel --filter @marques/api --filter @marques/web run dev",
+    "dev:infra": "docker compose up -d --wait",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "test:unit": "pnpm -r run test:unit",
+    "test:int": "pnpm --filter @marques/api run test:int",
+    "contract": "pnpm --filter @marques/api run openapi && pnpm --filter @marques/api-client run generate",
+    "build": "pnpm -r run build",
+    "e2e": "playwright test --config e2e/playwright.config.ts"
+  }
+}
