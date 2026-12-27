@@ -1,7 +1,9 @@
 import { faHourglassHalf, faRotateRight } from '@fortawesome/free-solid-svg-icons';
 import type { CSSProperties } from 'react';
 import { useLasting } from '../lib/hooks';
+import { Bats } from './bats';
 import { Button } from './button';
+import { CaveScene } from './cave-scene';
 import { Icon } from './icon';
 
 const BARS = ['--accent-nightwing', '--identity-red', '--identity-gold', '--identity-green'];
@@ -11,18 +13,23 @@ export function Splash({ onRetry }: { onRetry: () => void }) {
   const visible = useLasting(true, 300);
   if (!visible) return null;
   return (
-    <div className="splash" role="status">
-      <img className="mark-r" alt="" src="/simbolos/r-512.png" />
-      <p className="title-screen">The Marques</p>
-      <div className="splash-bar" aria-hidden="true">
-        {BARS.map((color, i) => (
-          <i
-            key={color}
-            style={{ '--c': `var(${color})`, '--d': `${i * 150}ms` } as CSSProperties}
-          />
-        ))}
+    <div className="opening" data-theme="dark">
+      <div className="opening-stage">
+        <CaveScene mood="loading" />
+        <div className="opening-caption" role="status">
+          <p className="opening-name">The Marques</p>
+          <div className="opening-bar" aria-hidden="true">
+            {BARS.map((color, i) => (
+              <i
+                key={color}
+                style={{ '--c': `var(${color})`, '--d': `${i * 150}ms` } as CSSProperties}
+              />
+            ))}
+          </div>
+          <p className="opening-text">Abrindo sua rotina</p>
+        </div>
       </div>
-      <p className="muted">Abrindo sua rotina</p>
+      <Bats loop />
       <SlowLoading active onRetry={onRetry} />
     </div>
   );

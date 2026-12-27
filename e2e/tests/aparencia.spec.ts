@@ -26,6 +26,7 @@ test('telas de conta são acessíveis e cabem na tela', async ({ ana, page }) =>
     ['/confirmar-email#token=x', 'Confirmar e-mail'],
     ['/nova-senha#token=x', 'Criar nova senha'],
     ['/ligar-google#token=x', 'Ligar o Google'],
+    ['/nao-existe', 'Página não encontrada'],
   ] as const) {
     await ana.open(path, title);
     await expectAccessible(page);

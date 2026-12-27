@@ -1,3 +1,4 @@
+import { faHouse, faRotateRight } from '@fortawesome/free-solid-svg-icons';
 import { createBrowserRouter, Link } from 'react-router';
 import { AboutPage } from '../features/ajustes/about-page';
 import { SettingsPage } from '../features/ajustes/settings-page';
@@ -9,39 +10,45 @@ import { ModulePage } from '../features/modulos/module-page';
 import { MODULES } from '../features/modulos/modules';
 import { FirstAvatar } from '../features/perfil/first-avatar';
 import { ProfilePage } from '../features/perfil/profile-page';
-import { EmptyState, useTitle } from '../shared/ui/screen';
+import { Button } from '../shared/ui/button';
+import { FaultScreen } from '../shared/ui/fault-screen';
+import { Icon } from '../shared/ui/icon';
 import { MorePage, Shell } from './shell';
 
 // As telas de entrada ficam em um arquivo à parte: quem já entrou não precisa baixar a caverna.
 const auth = () => import('../features/contas/auth-pages');
 
 function NotFound() {
-  useTitle('Página não encontrada');
   return (
-    <div className="splash">
-      <EmptyState title="Página não encontrada" text="O endereço pode ter mudado.">
-        <Link className="button button-primary" to="/">
-          Ir para Hoje
-        </Link>
-      </EmptyState>
-    </div>
+    <FaultScreen
+      fault="lost"
+      title="Página não encontrada"
+      text="O endereço pode ter mudado ou ter sido digitado errado."
+    >
+      <Link className="button button-primary" to="/">
+        <Icon icon={faHouse} />
+        Ir para Hoje
+      </Link>
+    </FaultScreen>
   );
 }
 
+/** O link recarrega o app inteiro de propósito: o que quebrou pode ter ficado na memória. */
 function Crash() {
-  useTitle('Algo falhou');
   return (
-    <div className="splash">
-      <EmptyState title="Algo falhou" text="Recarregue o app. Seus dados salvos continuam seguros.">
-        <button
-          type="button"
-          className="button button-primary"
-          onClick={() => window.location.reload()}
-        >
-          Recarregar
-        </button>
-      </EmptyState>
-    </div>
+    <FaultScreen
+      fault="crash"
+      title="Algo falhou"
+      text="O problema foi nosso. O que você já salvou continua guardado."
+    >
+      <Button icon={faRotateRight} kind="primary" onClick={() => window.location.reload()}>
+        Recarregar o app
+      </Button>
+      <a className="button button-secondary" href="/">
+        <Icon icon={faHouse} />
+        Ir para Hoje
+      </a>
+    </FaultScreen>
   );
 }
 
