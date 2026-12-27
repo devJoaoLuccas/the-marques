@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
 import type { PrintedChecklist } from '../application/ports.js';
@@ -10,13 +11,19 @@ import {
   MIDDLE,
   night,
   PAGE,
+  photo,
   shape,
   stepped,
+  TONES,
   type Doc,
+  type Tone,
 } from './checklist-art.js';
 
 const asset = (name: string) =>
   fileURLToPath(new URL(`../../../../assets/pdf/${name}`, import.meta.url));
+
+/** A imagem escolhida por quem usa o app. Fica fora do Git; sem ela, sai a cidade desenhada. */
+const PHOTO = asset('fotos/cidade.jpg');
 
 /** O quadro dos itens: claro, para imprimir e marcar à caneta, ou escuro, como as telas do app. */
 const PAPERS = {
@@ -56,17 +63,21 @@ export async function checklistPdf(
   doc.registerFont('text', asset('Barlow-Medium.ttf'));
   doc.registerFont('strong', asset('Barlow-SemiBold.ttf'));
 
+  const hasPhoto = existsSync(PHOTO);
+  const tone = hasPhoto ? TONES.photo : TONES.drawing;
   night(doc);
-  city(doc);
+  if (hasPhoto) photo(doc, PHOTO);
+  else city(doc);
   const top = title(doc, list.title);
-  columns(doc, 214);
+  // Sobre a imagem, as gárgulas esconderiam a cidade.
+  columns(doc, 214, tone, !hasPhoto);
   panel(doc, ink, top);
   let y = facts(doc, ink, list.facts, top + 22);
   for (const item of list.items) {
     const height = rowHeight(doc, item.text);
     if (y + height > LAST) {
       doc.addPage();
-      y = nextPage(doc, ink, list.title);
+      y = nextPage(doc, ink, tone, list.title);
     }
     row(doc, ink, item, y, height);
     y += height;
@@ -241,12 +252,12 @@ function row(
 }
 
 /** As outras páginas: só as colunas e um quadro mais alto. */
-function nextPage(doc: Doc, ink: Ink, text: string): number {
+function nextPage(doc: Doc, ink: Ink, tone: Tone, text: string): number {
   night(doc);
   const glow = doc.linearGradient(0, 0, 0, 200);
-  glow.stop(0, '#3c2f86').stop(1, COLOR.black);
+  glow.stop(0, tone.glow).stop(1, COLOR.black);
   doc.rect(0, 0, PAGE.width, 200).fill(glow);
-  columns(doc, 98);
+  columns(doc, 98, tone);
   doc.font('display').fontSize(20).fillColor('#ffdf00');
   doc.text(text.toLocaleUpperCase('pt-BR'), 90, 40, {
     width: PAGE.width - 180,

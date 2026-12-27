@@ -16,3 +16,4 @@ test-results/
 # Arte oficial da DC: fica só na máquina, enquanto o repositório for público
 apps/web/public/avatares/
 apps/web/public/categorias/fotos/
+apps/api/assets/pdf/fotos/

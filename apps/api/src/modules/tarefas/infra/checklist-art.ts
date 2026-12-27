@@ -22,6 +22,13 @@ export const COLOR = {
   rim: '#5b6ff0',
 };
 
+/** As cores do que fica em volta da cidade, para combinar com ela. */
+export const TONES = {
+  drawing: { rim: COLOR.rim, stone: '#12142c', edge: '#2b3178', glow: '#3c2f86' },
+  photo: { rim: '#d01f2c', stone: '#1c080b', edge: '#6d1118', glow: '#6d1118' },
+};
+export type Tone = (typeof TONES)[keyof typeof TONES];
+
 export const shape = (doc: Doc, points: Point[]) => doc.polygon(...points.map(([x, y]) => [x, y]));
 
 /** Desenha dos dois lados da página, como em um espelho. */
@@ -69,11 +76,24 @@ export function city(doc: Doc) {
     windows(doc, each);
   }
   cathedral(doc);
-  // A cidade some no escuro, onde entram o título e a lista.
+  fadeToBlack(doc);
+  bats(doc);
+}
+
+/** O alto da página com uma imagem no lugar do desenho. */
+export function photo(doc: Doc, picture: string) {
+  doc.save().rect(0, 0, WIDTH, GROUND).clip();
+  // Um pouco maior que a página, para a borda da imagem ficar de fora.
+  doc.image(picture, -10, -6, { height: GROUND + 30 });
+  doc.restore();
+  fadeToBlack(doc);
+}
+
+/** A cidade some no escuro, onde entram o título e a lista. */
+function fadeToBlack(doc: Doc) {
   const dark = doc.linearGradient(0, GROUND - 74, 0, GROUND);
   dark.stop(0, COLOR.black, 0).stop(0.75, COLOR.black, 0.92).stop(1, COLOR.black, 1);
   doc.rect(0, GROUND - 74, WIDTH, 75).fill(dark);
-  bats(doc);
 }
 
 function moon(doc: Doc) {
@@ -331,11 +351,11 @@ function bats(doc: Doc) {
   }
 }
 
-/** As colunas dos lados, da gárgula até o chão. */
-export function columns(doc: Doc, top: number) {
+/** As colunas dos lados, com uma gárgula em cada uma. */
+export function columns(doc: Doc, top: number, tone: Tone, guarded = true) {
   bothSides(doc, () => {
     const stone = doc.linearGradient(0, 0, COLUMN, 0);
-    stone.stop(0, '#05060d').stop(0.6, '#12142c').stop(0.9, '#2b3178').stop(1, '#0a0c1a');
+    stone.stop(0, '#05060d').stop(0.6, tone.stone).stop(0.9, tone.edge).stop(1, '#0a0c1a');
     doc.rect(0, top, COLUMN - 6, HEIGHT - top).fill(stone);
     for (const x of [7, 13, 19, 25]) {
       doc.moveTo(x, top + 34).lineTo(x, HEIGHT - 60);
@@ -359,13 +379,13 @@ export function columns(doc: Doc, top: number) {
         [x + 10, top + 26],
       ]).fill(COLOR.brass);
     }
-    gargoyle(doc, 0, top);
+    if (guarded) gargoyle(doc, top, tone.rim);
   });
 }
 
 /** Gárgula agachada na ponta da coluna, olhando para o meio. */
-function gargoyle(doc: Doc, x: number, foot: number) {
-  doc.save().translate(x, foot).scale(1.18);
+function gargoyle(doc: Doc, foot: number, rim: string) {
+  doc.save().translate(0, foot).scale(1.18);
   doc
     .path(
       'M-4 0L-4 -58L4 -46L7 -70L14 -49C17 -46 19 -46 21 -49L21 -62L27 -53L33 -63L34 -52L45 -46L43 -43L47 -39L37 -37L32 -33L36 -24L32 -15L40 -5L48 -3L47 0L33 0L27 -9L22 -4L26 0Z',
@@ -376,7 +396,7 @@ function gargoyle(doc: Doc, x: number, foot: number) {
     .path(
       'M7 -70L14 -49L10 -30L8 -48ZM27 -53L33 -63L34 -52L45 -46L34 -48ZM32 -33L36 -24L32 -15L40 -5L30 -14L32 -24Z',
     )
-    .fill(COLOR.rim);
+    .fill(rim);
   shape(doc, [
     [33, -46.5],
     [39, -44.5],
