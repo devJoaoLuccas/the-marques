@@ -791,6 +791,12 @@ button.task-mini.is-reverted {
 }
 
 /* Categorias */
+.cat-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
 .card.cat {
   padding: var(--space-3);
 }
@@ -840,16 +846,7 @@ button.task-mini.is-reverted {
 .cat .cat-subs li {
   border: 0;
 }
-.cat-name,
-.bar-name {
+.cat-name {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.bars,
-.bar-subs {
-  margin: 0;
-  list-style: none;
-}
-.bars {
-  padding: 0;
 }

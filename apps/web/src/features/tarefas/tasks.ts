@@ -14,7 +14,6 @@ import { deadlineOf, type Plan, type Task } from './plan';
 
 export type Project = Schemas['Project'];
 export type Category = Schemas['Category'];
-export type CategoryMetric = Schemas['CategoryMetric'];
 export type Scope = Schemas['EditTaskBody']['scope'];
 export type TaskFields = Schemas['CreateTaskBody'];
 
@@ -72,13 +71,6 @@ export const useCategoryName = (id: string | null) =>
   useCategories()
     .data?.flatMap((main) => [main, ...main.subcategories])
     .find((category) => category.id === id)?.name;
-
-export const useMetrics = (from: Day, to: Day) =>
-  useQuery({
-    queryKey: [...tasksKey, 'metrics', from, to],
-    queryFn: () =>
-      call(api.GET('/api/v1/task-categories/metrics', { params: { query: { from, to } } })),
-  });
 
 /** Para o que só aparece depois de salvo. */
 function useSave<Input, Output>(save: (input: Input) => Promise<Output>) {

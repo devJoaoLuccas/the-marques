@@ -152,7 +152,7 @@ test('mostra o mês, o andamento do projeto e a repetição', async ({ ana, page
   await expect(page.getByRole('checkbox', { name: 'Concluir Correr' })).toBeVisible();
 });
 
-test('organiza por categoria e mostra o que foi feito', async ({ ana, page }) => {
+test('organiza por categoria e guarda o histórico', async ({ ana, page }) => {
   await ana.enter();
   await ana.open('/tarefas/categorias', 'Categorias');
   await ana.click('Nova categoria');
@@ -173,7 +173,6 @@ test('organiza por categoria e mostra o que foi feito', async ({ ana, page }) =>
   await saved;
 
   await ana.open('/tarefas/categorias', 'Categorias');
-  await expect(page.getByText('100%').first()).toBeVisible();
   // Com o histórico dela, a subcategoria só pode ser inativada.
   await main(page).getByRole('button', { name: 'Reuniões' }).click();
   await expect(page.getByRole('menuitem', { name: /^Excluir/ })).toBeDisabled();
@@ -181,7 +180,9 @@ test('organiza por categoria e mostra o que foi feito', async ({ ana, page }) =>
   await ana.click('Inativar');
   await expect(page.getByText('Subcategoria inativada.')).toBeVisible();
   await expect(main(page).getByRole('button', { name: 'Reuniões Inativa' })).toBeVisible();
-  await expect(page.getByText('100%').first()).toBeVisible();
+  await main(page).getByRole('button', { name: 'Reuniões Inativa' }).click();
+  await page.getByRole('menuitem', { name: 'Ver detalhes' }).click();
+  await expect(page.getByRole('dialog').getByText('Tarefas concluídas')).toBeVisible();
 });
 
 test('cada pessoa só vê as próprias tarefas', async ({ ana, page, browser }) => {

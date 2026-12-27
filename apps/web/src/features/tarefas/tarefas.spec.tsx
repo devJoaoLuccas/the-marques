@@ -49,7 +49,6 @@ const open = (path: string, replies: Replies = {}) => {
     'GET /tasks/trash': { body: [] },
     'GET /projects': { body: [] },
     'GET /task-categories': { body: [] },
-    'GET /task-categories/metrics': { body: { done: 0, late: 0, categories: [] } },
     ...replies,
   });
   const app = renderApp(
@@ -530,34 +529,6 @@ describe('categorias', () => {
     await user.click(screen.getByRole('button', { name: 'Pagar a luz' }));
     await user.click(screen.getByRole('menuitem', { name: 'Editar' }));
     expect(await options()).toEqual(['Sem categoria', 'Trabalho › Reuniões']);
-  });
-
-  it('mostra concluídas e atrasadas por categoria', async () => {
-    const { user, router } = open('/tarefas/categorias', {
-      'GET /task-categories/metrics': {
-        body: {
-          done: 4,
-          late: 1,
-          categories: [
-            {
-              id: 'c1',
-              name: 'Trabalho',
-              done: 3,
-              late: 1,
-              subcategories: [{ id: null, name: null, done: 3, late: 1 }],
-            },
-            { id: null, name: null, done: 1, late: 0, subcategories: [] },
-          ],
-        },
-      },
-    });
-    expect(await screen.findAllByText('75%')).toHaveLength(2);
-    expect(screen.getByText('Sem categoria')).toBeTruthy();
-    expect(screen.getByText('Sem subcategoria')).toBeTruthy();
-    expect(screen.getAllByText('1 atrasada')).toHaveLength(2);
-    await user.click(screen.getByRole('button', { name: 'Ano' }));
-    expect(router.state.location.search).toBe('?periodo=ano');
-    expect(screen.getByRole('heading', { name: today.slice(0, 4) })).toBeTruthy();
   });
 });
 
