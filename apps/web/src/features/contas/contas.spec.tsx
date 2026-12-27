@@ -19,6 +19,7 @@ const me = {
   email: 'ana@x.com',
   timezone: 'UTC',
   avatar: null,
+  askAvatar: false,
   signInMethods: [],
 };
 const config = { body: { googleSignIn: false, vapidPublicKey: '', version: '1' } };

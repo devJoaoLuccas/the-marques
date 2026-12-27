@@ -9,6 +9,8 @@ export interface Account {
   name: string;
   timezone: string;
   avatar: Avatar | null;
+  /** Falso até a pessoa escolher um ícone ou pular a escolha. */
+  avatarAnswered: boolean;
   confirmedAt: Date | null;
 }
 
@@ -22,7 +24,7 @@ export interface AccountStore {
   findByEmail(email: string): Promise<Account | null>;
   findById(id: string): Promise<Account | null>;
   findIdByGoogleSub(sub: string): Promise<string | null>;
-  create(input: Omit<Account, 'id' | 'avatar'>): Promise<Account>;
+  create(input: Omit<Account, 'id' | 'avatar' | 'avatarAnswered'>): Promise<Account>;
   confirm(id: string, input: { name: string; at: Date }): Promise<void>;
   update(id: string, input: ProfileChanges): Promise<void>;
   methods(id: string): Promise<SignInMethod[]>;

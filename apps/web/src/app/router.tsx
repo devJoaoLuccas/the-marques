@@ -6,6 +6,7 @@ import { RequireSession, RequireVisitor } from '../features/contas/routes';
 import { TodayPage } from '../features/hoje/today-page';
 import { ModulePage } from '../features/modulos/module-page';
 import { MODULES } from '../features/modulos/modules';
+import { FirstAvatar } from '../features/perfil/first-avatar';
 import { EmptyState, useTitle } from '../shared/ui/screen';
 import { MorePage, Shell } from './shell';
 
@@ -76,17 +77,22 @@ export const router = createBrowserRouter([
         element: <RequireSession />,
         children: [
           {
-            element: <Shell />,
+            element: <FirstAvatar />,
             children: [
-              { index: true, element: <TodayPage /> },
-              ...MODULES.map((module) => ({
-                path: module.path.slice(1),
-                element: <ModulePage module={module} />,
-              })),
-              { path: 'avisos', element: <NoticesPage /> },
-              { path: 'ajustes', element: <SettingsPage /> },
-              { path: 'sobre', element: <AboutPage /> },
-              { path: 'mais', element: <MorePage /> },
+              {
+                element: <Shell />,
+                children: [
+                  { index: true, element: <TodayPage /> },
+                  ...MODULES.map((module) => ({
+                    path: module.path.slice(1),
+                    element: <ModulePage module={module} />,
+                  })),
+                  { path: 'avisos', element: <NoticesPage /> },
+                  { path: 'ajustes', element: <SettingsPage /> },
+                  { path: 'sobre', element: <AboutPage /> },
+                  { path: 'mais', element: <MorePage /> },
+                ],
+              },
             ],
           },
         ],

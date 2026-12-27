@@ -45,6 +45,7 @@ export const profileResponse = z
     email: z.string(),
     timezone: z.string(),
     avatar,
+    askAvatar: z.boolean(),
     signInMethods: z.array(z.enum(['google', 'password'])),
   })
   .meta({ id: 'Profile' });

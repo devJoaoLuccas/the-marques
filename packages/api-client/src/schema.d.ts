@@ -389,6 +389,7 @@ export interface components {
             timezone: string;
             /** @enum {string|null} */
             avatar: "batman" | "dick-grayson" | "tim-drake" | "jason-todd" | "damian-wayne" | "barbara-gordon" | "cassandra-cain" | "oraculo" | "alfred" | "azrael" | "comissario-gordon" | "coringa" | "arlequina" | "pinguim" | "charada" | "duas-caras" | "mulher-gato" | "hera-venenosa" | "bane" | "espantalho" | "senhor-frio" | "ras-al-ghul" | "talia-al-ghul" | "cara-de-barro" | null;
+            askAvatar: boolean;
             signInMethods: ("google" | "password")[];
         };
         UpdateProfileBody: {
