@@ -11,12 +11,15 @@ import {
   faTag,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import { useState } from 'react';
 import { fullDay } from '../../shared/lib/day';
 import { useNow, useOnline } from '../../shared/lib/hooks';
 import { Button } from '../../shared/ui/button';
+import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { Dialog } from '../../shared/ui/dialog';
 import { Facts } from '../../shared/ui/facts';
 import { Icon } from '../../shared/ui/icon';
+import { Checklist } from './checklist';
 import { deadlineOf, isLate, repeatName, slotName, type Task } from './plan';
 import { useTaskActions } from './task-actions-context';
 import { useCategoryName, useProjects } from './tasks';
@@ -33,8 +36,32 @@ export function TaskDetails({ task, onClose }: Props) {
   const project = useProjects().data?.find(({ id }) => id === task.projectId);
   const category = useCategoryName(task.categoryId);
   const deadline = deadlineOf(task);
+  const [items, setItems] = useState(task.items);
+  const [asking, setAsking] = useState(false);
+  const check = (id: string, done: boolean) => {
+    const next = items.map((item) => (item.id === id ? { ...item, done } : item));
+    setItems((current) => current.map((item) => (item.id === id ? { ...item, done } : item)));
+    if (done && !task.completedAt && next.every((item) => item.done)) setAsking(true);
+  };
   const open = late ? 'Atrasada' : 'Aberta';
   const tone = late ? 'is-robin' : '';
+  if (asking) {
+    return (
+      <ConfirmDialog
+        safe
+        icon={faCheck}
+        title="Concluir a tarefa?"
+        text={`Todos os itens de ${task.title} foram marcados.`}
+        confirm="Concluir"
+        cancel="Ainda não"
+        onConfirm={() => {
+          onClose();
+          setDone(task, true);
+        }}
+        onClose={() => setAsking(false)}
+      />
+    );
+  }
   return (
     <Dialog icon={faListCheck} title={task.title} onClose={onClose}>
       <p>
@@ -43,6 +70,7 @@ export function TaskDetails({ task, onClose }: Props) {
           {task.completedAt ? 'Concluída' : open}
         </span>
       </p>
+      {items.length > 0 && <Checklist task={task} items={items} onCheck={check} />}
       <Facts
         facts={[
           { icon: faCalendarDays, name: 'Dia', value: task.date ? fullDay(task.date) : 'Sem dia' },

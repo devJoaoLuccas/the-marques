@@ -27,6 +27,7 @@ const task = (fields: Partial<Task> = {}): Task => ({
   id: 't1',
   title: 'Pagar a luz',
   notes: '',
+  items: [],
   projectId: null,
   categoryId: null,
   date: monday,
@@ -114,6 +115,7 @@ describe('criar e editar (TAR-01)', () => {
       {
         title: 'Pagar a luz',
         notes: '',
+        items: [],
         projectId: null,
         categoryId: null,
         date: null,
@@ -596,5 +598,71 @@ describe('períodos do dia', () => {
     expect(sent('PATCH /me')).toEqual([
       { dayPeriods: { morningEnd: '12:00', afternoonEnd: '19:00' } },
     ]);
+  });
+});
+
+describe('lista dentro da tarefa (TAR-11)', () => {
+  const rice = { id: 'i1', text: 'Arroz', quantity: '5 kg', done: true };
+  const eggs = { id: 'i2', text: 'Ovos', quantity: '', done: false };
+  const shopping = task({
+    id: 't1',
+    title: 'Feira',
+    date: null,
+    period: null,
+    items: [rice, eggs],
+  });
+  const openDetails = async (replies: Replies) => {
+    const app = open('/tarefas', {
+      'GET /tasks/without-date': { body: [shopping] },
+      ...replies,
+    });
+    await app.user.click(await screen.findByRole('button', { name: 'Feira' }));
+    await app.user.click(screen.getByRole('menuitem', { name: 'Ver detalhes' }));
+    await screen.findByRole('dialog', { name: 'Feira' });
+    return app;
+  };
+
+  it('cria a lista só com o teclado e ignora linhas vazias', async () => {
+    const { user, sent } = open('/tarefas', { 'POST /tasks': { status: 201, body: shopping } });
+    await user.click(await screen.findByRole('button', { name: 'Nova tarefa' }));
+    await user.type(await screen.findByLabelText('O que precisa ser feito'), 'Feira');
+    await user.click(screen.getByRole('button', { name: 'Criar lista' }));
+    await user.keyboard('Arroz{Tab}5 kg{Enter}Ovos{Enter}{Enter}');
+    expect(sent('POST /tasks')).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Criar tarefa' }));
+    await waitFor(() => expect(sent('POST /tasks')).toHaveLength(1));
+    expect(sent('POST /tasks')[0]).toMatchObject({
+      items: [
+        { text: 'Arroz', quantity: '5 kg', done: false },
+        { text: 'Ovos', quantity: '', done: false },
+      ],
+    });
+  });
+
+  it('ao marcar o último item, pergunta se a tarefa foi concluída', async () => {
+    const { user, sent } = await openDetails({
+      'PATCH /tasks/t1/items/i2': { body: shopping },
+      'POST /tasks/t1/complete': { body: shopping },
+    });
+    await user.click(screen.getByRole('checkbox', { name: 'Ovos' }));
+    expect(sent('PATCH /tasks/t1/items/i2')).toEqual([{ done: true }]);
+    await user.click(screen.getByRole('button', { name: 'Ainda não' }));
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Ovos' }).checked).toBe(true);
+    expect(sent('POST /tasks/t1/complete')).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Concluir' }));
+    await waitFor(() => expect(sent('POST /tasks/t1/complete')).toHaveLength(1));
+  });
+
+  it('desfaz a marcação que não foi salva', async () => {
+    const { user } = await openDetails({ 'PATCH /tasks/t1/items/i1': failure });
+    await user.click(screen.getByRole('checkbox', { name: /Arroz/ }));
+    expect(await screen.findByText(/O item não foi salvo/)).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /Arroz/ }).checked).toBe(true);
+  });
+
+  it('avisa quando o PDF não sai', async () => {
+    const { user } = await openDetails({ 'GET /tasks/t1/checklist': failure });
+    await user.click(screen.getByRole('button', { name: 'Exportar em PDF' }));
+    expect(await screen.findByText(/O PDF não foi criado/)).toBeTruthy();
   });
 });

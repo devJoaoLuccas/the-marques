@@ -9,6 +9,7 @@ import { Dialog } from '../../shared/ui/dialog';
 import { Field, SelectField, TextField } from '../../shared/ui/field';
 import { useToast } from '../../shared/ui/toasts';
 import { useMe } from '../contas/session';
+import { ChecklistEditor, fromDrafts, toDrafts, type ItemDraft } from './checklist-editor';
 import {
   NO_PLAN,
   periodOf,
@@ -35,12 +36,14 @@ interface Form extends Record<
   period: Period | '';
   frequency: RepeatRule['frequency'] | '';
   weekdays: number[];
+  items: ItemDraft[];
 }
 
 const initial = (task: Task | undefined, at: NewTaskAt = {}): Form => {
   const empty = {
     title: '',
     notes: '',
+    items: [],
     projectId: null,
     categoryId: null,
     dueDate: null,
@@ -58,6 +61,7 @@ const initial = (task: Task | undefined, at: NewTaskAt = {}): Form => {
     time: from.time ?? '',
     frequency: from.repeat?.frequency ?? '',
     weekdays: from.repeat?.weekdays ?? [],
+    items: toDrafts(from.items),
   };
 };
 
@@ -105,6 +109,7 @@ export function TaskForm({ task, at, onClose }: Props) {
     const fields = {
       title: form.title.trim(),
       notes: form.notes.trim(),
+      items: fromDrafts(form.items),
       projectId: form.projectId || null,
       categoryId: form.categoryId || null,
       date: form.date || null,
@@ -147,6 +152,7 @@ export function TaskForm({ task, at, onClose }: Props) {
           error={errorOf('title')}
           onChange={(e) => set({ title: e.target.value })}
         />
+        <ChecklistEditor items={form.items} onChange={(items) => set({ items })} />
         <div className="form-row">
           <DateField
             label="Dia"

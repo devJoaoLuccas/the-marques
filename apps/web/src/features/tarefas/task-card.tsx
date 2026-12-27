@@ -3,6 +3,7 @@ import {
   faEllipsisVertical,
   faFlag,
   faFolder,
+  faListUl,
   faPlus,
   faRepeat,
   faTag,
@@ -11,6 +12,7 @@ import { useRef } from 'react';
 import { shortDay, type Day } from '../../shared/lib/day';
 import { useNow, useOnline } from '../../shared/lib/hooks';
 import { Icon } from '../../shared/ui/icon';
+import { checkedText } from './checklist';
 import { isLate, repeatName, SLOTS, slotName, inOrder } from './plan';
 import { useTaskActions } from './task-actions-context';
 import { useCategoryName, useProjects, type ShownTask } from './tasks';
@@ -61,6 +63,13 @@ export function TaskCard({ task, withDate = false }: Props) {
             <span className="task-tag">
               <Icon icon={faFlag} />
               Prazo: {shortDay(task.dueDate)}
+            </span>
+          )}
+          {task.items.length > 0 && (
+            <span className="task-tag">
+              <Icon icon={faListUl} />
+              <span className="visually-hidden">Lista: </span>
+              {checkedText(task.items)}
             </span>
           )}
           {project && (
