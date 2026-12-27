@@ -3,12 +3,15 @@ import { MutationCache, QueryCache, QueryClient, type Query } from '@tanstack/re
 import { ApiError, isUnauthenticated } from './api-error';
 
 const DAY = 86_400_000;
+const STORAGE_KEY = 'marques:dados';
 export const meKey = ['me'] as const;
 
 /** Sem sessão, os dados da pessoa saem da memória e do aparelho. */
 export function forgetPerson(client: QueryClient): void {
   client.removeQueries({ predicate: ({ queryKey: [key] }) => key !== 'config' && key !== 'me' });
   client.setQueryData(meKey, null);
+  // A próxima gravação sai com atraso; até lá, a cópia antiga não pode ficar no aparelho.
+  window.localStorage.removeItem(STORAGE_KEY);
 }
 
 export function createQueryClient(): QueryClient {
@@ -40,7 +43,7 @@ const shouldKeep = ({ queryKey, state }: Query) =>
 export const persistOptions = {
   persister: createAsyncStoragePersister({
     storage: window.localStorage,
-    key: 'marques:dados',
+    key: STORAGE_KEY,
     throttleTime: 200,
   }),
   maxAge: 7 * DAY,

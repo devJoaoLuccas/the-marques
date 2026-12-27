@@ -53,6 +53,8 @@ export function useSignOut() {
   return useMutation({
     mutationFn: async () => {
       await leaveDevice();
+      // Uma resposta que chegasse depois da saída traria a pessoa de volta à tela.
+      await client.cancelQueries({ queryKey: meKey });
       await call(api.POST('/api/v1/auth/sign-out'));
     },
     onSuccess: () => forgetPerson(client),
