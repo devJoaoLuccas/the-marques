@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'66d181e24b0b7e4b4b2af8be17de131bd6bfa89c85c66b36fb33cac59ae8f61d'>;
+  StorageHashBase<'bfd5e91ad9f9966984d5e6f39436e5c56c8fb8bf0846b8cf374ec26e5f4180c5'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -679,6 +679,7 @@ export namespace Models {
     deletedAt: FieldOutputTypes['public']['Task']['deletedAt'];
     dueDate: FieldOutputTypes['public']['Task']['dueDate'];
     id: FieldOutputTypes['public']['Task']['id'];
+    itemsEnc: FieldOutputTypes['public']['Task']['itemsEnc'];
     notesEnc: FieldOutputTypes['public']['Task']['notesEnc'];
     occurrenceDate: FieldOutputTypes['public']['Task']['occurrenceDate'];
     period: FieldOutputTypes['public']['Task']['period'];
@@ -718,6 +719,7 @@ export namespace Models {
     frequency: FieldOutputTypes['public']['TaskSeries']['frequency'];
     generatedUntil: FieldOutputTypes['public']['TaskSeries']['generatedUntil'];
     id: FieldOutputTypes['public']['TaskSeries']['id'];
+    itemsEnc: FieldOutputTypes['public']['TaskSeries']['itemsEnc'];
     notesEnc: FieldOutputTypes['public']['TaskSeries']['notesEnc'];
     period: FieldOutputTypes['public']['TaskSeries']['period'];
     projectId: FieldOutputTypes['public']['TaskSeries']['projectId'];
@@ -1612,6 +1614,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly items_enc: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly notes_enc: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1919,6 +1927,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly items_enc: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly notes_enc: {
@@ -2959,6 +2973,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly itemsEnc: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly notesEnc: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3057,6 +3075,7 @@ type ContractBase = Omit<
                 readonly deletedAt: { readonly column: 'deleted_at' };
                 readonly dueDate: { readonly column: 'due_date' };
                 readonly id: { readonly column: 'id' };
+                readonly itemsEnc: { readonly column: 'items_enc' };
                 readonly notesEnc: { readonly column: 'notes_enc' };
                 readonly occurrenceDate: { readonly column: 'occurrence_date' };
                 readonly period: { readonly column: 'period' };
@@ -3210,6 +3229,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly itemsEnc: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly notesEnc: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3298,6 +3321,7 @@ type ContractBase = Omit<
                 readonly frequency: { readonly column: 'frequency' };
                 readonly generatedUntil: { readonly column: 'generated_until' };
                 readonly id: { readonly column: 'id' };
+                readonly itemsEnc: { readonly column: 'items_enc' };
                 readonly notesEnc: { readonly column: 'notes_enc' };
                 readonly period: { readonly column: 'period' };
                 readonly projectId: { readonly column: 'project_id' };

@@ -9,9 +9,11 @@ import {
 import { useMemo } from 'react';
 import { api, call } from '../../shared/api/api';
 import type { Day } from '../../shared/lib/day';
+import { download, fileName } from '../../shared/lib/download';
 import { useToast } from '../../shared/ui/toasts';
 import { deadlineOf, type Plan, type Task } from './plan';
 
+export type ChecklistItem = Task['items'][number];
 export type Project = Schemas['Project'];
 export type Category = Schemas['Category'];
 export type Scope = Schemas['EditTaskBody']['scope'];
@@ -96,6 +98,38 @@ export const useDeleteTask = () =>
 
 export const useRestoreTask = () =>
   useSave((id: string) => call(api.POST('/api/v1/tasks/{id}/restore', at(id))));
+
+/** Vale também para uma falha que chega depois de a janela fechar. */
+export function useCheckItem(taskId: string, onFail: (itemId: string, done: boolean) => void) {
+  const client = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: ({ itemId, done }: { itemId: string; done: boolean }) =>
+      call(
+        api.PATCH('/api/v1/tasks/{id}/items/{itemId}', {
+          params: { path: { id: taskId, itemId } },
+          body: { done },
+        }),
+      ),
+    networkMode: 'always',
+    onError: (error, { itemId, done }) => {
+      onFail(itemId, done);
+      toast('error', `O item não foi salvo. ${error.message}`);
+    },
+    onSettled: () => void client.invalidateQueries({ queryKey: tasksKey }),
+  });
+}
+
+export function useExportChecklist() {
+  const toast = useToast();
+  return useMutation({
+    mutationFn: ({ id }: Task) =>
+      call(api.GET('/api/v1/tasks/{id}/checklist', { ...at(id), parseAs: 'blob' })),
+    networkMode: 'always',
+    onSuccess: (file, { title }) => download(file, fileName(title, 'pdf')),
+    onError: (error) => toast('error', `O PDF não foi criado. ${error.message}`),
+  });
+}
 
 export const useSaveProject = () =>
   useSave(({ id, name }: { id?: string | undefined; name: string }) =>

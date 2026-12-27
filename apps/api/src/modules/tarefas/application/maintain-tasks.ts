@@ -43,6 +43,7 @@ export class MaintainTasks {
         dueAfter,
         title,
         notes,
+        items,
         projectId,
         categoryId,
       } = series;
@@ -54,6 +55,7 @@ export class MaintainTasks {
         days.map((date) => ({
           title,
           notes,
+          items,
           projectId,
           categoryId,
           plan: { date, period, time },

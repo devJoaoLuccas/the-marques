@@ -23,3 +23,14 @@ export const instantAt = (day: Day, time: string, timezone: string): Date =>
   new Date(
     Temporal.PlainDateTime.from(`${day}T${time}`).toZonedDateTime(timezone).epochMilliseconds,
   );
+
+const FULL_DAY = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+/** "seg, 21/12/2026" */
+export const fullDay = (day: Day): string =>
+  FULL_DAY.format(new Date(`${day}T00:00:00Z`)).replace('.', '');

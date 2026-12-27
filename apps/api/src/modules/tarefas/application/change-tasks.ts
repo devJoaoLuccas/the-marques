@@ -1,5 +1,6 @@
 import type { Clock } from '../../../shared/clock.js';
 import { notFound } from '../../../shared/errors/app-error.js';
+import { unchecked, withDone } from '../domain/checklist.js';
 import { addDays, daysBetween, todayIn, type Day } from '../domain/day.js';
 import { deadlineOf } from '../domain/deadline.js';
 import type { Plan } from '../domain/period.js';
@@ -90,6 +91,16 @@ export class ChangeTasks {
       // Sem dia, o prazo que vinha dele fica guardado: a tarefa não pode perder o prazo.
       const dueDate = plan.date === null ? deadlineOf(task) : task.dueDate;
       return this.apply(change, task, { plan, dueDate });
+    });
+  }
+
+  /** Marca ou desmarca um item da lista. A tarefa só é concluída quando a pessoa pedir. */
+  checkItem(userId: string, id: string, itemId: string, done: boolean): Promise<TaskView> {
+    return this.change(userId, async (change) => {
+      const task = await this.current(change, id);
+      const items = withDone(task.items, itemId, done);
+      if (!items) throw notFound();
+      return this.apply(change, task, { items });
     });
   }
 
@@ -205,8 +216,9 @@ export class ChangeTasks {
       plan.date === existing?.occurrence?.date;
     const startsOn = sameMonthlyDay ? series.startsOn : first;
     const until = horizonFor(first, today);
+    const fresh = { ...content, items: unchecked(content.items) };
     const seriesId = await stores.series.create({
-      ...content,
+      ...fresh,
       userId,
       rule: repeat,
       startsOn,
@@ -216,7 +228,7 @@ export class ChangeTasks {
       generatedUntil: until,
     });
     const occurrence = (date: Day) => ({
-      ...content,
+      ...fresh,
       plan: { ...plan, date },
       dueDate: dueAfter === null ? null : addDays(date, dueAfter),
       occurrence: { seriesId, date },
@@ -228,7 +240,7 @@ export class ChangeTasks {
     later.forEach(touchDeadline);
     if (existing) {
       await stores.tasks.createAll(userId, later.map(occurrence), now);
-      return this.apply(change, existing, occurrence(first));
+      return this.apply(change, existing, { ...occurrence(first), items: content.items });
     }
     touchDeadline(first);
     const [id = ''] = await stores.tasks.createAll(userId, [first, ...later].map(occurrence), now);

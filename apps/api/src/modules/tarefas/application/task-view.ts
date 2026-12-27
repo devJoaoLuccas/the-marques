@@ -9,6 +9,7 @@ export const toTaskView = (task: Task, settings: DaySettings) => {
     id: task.id,
     title: task.title,
     notes: task.notes,
+    items: task.items,
     projectId: task.projectId,
     categoryId: task.categoryId,
     date: task.plan.date,

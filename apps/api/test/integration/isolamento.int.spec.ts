@@ -22,6 +22,8 @@ const PUBLIC = [
 
 const newTask = async (ana: Browser) =>
   (await ana.post('/tasks', { title: 'Só da Ana' }).expect(201)).body.id as string;
+const newListTask = async (ana: Browser) =>
+  (await ana.post('/tasks', { title: 'Só da Ana', items: [{ text: 'Café' }] }).expect(201)).body;
 const newProject = async (ana: Browser) =>
   (await ana.post('/projects', { name: 'Só da Ana' }).expect(201)).body.id as string;
 const newCategory = async (ana: Browser) =>
@@ -31,6 +33,7 @@ const newCategory = async (ana: Browser) =>
 const BODIES: Record<string, object> = {
   'put /tasks/{id}': { title: 'Invadida', version: 1 },
   'patch /tasks/{id}/plan': { date: null, period: null, time: null, version: 1 },
+  'patch /tasks/{id}/items/{itemId}': { done: true },
   'put /projects/{id}': { name: 'Invadido' },
   'put /task-categories/{id}': { name: 'Invadida' },
 };
@@ -47,6 +50,11 @@ const OWNED: Record<string, (ana: Browser) => Promise<string>> = {
     (await ana.put('/notice-devices', new FakePushService().subscription())).body.id,
   '/tasks/{id}': newTask,
   '/tasks/{id}/plan': newTask,
+  '/tasks/{id}/items/{itemId}': async (ana) => {
+    const { id, items } = await newListTask(ana);
+    return `${id}/items/${items[0].id}`;
+  },
+  '/tasks/{id}/checklist': async (ana) => (await newListTask(ana)).id,
   '/tasks/{id}/complete': newTask,
   '/tasks/{id}/reopen': newTask,
   '/tasks/{id}/restore': async (ana) => {
@@ -83,7 +91,7 @@ describe('isolamento entre contas', () => {
     const closed = routes.filter((route) => !isPublic(route));
     expect(closed.length).toBeGreaterThan(10);
     for (const { method, path } of closed) {
-      const answer = await stranger[method](path.replace('{id}', crypto.randomUUID()));
+      const answer = await stranger[method](path.replace(/\{\w+\}/g, crypto.randomUUID()));
       expect([method, path, answer.status]).toEqual([method, path, 401]);
     }
   });
@@ -95,7 +103,8 @@ describe('isolamento entre contas', () => {
       Object.keys(OWNED).sort(),
     );
     for (const { method, path } of withId) {
-      const target = path.replace('{id}', (await OWNED[path]?.(ana)) ?? '');
+      // Quem usa dois registros já devolve o trecho com os dois.
+      const target = path.replace(/\{id\}(\/items\/\{itemId\})?/, (await OWNED[path]?.(ana)) ?? '');
       const send = (browser: Browser) =>
         method === 'get' || method === 'delete'
           ? browser[method](target)

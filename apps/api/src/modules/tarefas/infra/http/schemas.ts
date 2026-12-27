@@ -55,9 +55,30 @@ const needsDate = {
   problem: { path: ['date'], error: 'Escolha o dia para definir período ou horário.' },
 };
 
+const itemText = z
+  .string()
+  .trim()
+  .min(1, 'Digite o nome do item.')
+  .max(200, 'Use no máximo 200 caracteres.');
+const itemShape = { text: z.string(), quantity: z.string(), done: z.boolean() };
+/** O id fica com a API: ela cria o dos itens que chegam sem ele. */
+const items = z
+  .array(
+    z
+      .object({
+        id: z.uuid('Item inválido.').optional(),
+        text: itemText,
+        quantity: z.string().trim().max(30, 'Use no máximo 30 caracteres.').default(''),
+        done: z.boolean().default(false),
+      })
+      .meta({ id: 'ChecklistItemInput' }),
+  )
+  .max(100, 'Use no máximo 100 itens.');
+
 const taskFields = {
   title,
   notes: notes.default(''),
+  items: items.default([]),
   projectId: z.uuid('Projeto inválido.').nullable().default(null),
   categoryId: z.uuid('Categoria inválida.').nullable().default(null),
   date: plan.date.default(null),
@@ -79,6 +100,7 @@ export const planTaskBody = z
   .object({ ...plan, version })
   .refine(needsDate.check, needsDate.problem)
   .meta({ id: 'PlanTaskBody' });
+export const checkItemBody = z.object({ done: z.boolean() }).meta({ id: 'CheckItemBody' });
 export const projectBody = z.object({ name: projectName }).meta({ id: 'ProjectBody' });
 
 export const createCategoryBody = z
@@ -107,6 +129,7 @@ const taskShape = {
   id: z.string(),
   title: z.string(),
   notes: z.string(),
+  items: z.array(z.object({ id: z.string(), ...itemShape }).meta({ id: 'ChecklistItem' })),
   projectId: z.string().nullable(),
   categoryId: z.string().nullable(),
   date: z.string().nullable(),
@@ -178,6 +201,7 @@ export const metricsResponse = z
 export type CreateTaskBody = z.output<typeof createTaskBody>;
 export type EditTaskBody = z.output<typeof editTaskBody>;
 export type PlanTaskBody = z.output<typeof planTaskBody>;
+export type CheckItemBody = z.output<typeof checkItemBody>;
 export type ProjectBody = z.output<typeof projectBody>;
 export type CreateCategoryBody = z.output<typeof createCategoryBody>;
 export type EditCategoryBody = z.output<typeof editCategoryBody>;

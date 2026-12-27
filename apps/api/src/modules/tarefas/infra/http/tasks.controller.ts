@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   Body,
   Controller,
@@ -10,6 +11,7 @@ import {
   Post,
   Put,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ApiErrors, CurrentSession } from '../../../../shared/http/decorators.js';
@@ -17,7 +19,9 @@ import type { AuthenticatedSession } from '../../../../shared/http/request.js';
 import { idParam } from '../../../../shared/http/schemas.js';
 import { ChangeTasks, type TaskInput } from '../../application/change-tasks.js';
 import { ReadTasks } from '../../application/read-tasks.js';
+import { ExportChecklist } from '../../application/export-checklist.js';
 import {
+  checkItemBody,
   createTaskBody,
   editTaskBody,
   planTaskBody,
@@ -26,6 +30,7 @@ import {
   taskResponse,
   tasksResponse,
   trashResponse,
+  type CheckItemBody,
   type CreateTaskBody,
   type EditTaskBody,
   type PlanTaskBody,
@@ -37,7 +42,8 @@ import {
 
 const toInput = (body: CreateTaskBody): TaskInput => {
   const { title, notes, projectId, categoryId, date, period, time, dueDate, repeat } = body;
-  const content = { title, notes, projectId, categoryId };
+  const items = body.items.map((item) => ({ ...item, id: item.id ?? randomUUID() }));
+  const content = { title, notes, items, projectId, categoryId };
   return { content, plan: { date, period, time }, dueDate, repeat };
 };
 
@@ -47,6 +53,7 @@ export class TasksController {
   constructor(
     @Inject(ReadTasks) private readonly tasks: ReadTasks,
     @Inject(ChangeTasks) private readonly changes: ChangeTasks,
+    @Inject(ExportChecklist) private readonly checklists: ExportChecklist,
   ) {}
 
   @Get()
@@ -104,6 +111,35 @@ export class TasksController {
     @Body({ schema: planTaskBody }) { version, ...plan }: PlanTaskBody,
   ): Promise<TaskResponse> {
     return this.changes.replan(userId, id, plan, version);
+  }
+
+  @Patch(':id/items/:itemId')
+  @ApiResponse({ status: 200, standardSchema: taskResponse })
+  @ApiErrors(400, 401, 404)
+  checkItem(
+    @CurrentSession() { userId }: AuthenticatedSession,
+    @Param('id', { schema: idParam }) id: string,
+    @Param('itemId', { schema: idParam }) itemId: string,
+    @Body({ schema: checkItemBody }) { done }: CheckItemBody,
+  ): Promise<TaskResponse> {
+    return this.changes.checkItem(userId, id, itemId, done);
+  }
+
+  /** A lista em PDF. Uma tarefa sem lista não tem o que exportar. */
+  @Get(':id/checklist')
+  @ApiResponse({
+    status: 200,
+    content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } },
+  })
+  @ApiErrors(400, 401, 404)
+  async checklist(
+    @CurrentSession() { userId }: AuthenticatedSession,
+    @Param('id', { schema: idParam }) id: string,
+  ): Promise<StreamableFile> {
+    return new StreamableFile(await this.checklists.execute(userId, id), {
+      type: 'application/pdf',
+      disposition: 'attachment; filename="lista.pdf"',
+    });
   }
 
   @Post(':id/complete')

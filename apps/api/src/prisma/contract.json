@@ -1412,6 +1412,13 @@
                   "kind": "scalar"
                 }
               },
+              "itemsEnc": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "notesEnc": {
                 "nullable": false,
                 "type": {
@@ -1580,6 +1587,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "itemsEnc": {
+                  "column": "items_enc"
                 },
                 "notesEnc": {
                   "column": "notes_enc"
@@ -1855,6 +1865,13 @@
                   "kind": "scalar"
                 }
               },
+              "itemsEnc": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "notesEnc": {
                 "nullable": false,
                 "type": {
@@ -2014,6 +2031,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "itemsEnc": {
+                  "column": "items_enc"
                 },
                 "notesEnc": {
                   "column": "notes_enc"
@@ -3480,6 +3500,11 @@
                   "dataType": "pg/uuid",
                   "nullable": false
                 },
+                "items_enc": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "notes_enc": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -3920,6 +3945,11 @@
                   "dataType": "pg/uuid",
                   "nullable": false
                 },
+                "items_enc": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "notes_enc": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -4335,7 +4365,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "66d181e24b0b7e4b4b2af8be17de131bd6bfa89c85c66b36fb33cac59ae8f61d"
+    "storageHash": "bfd5e91ad9f9966984d5e6f39436e5c56c8fb8bf0846b8cf374ec26e5f4180c5"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

@@ -16,6 +16,7 @@ ENV NODE_ENV=production NODE_OPTIONS=--enable-source-maps PRISMA_DISABLE_TELEMET
 WORKDIR /app
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /out/dist ./dist
+COPY --from=build /out/assets ./assets
 COPY --from=build /out/package.json /out/prisma.config.ts ./
 COPY --from=build /out/migrations ./migrations
 COPY --from=build /out/src/prisma ./src/prisma

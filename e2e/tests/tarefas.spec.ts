@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, Person, test } from '../app.ts';
 
@@ -241,4 +242,43 @@ test('edita uma tarefa que se repete, só nela ou também nas próximas', async 
   await edit('Caminhar', 'Nadar', 'Nesta e nas próximas');
   await page.getByRole('button', { name: 'Próximo mês' }).click();
   await expect(page.getByRole('checkbox', { name: 'Concluir Nadar' })).toBeVisible();
+});
+
+test('cria uma lista, marca os itens e exporta em PDF', async ({ ana, page }) => {
+  await ana.enter();
+  await ana.open('/tarefas', 'Tarefas');
+  await create(ana, 'Feira', async (dialog) => {
+    await pickToday(page, dialog);
+    await dialog.getByRole('button', { name: 'Criar lista' }).click();
+    const list = page.getByRole('dialog', { name: 'Criar lista' });
+    await page.keyboard.type('Arroz');
+    await list.getByLabel('Quantidade do item 1').fill('5 kg');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Ovos');
+    const editor = await new AxeBuilder({ page }).include('dialog').analyze();
+    expect(editor.violations).toEqual([]);
+    await list.getByRole('button', { name: 'Pronto' }).click();
+    await expect(dialog.getByText('2 itens: Arroz, Ovos')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Editar lista' })).toBeFocused();
+  });
+  await ana.open('/', 'Hoje');
+  await expect(page.getByText('Lista: 0 de 2')).toBeVisible();
+  await ana.click('Opções de Feira');
+  await page.getByRole('menuitem', { name: 'Ver detalhes' }).click();
+  const details = page.getByRole('dialog', { name: 'Feira' });
+  await details.getByRole('checkbox', { name: 'Arroz 5 kg' }).check();
+  await expect(details.getByText('1 de 2')).toBeVisible();
+  const [accessible, file] = [
+    await new AxeBuilder({ page }).include('dialog').analyze(),
+    page.waitForEvent('download'),
+  ];
+  expect(accessible.violations).toEqual([]);
+  await details.getByRole('button', { name: 'Exportar em PDF' }).click();
+  expect((await file).suggestedFilename()).toBe('Feira.pdf');
+
+  await details.getByRole('checkbox', { name: 'Ovos' }).click();
+  const question = page.getByRole('dialog', { name: 'Concluir a tarefa?' });
+  await question.getByRole('button', { name: 'Concluir', exact: true }).click();
+  await expect(page.getByText('Lista: 2 de 2')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Concluir Feira' })).toBeChecked();
 });

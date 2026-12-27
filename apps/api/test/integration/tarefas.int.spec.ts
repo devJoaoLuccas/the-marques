@@ -35,6 +35,7 @@ describe('tarefas (TAR-01)', () => {
     expect(task).toMatchObject({
       title: 'Comprar pão',
       notes: '',
+      items: [],
       date: null,
       period: null,
       time: null,
@@ -630,5 +631,84 @@ describe('Hoje (GER-02)', () => {
     await ana.post(`/tasks/${randomUUID()}/complete`).expect(404);
     await ana.get(`/projects/${randomUUID()}`).expect(404);
     app.clock.advance(HOUR);
+  });
+});
+
+describe('lista dentro da tarefa (TAR-11)', () => {
+  const shopping = { items: [{ text: ' Arroz ', quantity: '5 kg' }, { text: 'Ovos' }] };
+
+  it('guarda os itens na ordem e marca um de cada vez, sem concluir a tarefa', async () => {
+    const ana = await app.person();
+    const task = await create(ana, shopping);
+    expect(task.items).toMatchObject([
+      { text: 'Arroz', quantity: '5 kg', done: false },
+      { text: 'Ovos', quantity: '', done: false },
+    ]);
+    const [rice, eggs] = task.items;
+    const marks = [rice, eggs].map(({ id }) =>
+      ana.patch(`/tasks/${task.id}/items/${id}`, { done: true }).expect(200),
+    );
+    await Promise.all(marks);
+    const [both] = (await ana.get('/tasks/without-date')).body;
+    expect(both.items).toEqual([
+      { ...rice, done: true },
+      { ...eggs, done: true },
+    ]);
+    expect(both.completedAt).toBeNull();
+    const undone = await ana.patch(`/tasks/${task.id}/items/${rice.id}`, { done: false });
+    expect(undone.body.items[0].done).toBe(false);
+  });
+
+  it('edita a lista sem perder o que já estava marcado', async () => {
+    const ana = await app.person();
+    const { id, items } = await create(ana, shopping);
+    const marked = await ana.patch(`/tasks/${id}/items/${items[0].id}`, { done: true });
+    const { version, items: now } = marked.body;
+    const change = { title: 'Feira', version, items: [{ text: 'Café' }, now[0]] };
+    const edited = (await ana.put(`/tasks/${id}`, change).expect(200)).body;
+    expect(edited.items).toMatchObject([{ text: 'Café', done: false }, now[0]]);
+    // Quem abriu a edição antes da marcação não a desfaz.
+    await ana.put(`/tasks/${id}`, { ...change, version }).expect(409);
+  });
+
+  it('começa por fazer em cada repetição', async () => {
+    const ana = await app.person();
+    const date = await today(ana);
+    const { id, items } = await create(ana, { ...shopping, date });
+    const { version, items: marked } = (
+      await ana.patch(`/tasks/${id}/items/${items[0].id}`, { done: true })
+    ).body;
+    const repeating = { title: 'Feira', version, date, items: marked, repeat: DAILY };
+    await ana.put(`/tasks/${id}`, repeating).expect(200);
+    const [first, second] = await list(ana, date, addDays(date, 1));
+    expect(first.items[0].done).toBe(true);
+    expect(second.items).toMatchObject([
+      { text: 'Arroz', done: false },
+      { text: 'Ovos', done: false },
+    ]);
+  });
+
+  it('recusa item sem nome, lista grande demais e item que não existe', async () => {
+    const ana = await app.person();
+    const empty = await ana.post('/tasks', { title: 'X', items: [{ text: ' ' }] }).expect(400);
+    expect(empty.body.fields[0].field).toBe('items.0.text');
+    const many = Array.from({ length: 101 }, () => ({ text: 'X' }));
+    await ana.post('/tasks', { title: 'X', items: many }).expect(400);
+    const { id } = await create(ana, shopping);
+    await ana.patch(`/tasks/${id}/items/${randomUUID()}`, { done: true }).expect(404);
+  });
+
+  it('exporta a lista em PDF, e só quando há uma', async () => {
+    const ana = await app.person();
+    const items = Array.from({ length: 60 }, (_, i) => ({ text: `Item ${i} 🛒`, quantity: '1' }));
+    const date = await today(ana);
+    const { id } = await create(ana, { title: '🛒', date, items });
+    const pdf = await ana.get(`/tasks/${id}/checklist`).expect(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+    const file = pdf.body as Buffer;
+    expect(file.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(file.toString('latin1').match(/\/Type \/Page\b/g)?.length).toBeGreaterThan(1);
+    const { id: without } = await create(ana, {});
+    await ana.get(`/tasks/${without}/checklist`).expect(404);
   });
 });
