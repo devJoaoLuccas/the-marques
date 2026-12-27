@@ -48,37 +48,46 @@ test('as perguntas do primeiro acesso são acessíveis e cabem na tela', async (
   await expectNoSideScroll(page);
 });
 
+// Em dois grupos, para cada teste ficar longe do limite de tempo.
+const screens = {
+  'telas do app': [
+    ['/', 'Hoje'],
+    ['/avisos', 'Avisos'],
+    ['/perfil', 'Perfil'],
+    ['/ajustes', 'Ajustes'],
+    ['/sobre', 'Sobre'],
+    ['/mais', 'Mais'],
+  ],
+  'telas de tarefas': [
+    ['/tarefas', 'Tarefas'],
+    ['/tarefas?ver=mes', 'Tarefas'],
+    ['/tarefas/projetos', 'Projetos'],
+    ['/tarefas/categorias', 'Categorias'],
+    ['/tarefas?ver=lixeira', 'Tarefas'],
+  ],
+} as const;
+
 for (const theme of ['Escuro', 'Claro']) {
-  test(`telas do app são acessíveis no tema ${theme.toLowerCase()}`, async ({ ana, page }) => {
-    // Tela alta: sem isto, a barra de baixo cobre um botão que só precisa rolar para aparecer.
-    const { width = 1280 } = page.viewportSize() ?? {};
-    await page.setViewportSize({ width, height: 2400 });
-    await ana.enter();
-    await ana.open('/ajustes', 'Ajustes');
-    await ana.click(theme);
-    for (const [path, title] of [
-      ['/', 'Hoje'],
-      ['/tarefas', 'Tarefas'],
-      ['/tarefas?ver=mes', 'Tarefas'],
-      ['/tarefas/projetos', 'Projetos'],
-      ['/tarefas/categorias', 'Categorias'],
-      ['/tarefas?ver=lixeira', 'Tarefas'],
-      ['/avisos', 'Avisos'],
-      ['/perfil', 'Perfil'],
-      ['/ajustes', 'Ajustes'],
-      ['/sobre', 'Sobre'],
-      ['/mais', 'Mais'],
-    ] as const) {
-      await ana.open(path, title);
-      await page.waitForLoadState('networkidle');
-      await expect(page.locator('html')).toHaveAttribute(
-        'data-theme',
-        theme === 'Claro' ? 'light' : 'dark',
-      );
-      await expectAccessible(page);
-      await expectNoSideScroll(page);
-    }
-  });
+  for (const [group, paths] of Object.entries(screens)) {
+    test(`${group} são acessíveis no tema ${theme.toLowerCase()}`, async ({ ana, page }) => {
+      // Tela alta: sem isto, a barra de baixo cobre um botão que só precisa rolar para aparecer.
+      const { width = 1280 } = page.viewportSize() ?? {};
+      await page.setViewportSize({ width, height: 2400 });
+      await ana.enter();
+      await ana.open('/ajustes', 'Ajustes');
+      await ana.click(theme);
+      for (const [path, title] of paths) {
+        await ana.open(path, title);
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-theme',
+          theme === 'Claro' ? 'light' : 'dark',
+        );
+        await expectAccessible(page);
+        await expectNoSideScroll(page);
+      }
+    });
+  }
 }
 
 test('as telas ocupam a largura toda, com o menu aberto ou recolhido', async ({
