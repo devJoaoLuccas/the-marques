@@ -62,7 +62,7 @@ test('volta para a tela que a pessoa tentou abrir', async ({ ana, page }) => {
   await page.goto('/financeiro');
   await expect(ana.heading('Entrar')).toBeVisible();
   await ana.signIn();
-  await ana.skipAvatar();
+  await ana.skipQuestions();
   await expect(ana.heading('Financeiro')).toBeVisible();
 });
 
@@ -101,7 +101,8 @@ test('escolhe o ícone no primeiro acesso e não é perguntado de novo', async (
   await ana.signIn();
   await expect(ana.heading('Escolha seu ícone')).toBeVisible();
   await page.getByRole('button', { name: 'Coringa' }).click();
-  await ana.click('Continuar');
+  await ana.answer('Continuar');
+  await ana.answer('Usar todos');
   await expect(ana.heading('Hoje')).toBeVisible();
   await ana.open('/perfil', 'Perfil');
   await expect(page.getByRole('button', { name: 'Coringa' })).toHaveAttribute(
@@ -153,4 +154,24 @@ test('o ícone da pessoa abre o perfil e pede confirmação para sair', async ({
   await leave.click();
   await dialog.getByRole('button', { name: 'Sair' }).click();
   await expect(ana.heading('Entrar')).toBeVisible();
+});
+
+test('escolhe os módulos no primeiro acesso e muda depois em Ajustes', async ({ ana, page }) => {
+  await ana.signUp();
+  await ana.confirm();
+  await ana.signIn();
+  await ana.answer('Pular por enquanto');
+  await page.getByRole('button', { name: /^Financeiro/ }).click();
+  await ana.answer('Continuar');
+  await expect(ana.heading('Hoje')).toBeVisible();
+  const menu = page.getByRole('navigation', { name: 'Principal' });
+  await expect(menu.getByRole('link', { name: 'Financeiro' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Tarefas' })).toBeHidden();
+
+  await ana.open('/tarefas', 'Tarefas');
+  await page.getByRole('link', { name: 'Ir para Ajustes' }).click();
+  await page.getByRole('button', { name: /^Tarefas/ }).click();
+  await expect(menu.getByRole('link', { name: 'Tarefas' })).toBeVisible();
+  await page.reload();
+  await expect(menu.getByRole('link', { name: 'Tarefas' })).toBeVisible();
 });

@@ -34,7 +34,7 @@ function ChooseAvatar({ onDone }: { onDone: () => void }) {
     onDone();
   };
   return (
-    <main className="main first-avatar">
+    <main className="main first-access">
       <Screen
         title="Escolha seu ícone"
         subtitle="Ele aparece no menu e na tela Hoje. Você pode trocar depois, em Perfil."
@@ -45,7 +45,7 @@ function ChooseAvatar({ onDone }: { onDone: () => void }) {
           disabled={save.isPending}
           onChoose={(avatar) => setChosen(avatar ?? undefined)}
         />
-        <div className="actions first-avatar-actions">
+        <div className="actions first-access-actions">
           <Button
             icon={faCheck}
             kind="primary"

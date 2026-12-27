@@ -33,11 +33,16 @@ test('telas de conta são acessíveis e cabem na tela', async ({ ana, page }) =>
   }
 });
 
-test('a escolha do ícone é acessível e cabe na tela', async ({ ana, page }) => {
+test('as perguntas do primeiro acesso são acessíveis e cabem na tela', async ({ ana, page }) => {
   await ana.signUp();
   await ana.confirm();
   await ana.signIn();
   await expect(ana.heading('Escolha seu ícone')).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSideScroll(page);
+  await ana.answer('Pular por enquanto');
+  await expect(ana.heading('O que você quer usar?')).toBeVisible();
+  await page.getByRole('button', { name: /^Agenda/ }).click();
   await expectAccessible(page);
   await expectNoSideScroll(page);
 });

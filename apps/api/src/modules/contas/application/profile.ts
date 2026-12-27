@@ -1,4 +1,5 @@
 import { notFound } from '../../../shared/errors/app-error.js';
+import { APP_MODULES } from '../domain/app-module.js';
 import type { ContasUnitOfWork, ProfileChanges } from './ports.js';
 
 export class Profile {
@@ -8,7 +9,7 @@ export class Profile {
     const { accounts } = this.deps.unitOfWork.stores;
     const account = await accounts.findById(userId);
     if (!account) throw notFound();
-    const { id, name, email, timezone, avatar, avatarAnswered } = account;
+    const { id, name, email, timezone, avatar, avatarAnswered, modules } = account;
     return {
       id,
       name,
@@ -16,6 +17,9 @@ export class Profile {
       timezone,
       avatar,
       askAvatar: avatar === null && !avatarAnswered,
+      // Sem resposta, nada fica escondido.
+      modules: modules.length > 0 ? modules : [...APP_MODULES],
+      askModules: modules.length === 0,
       signInMethods: await accounts.methods(userId),
     };
   }

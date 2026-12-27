@@ -1135,6 +1135,22 @@
           "askAvatar": {
             "type": "boolean"
           },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "tarefas",
+                "habitos",
+                "financeiro",
+                "agenda",
+                "segundo-cerebro"
+              ]
+            }
+          },
+          "askModules": {
+            "type": "boolean"
+          },
           "signInMethods": {
             "type": "array",
             "items": {
@@ -1153,6 +1169,8 @@
           "timezone",
           "avatar",
           "askAvatar",
+          "modules",
+          "askModules",
           "signInMethods"
         ],
         "additionalProperties": false
@@ -1199,6 +1217,21 @@
               "talia-al-ghul",
               "cara-de-barro"
             ]
+          },
+          "modules": {
+            "minItems": 1,
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "tarefas",
+                "habitos",
+                "financeiro",
+                "agenda",
+                "segundo-cerebro"
+              ]
+            }
           }
         }
       },

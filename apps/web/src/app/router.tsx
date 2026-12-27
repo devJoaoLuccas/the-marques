@@ -4,6 +4,7 @@ import { SettingsPage } from '../features/ajustes/settings-page';
 import { NoticesPage } from '../features/avisos/notices-page';
 import { RequireSession, RequireVisitor } from '../features/contas/routes';
 import { TodayPage } from '../features/hoje/today-page';
+import { FirstModules } from '../features/modulos/first-modules';
 import { ModulePage } from '../features/modulos/module-page';
 import { MODULES } from '../features/modulos/modules';
 import { FirstAvatar } from '../features/perfil/first-avatar';
@@ -81,18 +82,23 @@ export const router = createBrowserRouter([
             element: <FirstAvatar />,
             children: [
               {
-                element: <Shell />,
+                element: <FirstModules />,
                 children: [
-                  { index: true, element: <TodayPage /> },
-                  ...MODULES.map((module) => ({
-                    path: module.path.slice(1),
-                    element: <ModulePage module={module} />,
-                  })),
-                  { path: 'avisos', element: <NoticesPage /> },
-                  { path: 'perfil', element: <ProfilePage /> },
-                  { path: 'ajustes', element: <SettingsPage /> },
-                  { path: 'sobre', element: <AboutPage /> },
-                  { path: 'mais', element: <MorePage /> },
+                  {
+                    element: <Shell />,
+                    children: [
+                      { index: true, element: <TodayPage /> },
+                      ...MODULES.map((module) => ({
+                        path: module.path.slice(1),
+                        element: <ModulePage module={module} />,
+                      })),
+                      { path: 'avisos', element: <NoticesPage /> },
+                      { path: 'perfil', element: <ProfilePage /> },
+                      { path: 'ajustes', element: <SettingsPage /> },
+                      { path: 'sobre', element: <AboutPage /> },
+                      { path: 'mais', element: <MorePage /> },
+                    ],
+                  },
                 ],
               },
             ],

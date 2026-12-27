@@ -120,6 +120,23 @@ describe('criar conta', () => {
     expect(chosen.body).toMatchObject({ avatar: 'batman', askAvatar: false });
   });
 
+  it('pergunta os módulos uma vez e guarda os escolhidos na ordem do menu', async () => {
+    const all = ['tarefas', 'habitos', 'financeiro', 'agenda', 'segundo-cerebro'];
+    const ana = await app.person();
+    expect((await ana.get('/me')).body).toMatchObject({ modules: all, askModules: true });
+    const chosen = ['agenda', 'tarefas', 'agenda'];
+    await ana.patch('/me', { modules: chosen }).expect(200);
+    expect((await ana.get('/me')).body).toMatchObject({
+      modules: ['tarefas', 'agenda'],
+      askModules: false,
+    });
+    await ana.patch('/me', { modules: [] }).expect(400);
+    await ana.patch('/me', { modules: ['cozinha'] }).expect(400);
+
+    const bia = await app.person();
+    expect((await bia.get('/me')).body.askModules).toBe(true);
+  });
+
   it('aponta cada campo inválido no mesmo formato de erro', async () => {
     const answer = await app
       .visitor()

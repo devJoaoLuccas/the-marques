@@ -11,6 +11,8 @@ const me = {
   timezone: 'UTC',
   avatar: null as string | null,
   askAvatar: true,
+  modules: ['tarefas', 'habitos', 'financeiro', 'agenda', 'segundo-cerebro'],
+  askModules: false,
   signInMethods: [],
 };
 const routes = [

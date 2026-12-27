@@ -31,9 +31,13 @@ const TODAY: Item = { path: '/', title: 'Hoje', icon: faSun };
 const NOTICES: Item = { path: '/avisos', title: 'Avisos', icon: faBell };
 const SETTINGS: Item = { path: '/ajustes', title: 'Ajustes', icon: faGear };
 const MORE: Item = { path: '/mais', title: 'Mais', icon: faEllipsis };
-/** No celular cabem cinco. O restante fica em Mais. */
-const BOTTOM: Item[] = [TODAY, ...MODULES.slice(0, 3), MORE];
-const INSIDE_MORE: Item[] = [...MODULES.slice(3), NOTICES, SETTINGS];
+
+/** Os módulos escolhidos. No celular cabem três na barra, e o restante fica em Mais. */
+function useMyModules() {
+  const { modules } = useMe();
+  const mine = MODULES.filter(({ id }) => modules.includes(id));
+  return { mine, inBar: mine.slice(0, 3), inMore: mine.slice(3) };
+}
 
 interface NavItemProps {
   item: Item;
@@ -64,6 +68,7 @@ function NavItem({ item, count = 0, iconOnly = false }: NavItemProps) {
 
 export function Shell() {
   useNoticeSync();
+  const { mine, inBar } = useMyModules();
   const unread = useNotices().data?.unread ?? 0;
   const [collapsed, toggleMenu] = useMenuCollapsed();
   const { pathname } = useLocation();
@@ -84,7 +89,7 @@ export function Shell() {
           <span className="title-section">The Marques</span>
         </Link>
         <NavItem item={NOTICES} count={unread} iconOnly={collapsed} />
-        {[TODAY, ...MODULES].map((item) => (
+        {[TODAY, ...mine].map((item) => (
           <NavItem key={item.path} item={item} iconOnly={collapsed} />
         ))}
         <span className="spacer" />
@@ -107,7 +112,7 @@ export function Shell() {
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Principal">
-        {BOTTOM.map((item) => (
+        {[TODAY, ...inBar, MORE].map((item) => (
           <NavItem key={item.path} item={item} />
         ))}
       </nav>
@@ -137,12 +142,13 @@ function OfflineBanner() {
 }
 
 export function MorePage() {
+  const { inMore } = useMyModules();
   const unread = useNotices().data?.unread ?? 0;
   return (
     <Screen title="Mais">
       <PersonMenu />
       <ul className="plain-list card">
-        {INSIDE_MORE.map((item) => (
+        {[...inMore, NOTICES, SETTINGS].map((item) => (
           <li key={item.path}>
             <NavItem item={item} count={item === NOTICES ? unread : 0} />
             <Icon icon={faChevronRight} />

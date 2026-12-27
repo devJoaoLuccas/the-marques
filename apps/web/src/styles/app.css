@@ -270,11 +270,11 @@ select.input {
   font-weight: 400;
 }
 
-/* Escolha do ícone no primeiro acesso. As ações ficam sempre à vista. */
-.first-avatar {
+/* Perguntas do primeiro acesso. As ações ficam sempre à vista. */
+.first-access {
   min-height: 100dvh;
 }
-.first-avatar-actions {
+.first-access-actions {
   position: sticky;
   bottom: 0;
   margin: 0 calc(-1 * var(--space-4));
@@ -283,11 +283,50 @@ select.input {
   background: var(--bg-canvas);
 }
 @container app (min-width: 900px) {
-  .first-avatar .avatar-grid {
+  .first-access .avatar-grid {
     grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
   }
-  .first-avatar .avatar-option .avatar {
+  .first-access .avatar-option .avatar {
     width: 96px;
     height: 96px;
   }
+}
+
+/* Escolha dos módulos */
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-3);
+}
+.module-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: start;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: 600 16px/24px var(--font-interface);
+  text-align: left;
+  cursor: pointer;
+}
+.module-option:hover {
+  background: var(--bg-elevated);
+}
+.module-option[aria-pressed='true'] {
+  border-color: var(--accent-nightwing);
+  background: var(--nightwing-soft);
+}
+.module-option:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.module-option small {
+  grid-column: 2;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 400;
 }

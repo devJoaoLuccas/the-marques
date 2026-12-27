@@ -47,6 +47,6 @@ export const persistOptions = {
     throttleTime: 200,
   }),
   maxAge: 7 * DAY,
-  buster: '1',
+  buster: '2',
   dehydrateOptions: { shouldDehydrateQuery: shouldKeep },
 };
