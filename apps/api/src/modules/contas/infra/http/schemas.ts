@@ -25,7 +25,6 @@ const timezone = z
   .refine(isTimezone, 'Fuso horário desconhecido.')
   .meta({ example: 'America/Sao_Paulo' });
 
-
 export const signUpBody = z.object({ name, email, password, timezone }).meta({ id: 'SignUpBody' });
 export const emailBody = z.object({ email }).meta({ id: 'EmailBody' });
 export const signInBody = z.object({ email, password }).meta({ id: 'SignInBody' });

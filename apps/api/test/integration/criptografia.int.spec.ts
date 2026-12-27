@@ -65,10 +65,7 @@ describe('criptografia', () => {
 
   it('não abre um dado copiado de uma conta para outra', async () => {
     const [ana, bia] = [await app.person('Ana'), await app.person('Bia')];
-    const [{ id: from }, { id: to }] = [
-      (await ana.get('/me')).body,
-      (await bia.get('/me')).body,
-    ];
+    const [{ id: from }, { id: to }] = [(await ana.get('/me')).body, (await bia.get('/me')).body];
     await app.sql(
       'UPDATE "user" SET name_enc = (SELECT name_enc FROM "user" WHERE id = $1) WHERE id = $2',
       [from, to],

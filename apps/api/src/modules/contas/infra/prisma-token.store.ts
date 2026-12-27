@@ -65,9 +65,7 @@ export class PrismaTokenStore implements TokenStore {
   }
 
   async deleteExpiredBefore(date: Date): Promise<number> {
-    return this.db.orm.public.AuthToken.where((token) =>
-      token.expiresAt.lt(date),
-    ).deleteAndCount();
+    return this.db.orm.public.AuthToken.where((token) => token.expiresAt.lt(date)).deleteAndCount();
   }
 
   private valid(token: string, purpose: TokenPurpose, now: Date) {

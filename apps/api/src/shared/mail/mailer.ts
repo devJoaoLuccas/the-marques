@@ -27,7 +27,9 @@ export class SmtpMailer implements Mailer {
   }
 
   async send(message: MailMessage, idempotencyKey: string): Promise<void> {
-    const domain = new URL(`http://${this.from.split('@').at(-1)?.replace('>', '') ?? 'localhost'}`);
+    const domain = new URL(
+      `http://${this.from.split('@').at(-1)?.replace('>', '') ?? 'localhost'}`,
+    );
     await this.transport.sendMail({
       from: this.from,
       ...message,

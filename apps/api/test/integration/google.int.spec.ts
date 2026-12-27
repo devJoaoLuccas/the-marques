@@ -31,7 +31,11 @@ describe('entrar com Google', () => {
     const ana = app.visitor();
     const email = gmail();
     expect(await ana.google({ sub: sub(), email, name: 'Ana' })).toBe('/');
-    expect((await ana.get('/me')).body).toMatchObject({ email, name: 'Ana', signInMethods: ['google'] });
+    expect((await ana.get('/me')).body).toMatchObject({
+      email,
+      name: 'Ana',
+      signInMethods: ['google'],
+    });
   });
 
   it('cria a conta e entra direto com Google Workspace', async () => {
@@ -52,7 +56,9 @@ describe('entrar com Google', () => {
   it('exige confirmação por e-mail quando o Google não responde pelo endereço', async () => {
     const ana = app.visitor();
     const profile = { sub: sub(), email: ana.email, name: 'Ana' };
-    expect(await ana.google(profile)).toBe(`/confirmar-email#email=${encodeURIComponent(ana.email)}`);
+    expect(await ana.google(profile)).toBe(
+      `/confirmar-email#email=${encodeURIComponent(ana.email)}`,
+    );
     expect(await ana.isSignedIn()).toBe(false);
     expect((await ana.confirm()).status).toBe(204);
     expect(await ana.google(profile)).toBe('/');
@@ -97,7 +103,10 @@ describe('entrar com Google', () => {
 
     const owner = app.visitor();
     expect(await owner.google({ sub: sub(), email, name: 'Dona' })).toBe('/');
-    expect((await owner.get('/me')).body).toMatchObject({ name: 'Dona', signInMethods: ['google'] });
+    expect((await owner.get('/me')).body).toMatchObject({
+      name: 'Dona',
+      signInMethods: ['google'],
+    });
     await intruder.signIn({ email }).expect(401);
     await intruder.post('/auth/confirm-email', { token: oldLink }).expect(400);
   });

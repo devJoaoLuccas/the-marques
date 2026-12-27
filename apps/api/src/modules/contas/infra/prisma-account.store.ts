@@ -116,9 +116,7 @@ export class PrismaAccountStore implements AccountStore {
   async deleteUnconfirmedBefore(date: Date, now: Date): Promise<number> {
     return this.db.orm.public.User.where({ emailVerifiedAt: null })
       .where((user) => user.createdAt.lt(date))
-      .where((user) =>
-        user.authTokens.none((token) => token.expiresAt.gt(now)),
-      )
+      .where((user) => user.authTokens.none((token) => token.expiresAt.gt(now)))
       .deleteAndCount();
   }
 

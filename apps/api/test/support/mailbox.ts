@@ -14,9 +14,9 @@ export interface ReceivedMail {
 /** Lê os e-mails que chegaram de verdade ao Mailpit. Do mais novo para o mais antigo. */
 export async function mailsTo(address: string): Promise<ReceivedMail[]> {
   const query = encodeURIComponent(`to:"${address}"`);
-  const list = (await (
-    await fetch(`${services.mailpit}/api/v1/search?query=${query}`)
-  ).json()) as { messages: Listed[] };
+  const list = (await (await fetch(`${services.mailpit}/api/v1/search?query=${query}`)).json()) as {
+    messages: Listed[];
+  };
   return Promise.all(
     list.messages.map(async ({ ID, Subject }) => {
       const mail = (await (await fetch(`${services.mailpit}/api/v1/message/${ID}`)).json()) as {

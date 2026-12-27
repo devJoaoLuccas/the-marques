@@ -7,8 +7,7 @@ interface Content {
   closing: string;
 }
 
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 function compose(to: string, subject: string, content: Content): MailMessage {
   const { title, paragraphs, action, closing } = content;

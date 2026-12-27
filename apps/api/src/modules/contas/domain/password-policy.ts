@@ -6,7 +6,7 @@ export const normalizePassword = (password: string) => password.normalize('NFKC'
 
 /** Só o tamanho importa: frases com espaços valem, e símbolos não são exigidos (CTA-02). */
 export function passwordProblem(password: string): string | undefined {
-  const length = [...normalizePassword(password)].length;
+  const length = Array.from(normalizePassword(password)).length;
   if (length < MIN_PASSWORD_LENGTH) {
     return `Use ${MIN_PASSWORD_LENGTH} caracteres ou mais. Uma frase com espaços funciona bem.`;
   }

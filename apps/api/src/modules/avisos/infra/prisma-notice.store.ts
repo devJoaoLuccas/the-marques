@@ -64,7 +64,7 @@ export class PrismaNoticeStore implements NoticeStore {
       userId,
       readAt: null,
     }).aggregate((a) => ({ total: a.count() }));
-    return Number(total);
+    return total;
   }
 
   async markRead(userId: string, id: string, now: Date): Promise<boolean> {

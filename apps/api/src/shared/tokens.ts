@@ -8,8 +8,8 @@ export const MAILER = Symbol('MAILER');
 type TokensFor<Deps> = { [K in keyof Deps]: InjectionToken };
 
 /** Liga um caso de uso, que não conhece o NestJS, às dependências registradas no módulo. */
-export function provideUseCase<Deps extends object, T>(
-  type: new (deps: Deps) => T,
+export function provideUseCase<Deps extends object>(
+  type: new (deps: Deps) => object,
   tokens: TokensFor<Deps>,
 ): Provider {
   const names = Object.keys(tokens) as (keyof Deps)[];

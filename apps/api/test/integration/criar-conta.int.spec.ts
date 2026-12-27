@@ -71,7 +71,9 @@ describe('criar conta', () => {
 
   it('não deixa uma senha escolhida por outra pessoa valer na conta do dono do e-mail', async () => {
     const owner = app.visitor();
-    await app.visitor().signUp({ email: owner.email, name: 'Intruso', password: 'senha do intruso aqui' });
+    await app
+      .visitor()
+      .signUp({ email: owner.email, name: 'Intruso', password: 'senha do intruso aqui' });
     await owner.signUp({ name: 'Dona' });
     await owner.confirm();
     await owner.signIn({ password: 'senha do intruso aqui' }).expect(401);
@@ -98,7 +100,12 @@ describe('criar conta', () => {
   it('aponta cada campo inválido no mesmo formato de erro', async () => {
     const answer = await app
       .visitor()
-      .post('/auth/sign-up', { name: ' ', email: 'incompleto', password: PASSWORD, timezone: 'Lua' })
+      .post('/auth/sign-up', {
+        name: ' ',
+        email: 'incompleto',
+        password: PASSWORD,
+        timezone: 'Lua',
+      })
       .expect(400);
     expect(answer.body.code).toBe('validation_failed');
     expect(answer.body.requestId).toBe(answer.headers['x-request-id']);
@@ -126,7 +133,11 @@ describe('criar conta', () => {
     await forgotten.signUp();
     app.clock.advance(7 * DAY + HOUR);
     const count = async () =>
-      (await app.sql<{ n: string }>('SELECT count(*) n FROM "user" WHERE email_verified_at IS NULL'))[0]?.n;
+      (
+        await app.sql<{ n: string }>(
+          'SELECT count(*) n FROM "user" WHERE email_verified_at IS NULL',
+        )
+      )[0]?.n;
     expect(Number(await count())).toBeGreaterThan(0);
     await app.runner.cleanup();
     expect(Number(await count())).toBe(0);

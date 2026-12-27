@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Inject, Logger, Post, Query, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Logger,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
@@ -94,13 +105,14 @@ export class GoogleController {
     switch (outcome.kind) {
       case 'signed-in':
         this.sessionCookie.write(response, outcome.sessionToken);
-        return response.redirect(`${APP_URL}/`);
+        response.redirect(`${APP_URL}/`);
+        return;
       case 'confirm-email':
-        return response.redirect(
-          `${APP_URL}/confirmar-email#email=${encodeURIComponent(outcome.email)}`,
-        );
+        response.redirect(`${APP_URL}/confirmar-email#email=${encodeURIComponent(outcome.email)}`);
+        return;
       case 'ask-password':
-        return response.redirect(`${APP_URL}/ligar-google#token=${outcome.linkToken}`);
+        response.redirect(`${APP_URL}/ligar-google#token=${outcome.linkToken}`);
+        return;
     }
   }
 

@@ -35,9 +35,7 @@ const schema = z.object({
   VAPID_SUBJECT: z.string().min(1),
   PUSH_ALLOWED_HOSTS: z
     .string()
-    .default(
-      'fcm.googleapis.com,.push.services.mozilla.com,.push.apple.com,.notify.windows.com',
-    )
+    .default('fcm.googleapis.com,.push.services.mozilla.com,.push.apple.com,.notify.windows.com')
     .transform((value) => value.split(',').map((host) => host.trim().toLowerCase())),
   GOOGLE_CLIENT_ID: optionalText,
   GOOGLE_CLIENT_SECRET: optionalText,
@@ -72,6 +70,8 @@ function resolveSecretFiles(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const result = schema.safeParse(resolveSecretFiles(source));
   if (result.success) return result.data;
-  const problems = result.error.issues.map((issue) => `- ${issue.path.join('.')}: ${issue.message}`);
+  const problems = result.error.issues.map(
+    (issue) => `- ${issue.path.join('.')}: ${issue.message}`,
+  );
   throw new Error(`Configuração inválida:\n${problems.join('\n')}`);
 }

@@ -7,7 +7,10 @@ if (!existsSync(env)) {
   console.error('Falta o .env. Rode `pnpm run setup` na raiz do repositório.');
   process.exit(1);
 }
-const node = (file) => ['node', ['--watch-path=dist', '--enable-source-maps', `--env-file=${env}`, file]];
+const node = (file) => [
+  'node',
+  ['--watch-path=dist', '--enable-source-maps', `--env-file=${env}`, file],
+];
 const commands = [
   ['npx', ['tsc', '-p', 'tsconfig.build.json', '--watch', '--preserveWatchOutput']],
   node('dist/main.js'),

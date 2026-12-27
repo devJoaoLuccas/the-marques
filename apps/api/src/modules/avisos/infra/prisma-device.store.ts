@@ -29,7 +29,8 @@ export class PrismaDeviceStore implements DeviceStore {
     );
     // Dois registros do mesmo navegador ao mesmo tempo esperam um pelo outro.
     await this.db.query(
-      this.db.raw.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${endpointLookup}, 1))`
+      this.db.raw
+        .sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${endpointLookup}, 1))`
         .returnsRow({ locked: 'pg/int4@1' })
         .build(),
     );
@@ -64,9 +65,7 @@ export class PrismaDeviceStore implements DeviceStore {
   }
 
   async remove(userId: string, id: string): Promise<boolean> {
-    return (
-      (await this.db.orm.public.PushSubscription.where({ id, userId }).deleteAndCount()) > 0
-    );
+    return (await this.db.orm.public.PushSubscription.where({ id, userId }).deleteAndCount()) > 0;
   }
 
   async address(userId: string, id: string): Promise<PushAddress | null> {

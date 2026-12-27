@@ -174,7 +174,10 @@ describe('recuperar a senha', () => {
     for (let i = 0; i < 10; i += 1) await ana.signIn({ password: 'errada' });
     await ana.signIn().expect(429);
     await ana.post('/auth/forgot-password', { email: ana.email });
-    await ana.post('/auth/reset-password', { token: await ana.latestToken(), password: NEW_PASSWORD });
+    await ana.post('/auth/reset-password', {
+      token: await ana.latestToken(),
+      password: NEW_PASSWORD,
+    });
     await ana.signIn({ password: NEW_PASSWORD }).expect(204);
   });
 });

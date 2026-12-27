@@ -45,7 +45,15 @@ export class WorkRunner implements OnApplicationShutdown {
     this.schedule = new Queue(WORK_QUEUE, { connection: redisConnection(this.env.REDIS_URL) });
     this.schedule.on('error', () => undefined);
     this.schedule
-      .upsertJobScheduler('limpeza', { every: HOUR }, { name: 'cleanup', data: { id: 'limpeza' } })
+      .upsertJobScheduler(
+        'limpeza',
+        { every: HOUR },
+        {
+          name: 'cleanup',
+          data: { id: 'limpeza' },
+          opts: { removeOnComplete: true, removeOnFail: true },
+        },
+      )
       .catch((error: unknown) => this.logger.warn(`Limpeza não agendada: ${String(error)}`));
     this.scanAgain(0);
   }

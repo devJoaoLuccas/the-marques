@@ -34,7 +34,7 @@ const google = GoogleOidcProvider;
 const clock = CLOCK;
 const env = ENV;
 
-const fromEnv = <T>(token: InjectionToken, create: (env: Env) => T): Provider => ({
+const fromEnv = (token: InjectionToken, create: (env: Env) => object): Provider => ({
   provide: token,
   inject: [ENV],
   useFactory: create,

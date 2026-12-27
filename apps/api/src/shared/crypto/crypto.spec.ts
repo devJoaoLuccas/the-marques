@@ -13,7 +13,7 @@ describe('envelope', () => {
   const key = randomBytes(32);
 
   it('devolve qualquer texto como entrou', () => {
-    fc.assert(
+    void fc.assert(
       fc.property(fc.string({ unit: 'binary' }), fc.array(fc.string()), (text, context) => {
         const plain = Buffer.from(text, 'utf8');
         expect(open(key, seal(key, plain, context), context)).toEqual(plain);
@@ -32,7 +32,9 @@ describe('envelope', () => {
     for (let i = 0; i < bytes.length; i += 1) {
       const changed = Buffer.from(bytes);
       changed[i] = (changed[i] ?? 0) ^ 1;
-      expect(() => open(key, `v1.${changed.toString('base64url')}`, ['a'])).toThrow(DecryptionError);
+      expect(() => open(key, `v1.${changed.toString('base64url')}`, ['a'])).toThrow(
+        DecryptionError,
+      );
     }
   });
 

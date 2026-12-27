@@ -118,7 +118,9 @@ export class AuthController {
     @CurrentVisitor() visitor: Visitor,
   ): Promise<MessageResponse> {
     await withMinimumDuration(SAME_DURATION, this.forgotCase.execute(body, visitor));
-    return { message: 'Se houver uma conta com este e-mail, enviamos um link que vale por 1 hora.' };
+    return {
+      message: 'Se houver uma conta com este e-mail, enviamos um link que vale por 1 hora.',
+    };
   }
 
   @Public()

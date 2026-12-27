@@ -1,4 +1,10 @@
-import { Global, Inject, Module, type DynamicModule, type OnApplicationShutdown } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Module,
+  type DynamicModule,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
 import { createDb, type Db } from '../prisma/db.js';
 import { systemClock, type Clock } from './clock.js';
 import type { Env } from './config/env.js';
