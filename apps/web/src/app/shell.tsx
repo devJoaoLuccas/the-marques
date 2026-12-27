@@ -20,6 +20,7 @@ import { useMenuCollapsed } from '../shared/lib/menu';
 import { Icon } from '../shared/ui/icon';
 import { Screen } from '../shared/ui/screen';
 import { PersonMenu } from './person-menu';
+import { RouteBats } from './route-bats';
 
 interface Item {
   path: string;
@@ -83,6 +84,7 @@ export function Shell() {
   }, [pathname]);
   return (
     <div className={`shell ${collapsed ? 'is-collapsed' : ''}`.trim()}>
+      <RouteBats />
       <nav className="sidebar" aria-label="Principal">
         <Link className="screen-title brand" to="/" title="Ir para Hoje">
           <img className="mark-r" alt="" src="/simbolos/r-512.png" />
