@@ -1,4 +1,6 @@
 import {
+  faAnglesLeft,
+  faAnglesRight,
   faBell,
   faChevronRight,
   faEllipsis,
@@ -15,6 +17,7 @@ import { Avatar } from '../features/perfil/avatar';
 import { MODULES } from '../features/modulos/modules';
 import { timeText } from '../shared/lib/dates';
 import { useLastUpdate, useOnline } from '../shared/lib/hooks';
+import { useMenuCollapsed } from '../shared/lib/menu';
 import { Icon } from '../shared/ui/icon';
 import { Screen } from '../shared/ui/screen';
 
@@ -32,9 +35,21 @@ const MORE: Item = { path: '/mais', title: 'Mais', icon: faEllipsis };
 const BOTTOM: Item[] = [TODAY, ...MODULES.slice(0, 3), MORE];
 const INSIDE_MORE: Item[] = [...MODULES.slice(3), NOTICES, SETTINGS];
 
-function NavItem({ item, count = 0 }: { item: Item; count?: number }) {
+interface NavItemProps {
+  item: Item;
+  count?: number;
+  /** Só o ícone à vista: o nome aparece ao passar o mouse e segue para o leitor de tela. */
+  iconOnly?: boolean;
+}
+
+function NavItem({ item, count = 0, iconOnly = false }: NavItemProps) {
   return (
-    <NavLink className="nav-item" to={item.path} end={item.path === '/'}>
+    <NavLink
+      className="nav-item"
+      to={item.path}
+      end={item.path === '/'}
+      title={iconOnly ? item.title : undefined}
+    >
       <Icon icon={item.icon} />
       <span>{item.title}</span>
       {count > 0 && (
@@ -60,6 +75,7 @@ function Person() {
 export function Shell() {
   useNoticeSync();
   const unread = useNotices().data?.unread ?? 0;
+  const [collapsed, toggleMenu] = useMenuCollapsed();
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
   const shownPath = useRef(pathname);
@@ -71,19 +87,29 @@ export function Shell() {
     main.current?.focus({ preventScroll: true });
   }, [pathname]);
   return (
-    <div className="shell">
+    <div className={`shell ${collapsed ? 'is-collapsed' : ''}`.trim()}>
       <nav className="sidebar" aria-label="Principal">
         <div className="screen-title brand">
           <img className="mark-r" alt="" src="/simbolos/r-512.png" />
           <span className="title-section">The Marques</span>
         </div>
         {[TODAY, ...MODULES].map((item) => (
-          <NavItem key={item.path} item={item} />
+          <NavItem key={item.path} item={item} iconOnly={collapsed} />
         ))}
         <span className="spacer" />
         <Person />
-        <NavItem item={NOTICES} count={unread} />
-        <NavItem item={SETTINGS} />
+        <NavItem item={NOTICES} count={unread} iconOnly={collapsed} />
+        <NavItem item={SETTINGS} iconOnly={collapsed} />
+        <button
+          type="button"
+          className="nav-item nav-toggle"
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Abrir menu' : undefined}
+          onClick={toggleMenu}
+        >
+          <Icon icon={collapsed ? faAnglesRight : faAnglesLeft} />
+          <span>{collapsed ? 'Abrir menu' : 'Recolher menu'}</span>
+        </button>
       </nav>
       <div>
         <OfflineBanner />

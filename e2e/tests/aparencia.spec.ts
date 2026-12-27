@@ -58,6 +58,49 @@ for (const theme of ['Escuro', 'Claro']) {
   });
 }
 
+test('as telas ocupam a largura toda, com o menu aberto ou recolhido', async ({
+  ana,
+  page,
+  isMobile,
+}) => {
+  await ana.enter();
+  const widths = isMobile ? [page.viewportSize()?.width ?? 0] : [768, 1024, 1440, 1920, 2560];
+  const expectFull = async () => {
+    const [content, main] = await page.evaluate(() => {
+      const inner = document.querySelector('.main') as HTMLElement;
+      const { paddingLeft, paddingRight } = getComputedStyle(inner);
+      return [
+        document.querySelector('.page')?.getBoundingClientRect().width ?? 0,
+        inner.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight),
+      ] as const;
+    });
+    expect(Math.abs(content - main)).toBeLessThanOrEqual(1);
+    await expectNoSideScroll(page);
+  };
+  for (const [path, title] of [
+    ['/', 'Hoje'],
+    ['/ajustes', 'Ajustes'],
+  ] as const) {
+    await ana.open(path, title);
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectFull();
+    }
+  }
+  if (isMobile) return;
+
+  const menu = page.locator('.sidebar');
+  const open = (await menu.boundingBox())?.width ?? 0;
+  await ana.click('Recolher menu');
+  expect((await menu.boundingBox())?.width).toBeLessThan(open / 2);
+  await expectFull();
+  await expectAccessible(page);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Abrir menu' })).toBeVisible();
+  await menu.getByRole('link', { name: 'Agenda' }).click();
+  await expect(ana.heading('Agenda')).toBeVisible();
+});
+
 test('a navegação chega a todos os módulos', async ({ ana, page, isMobile }) => {
   await ana.enter();
   const menu = page.getByRole('navigation', { name: 'Principal' });
