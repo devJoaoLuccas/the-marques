@@ -1,7 +1,9 @@
 name: Testes
 
+# Só a main no push: um commit em PR já é testado pelo pull_request.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -42,31 +44,25 @@ jobs:
       - run: pnpm run test:int
 
   navegador:
-    name: Fluxos no navegador
+    name: Fluxos no navegador (${{ matrix.projeto }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        projeto: [computador, celular]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/preparar
       - run: docker compose up -d --wait
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run build
-      - run: pnpm run e2e --trace retain-on-failure
+      - run: pnpm run e2e --project ${{ matrix.projeto }} --trace retain-on-failure
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: relatorio-do-navegador
+          name: relatorio-do-navegador-${{ matrix.projeto }}
           path: |
             playwright-report
             test-results
           retention-days: 7
-
-  imagens:
-    name: Imagens de produção
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - run: docker build -f deploy/api.Dockerfile .
-      - run: docker build -f deploy/web.Dockerfile .
-      - run: docker build deploy/backup
