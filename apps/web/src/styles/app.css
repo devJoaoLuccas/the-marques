@@ -125,3 +125,74 @@ select.input {
     align-items: start;
   }
 }
+
+/* Ícone de quem usa o app */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font: 400 20px/1 var(--font-display);
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-weight: 600;
+}
+.person > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.daybar > .avatar {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  margin-right: var(--space-4);
+  font-size: 30px;
+  box-shadow: 0 0 0 3px #0b0e14;
+}
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--space-2);
+}
+.avatar-option {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-primary);
+  font: 600 14px/18px var(--font-interface);
+  cursor: pointer;
+}
+.avatar-option:hover {
+  background: var(--bg-elevated);
+}
+.avatar-option[aria-pressed='true'] {
+  border-color: var(--accent-nightwing);
+  background: var(--nightwing-soft);
+}
+.avatar-option:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.avatar-option .avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 30px;
+}
+.avatar-option small {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+}

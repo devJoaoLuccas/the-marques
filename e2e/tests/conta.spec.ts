@@ -92,3 +92,14 @@ test('avisa quando o link do e-mail não vale mais e envia outro', async ({ ana,
   await ana.click('Enviar novo link');
   await expect(ana.heading('Confira seu e-mail')).toBeVisible();
 });
+
+test('escolhe um ícone, que continua depois de abrir o app de novo', async ({ ana, page }) => {
+  await ana.enter();
+  await ana.open('/ajustes', 'Ajustes');
+  const choice = page.getByRole('button', { name: 'Damian Wayne' });
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
+  await ana.open('/', 'Hoje');
+  await ana.open('/ajustes', 'Ajustes');
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
+});

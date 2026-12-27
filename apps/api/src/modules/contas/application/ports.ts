@@ -1,4 +1,5 @@
 import type { MailMessage } from '../../../shared/mail/mailer.js';
+import type { Avatar } from '../domain/avatar.js';
 import type { GoogleProfile } from '../domain/google-sign-in.js';
 import type { ThrottleScope } from '../domain/throttle-rules.js';
 
@@ -7,8 +8,11 @@ export interface Account {
   email: string;
   name: string;
   timezone: string;
+  avatar: Avatar | null;
   confirmedAt: Date | null;
 }
+
+export type ProfileChanges = Partial<Pick<Account, 'name' | 'timezone' | 'avatar'>>;
 
 export type SignInMethod = 'password' | 'google';
 
@@ -18,9 +22,9 @@ export interface AccountStore {
   findByEmail(email: string): Promise<Account | null>;
   findById(id: string): Promise<Account | null>;
   findIdByGoogleSub(sub: string): Promise<string | null>;
-  create(input: Omit<Account, 'id'>): Promise<Account>;
+  create(input: Omit<Account, 'id' | 'avatar'>): Promise<Account>;
   confirm(id: string, input: { name: string; at: Date }): Promise<void>;
-  update(id: string, input: { name?: string; timezone?: string }): Promise<void>;
+  update(id: string, input: ProfileChanges): Promise<void>;
   methods(id: string): Promise<SignInMethod[]>;
   passwordHash(id: string): Promise<string | null>;
   setPassword(id: string, hash: string): Promise<void>;

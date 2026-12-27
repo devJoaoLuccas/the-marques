@@ -57,6 +57,107 @@
     "namespaces": {
       "public": {
         "enum": {
+          "Avatar": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Batman",
+                "value": "batman"
+              },
+              {
+                "name": "DickGrayson",
+                "value": "dick-grayson"
+              },
+              {
+                "name": "TimDrake",
+                "value": "tim-drake"
+              },
+              {
+                "name": "JasonTodd",
+                "value": "jason-todd"
+              },
+              {
+                "name": "DamianWayne",
+                "value": "damian-wayne"
+              },
+              {
+                "name": "BarbaraGordon",
+                "value": "barbara-gordon"
+              },
+              {
+                "name": "CassandraCain",
+                "value": "cassandra-cain"
+              },
+              {
+                "name": "Oraculo",
+                "value": "oraculo"
+              },
+              {
+                "name": "Alfred",
+                "value": "alfred"
+              },
+              {
+                "name": "Azrael",
+                "value": "azrael"
+              },
+              {
+                "name": "ComissarioGordon",
+                "value": "comissario-gordon"
+              },
+              {
+                "name": "Coringa",
+                "value": "coringa"
+              },
+              {
+                "name": "Arlequina",
+                "value": "arlequina"
+              },
+              {
+                "name": "Pinguim",
+                "value": "pinguim"
+              },
+              {
+                "name": "Charada",
+                "value": "charada"
+              },
+              {
+                "name": "DuasCaras",
+                "value": "duas-caras"
+              },
+              {
+                "name": "MulherGato",
+                "value": "mulher-gato"
+              },
+              {
+                "name": "HeraVenenosa",
+                "value": "hera-venenosa"
+              },
+              {
+                "name": "Bane",
+                "value": "bane"
+              },
+              {
+                "name": "Espantalho",
+                "value": "espantalho"
+              },
+              {
+                "name": "SenhorFrio",
+                "value": "senhor-frio"
+              },
+              {
+                "name": "RasAlGhul",
+                "value": "ras-al-ghul"
+              },
+              {
+                "name": "TaliaAlGhul",
+                "value": "talia-al-ghul"
+              },
+              {
+                "name": "CaraDeBarro",
+                "value": "cara-de-barro"
+              }
+            ]
+          },
           "IdentityProvider": {
             "codecId": "pg/text@1",
             "members": [
@@ -576,6 +677,19 @@
           },
           "Preference": {
             "fields": {
+              "avatar": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "Avatar",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "timezone": {
                 "nullable": false,
                 "type": {
@@ -611,6 +725,9 @@
             },
             "storage": {
               "fields": {
+                "avatar": {
+                  "column": "avatar"
+                },
                 "timezone": {
                   "column": "timezone"
                 },
@@ -1783,7 +1900,25 @@
               "uniques": []
             },
             "preference": {
+              "checks": [
+                {
+                  "expression": "\"avatar\" IN ('batman', 'dick-grayson', 'tim-drake', 'jason-todd', 'damian-wayne', 'barbara-gordon', 'cassandra-cain', 'oraculo', 'alfred', 'azrael', 'comissario-gordon', 'coringa', 'arlequina', 'pinguim', 'charada', 'duas-caras', 'mulher-gato', 'hera-venenosa', 'bane', 'espantalho', 'senhor-frio', 'ras-al-ghul', 'talia-al-ghul', 'cara-de-barro')",
+                  "name": "preference_avatar_check_e16c126f",
+                  "prefix": "preference_avatar_check"
+                }
+              ],
               "columns": {
+                "avatar": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "Avatar",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "timezone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2333,6 +2468,35 @@
             }
           },
           "valueSet": {
+            "Avatar": {
+              "kind": "valueSet",
+              "values": [
+                "batman",
+                "dick-grayson",
+                "tim-drake",
+                "jason-todd",
+                "damian-wayne",
+                "barbara-gordon",
+                "cassandra-cain",
+                "oraculo",
+                "alfred",
+                "azrael",
+                "comissario-gordon",
+                "coringa",
+                "arlequina",
+                "pinguim",
+                "charada",
+                "duas-caras",
+                "mulher-gato",
+                "hera-venenosa",
+                "bane",
+                "espantalho",
+                "senhor-frio",
+                "ras-al-ghul",
+                "talia-al-ghul",
+                "cara-de-barro"
+              ]
+            },
             "IdentityProvider": {
               "kind": "valueSet",
               "values": [
@@ -2361,7 +2525,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ab0a9fe027cd478a888eb893430bf4d4b7f965ddb3ca9aad15cb497c95098620"
+    "storageHash": "92b3c1d01fdb37045ffb33deadf8ebf5e4d957092ecfff7eed09860440ea1adf"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",
