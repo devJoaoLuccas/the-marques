@@ -1,0 +1,53 @@
+/* Ícones das categorias */
+.category-icon {
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+}
+.category-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: var(--space-2);
+}
+.category-icon-option {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-primary);
+  font: 500 13px/18px var(--font-interface);
+  cursor: pointer;
+}
+.category-icon-option:hover {
+  background: var(--bg-elevated);
+}
+.category-icon-option[aria-pressed='true'] {
+  border-color: var(--accent-nightwing);
+  background: var(--nightwing-soft);
+}
+.category-icon-option:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.category-icon-tile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+.category-icon-tile .category-icon {
+  width: 48px;
+  height: 48px;
+}
+.category-icon-tile .icon {
+  width: 20px;
+  height: 20px;
+}
