@@ -1,4 +1,5 @@
 import type { MailMessage } from '../../../shared/mail/mailer.js';
+import type { AppModule } from '../domain/app-module.js';
 import type { Avatar } from '../domain/avatar.js';
 import type { GoogleProfile } from '../domain/google-sign-in.js';
 import type { ThrottleScope } from '../domain/throttle-rules.js';
@@ -11,10 +12,12 @@ export interface Account {
   avatar: Avatar | null;
   /** Falso até a pessoa escolher um ícone ou pular a escolha. */
   avatarAnswered: boolean;
+  /** Os módulos que a pessoa quer usar. Vazio até ela responder no primeiro acesso. */
+  modules: AppModule[];
   confirmedAt: Date | null;
 }
 
-export type ProfileChanges = Partial<Pick<Account, 'name' | 'timezone' | 'avatar'>>;
+export type ProfileChanges = Partial<Pick<Account, 'name' | 'timezone' | 'avatar' | 'modules'>>;
 
 export type SignInMethod = 'password' | 'google';
 
@@ -24,7 +27,7 @@ export interface AccountStore {
   findByEmail(email: string): Promise<Account | null>;
   findById(id: string): Promise<Account | null>;
   findIdByGoogleSub(sub: string): Promise<string | null>;
-  create(input: Omit<Account, 'id' | 'avatar' | 'avatarAnswered'>): Promise<Account>;
+  create(input: Omit<Account, 'id' | 'avatar' | 'avatarAnswered' | 'modules'>): Promise<Account>;
   confirm(id: string, input: { name: string; at: Date }): Promise<void>;
   update(id: string, input: ProfileChanges): Promise<void>;
   methods(id: string): Promise<SignInMethod[]>;

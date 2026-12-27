@@ -20,6 +20,8 @@ const me = {
   timezone: 'UTC',
   avatar: null,
   askAvatar: false,
+  modules: ['tarefas', 'habitos', 'financeiro', 'agenda', 'segundo-cerebro'],
+  askModules: false,
   signInMethods: [],
 };
 const config = { body: { googleSignIn: false, vapidPublicKey: '', version: '1' } };

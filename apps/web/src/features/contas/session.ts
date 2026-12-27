@@ -11,7 +11,13 @@ export type Profile = Schemas['Profile'];
 /** Quem está no app, ou `null` quando ninguém entrou. */
 export async function fetchMe(): Promise<Profile | null> {
   try {
-    return await call(api.GET('/api/v1/me'));
+    const me = await call(api.GET('/api/v1/me'));
+    // Durante uma atualização, o site novo pode falar com a API antiga. Guardar essa resposta
+    // incompleta deixaria o app quebrado também nas próximas vezes.
+    if (!Array.isArray(me.modules)) {
+      throw new Error('O app está sendo atualizado. Tente de novo em instantes.');
+    }
+    return me;
   } catch (error) {
     if (isUnauthenticated(error)) return null;
     throw error;

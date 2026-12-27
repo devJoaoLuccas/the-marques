@@ -103,6 +103,9 @@ model Preference {
   /// A pessoa já escolheu um ícone ou pulou a escolha do primeiro acesso.
   avatarAnswered Boolean @default(false) @map("avatar_answered")
 
+  /// Os módulos que a pessoa quer usar. Vazio enquanto ela não respondeu no primeiro acesso.
+  modules String[] @default([])
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("preference")

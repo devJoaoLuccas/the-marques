@@ -58,12 +58,18 @@ export class Person {
     await this.click('Entrar');
   }
 
-  /** A pergunta do ícone, que só aparece no primeiro acesso. */
-  async skipAvatar() {
+  /** As perguntas do primeiro acesso: pula o ícone e fica com todos os módulos. */
+  async skipQuestions() {
     await expect(this.heading('Escolha seu ícone')).toBeVisible();
-    // Abrir outra tela antes de a resposta ser gravada faria a pergunta voltar.
+    await this.answer('Pular por enquanto');
+    await expect(this.heading('O que você quer usar?')).toBeVisible();
+    await this.answer('Usar todos');
+  }
+
+  /** Abrir outra tela antes de a resposta ser gravada faria a pergunta voltar. */
+  async answer(button: string) {
     const saved = this.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.ok());
-    await this.click('Pular por enquanto');
+    await this.click(button);
     await saved;
   }
 
@@ -72,7 +78,7 @@ export class Person {
     await this.signUp(name);
     await this.confirm();
     await this.signIn();
-    await this.skipAvatar();
+    await this.skipQuestions();
     await expect(this.heading('Hoje')).toBeVisible();
   }
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DbSession } from '../../../prisma/db.js';
 import type { KeyVault } from '../../../shared/crypto/key-vault.js';
+import { APP_MODULES } from '../domain/app-module.js';
 import type { Account, AccountStore, ProfileChanges, SignInMethod } from '../application/ports.js';
 
 const emailAt = (recordId: string) => ({ table: 'user', column: 'email_enc', recordId });
@@ -38,7 +39,9 @@ export class PrismaAccountStore implements AccountStore {
     return identity?.userId ?? null;
   }
 
-  async create(input: Omit<Account, 'id' | 'avatar' | 'avatarAnswered'>): Promise<Account> {
+  async create(
+    input: Omit<Account, 'id' | 'avatar' | 'avatarAnswered' | 'modules'>,
+  ): Promise<Account> {
     const id = randomUUID();
     const emailLookup = await this.emailLookup(input.email);
     const cipher = this.vault.newUserCipher(id);
@@ -51,7 +54,7 @@ export class PrismaAccountStore implements AccountStore {
     });
     await this.db.orm.public.UserKey.create({ userId: id, ...cipher.wrapped });
     await this.db.orm.public.Preference.create({ userId: id, timezone: input.timezone });
-    return { id, avatar: null, avatarAnswered: false, ...input };
+    return { id, avatar: null, avatarAnswered: false, modules: [], ...input };
   }
 
   async confirm(id: string, input: { name: string; at: Date }): Promise<void> {
@@ -144,6 +147,8 @@ export class PrismaAccountStore implements AccountStore {
       timezone: preference.timezone,
       avatar: preference.avatar,
       avatarAnswered: preference.avatarAnswered,
+      // Sai sempre na ordem do menu e sem repetição, seja como for que chegou.
+      modules: APP_MODULES.filter((module) => preference.modules.includes(module)),
       confirmedAt: row.emailVerifiedAt,
     };
   }

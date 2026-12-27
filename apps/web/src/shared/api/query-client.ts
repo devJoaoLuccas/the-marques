@@ -47,6 +47,7 @@ export const persistOptions = {
     throttleTime: 200,
   }),
   maxAge: 7 * DAY,
-  buster: '1',
+  // Troque sempre que uma resposta guardada mudar de formato: a cópia antiga quebraria as telas novas.
+  buster: '3',
   dehydrateOptions: { shouldDehydrateQuery: shouldKeep },
 };

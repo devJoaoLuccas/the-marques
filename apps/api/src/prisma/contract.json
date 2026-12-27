@@ -697,6 +697,16 @@
                   "kind": "scalar"
                 }
               },
+              "modules": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "timezone": {
                 "nullable": false,
                 "type": {
@@ -737,6 +747,9 @@
                 },
                 "avatarAnswered": {
                   "column": "avatar_answered"
+                },
+                "modules": {
+                  "column": "modules"
                 },
                 "timezone": {
                   "column": "timezone"
@@ -1915,6 +1928,11 @@
                   "expression": "\"avatar\" IN ('batman', 'dick-grayson', 'tim-drake', 'jason-todd', 'damian-wayne', 'barbara-gordon', 'cassandra-cain', 'oraculo', 'alfred', 'azrael', 'comissario-gordon', 'coringa', 'arlequina', 'pinguim', 'charada', 'duas-caras', 'mulher-gato', 'hera-venenosa', 'bane', 'espantalho', 'senhor-frio', 'ras-al-ghul', 'talia-al-ghul', 'cara-de-barro')",
                   "name": "preference_avatar_check_e16c126f",
                   "prefix": "preference_avatar_check"
+                },
+                {
+                  "expression": "array_position(\"modules\", NULL) IS NULL",
+                  "name": "preference_modules_elem_not_null_749d77ec",
+                  "prefix": "preference_modules_elem_not_null"
                 }
               ],
               "columns": {
@@ -1935,6 +1953,18 @@
                   "default": {
                     "kind": "literal",
                     "value": false
+                  },
+                  "nullable": false
+                },
+                "modules": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": []
+                  },
+                  "many": {
+                    "elementNullable": false
                   },
                   "nullable": false
                 },
@@ -2544,7 +2574,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f7295d774ed7b4960de388e0f9eff35a83ec71020485f5247779fc395cb81cf7"
+    "storageHash": "f66669cce4e81b80f9190798063dc4a322a3e170e025dd3319a9dc05f2abc2ec"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

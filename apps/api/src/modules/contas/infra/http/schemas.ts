@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { APP_MODULES } from '../../domain/app-module.js';
 import { AVATARS } from '../../domain/avatar.js';
 import { dateTime } from '../../../../shared/http/schemas.js';
 
@@ -27,6 +28,10 @@ const timezone = z
   .meta({ example: 'America/Sao_Paulo' });
 
 const avatar = z.enum(AVATARS, 'Escolha um dos ícones da lista.').nullable();
+const modules = z
+  .array(z.enum(APP_MODULES, 'Escolha módulos da lista.'))
+  .min(1, 'Escolha pelo menos um módulo.')
+  .max(APP_MODULES.length);
 
 export const signUpBody = z.object({ name, email, password, timezone }).meta({ id: 'SignUpBody' });
 export const emailBody = z.object({ email }).meta({ id: 'EmailBody' });
@@ -34,7 +39,12 @@ export const signInBody = z.object({ email, password }).meta({ id: 'SignInBody' 
 export const confirmEmailBody = z.object({ token }).meta({ id: 'ConfirmEmailBody' });
 export const tokenPasswordBody = z.object({ token, password }).meta({ id: 'TokenPasswordBody' });
 export const updateProfileBody = z
-  .object({ name: name.optional(), timezone: timezone.optional(), avatar: avatar.optional() })
+  .object({
+    name: name.optional(),
+    timezone: timezone.optional(),
+    avatar: avatar.optional(),
+    modules: modules.optional(),
+  })
   .meta({ id: 'UpdateProfileBody' });
 
 export const messageResponse = z.object({ message: z.string() }).meta({ id: 'MessageResponse' });
@@ -46,6 +56,8 @@ export const profileResponse = z
     timezone: z.string(),
     avatar,
     askAvatar: z.boolean(),
+    modules: z.array(z.enum(APP_MODULES)),
+    askModules: z.boolean(),
     signInMethods: z.array(z.enum(['google', 'password'])),
   })
   .meta({ id: 'Profile' });
