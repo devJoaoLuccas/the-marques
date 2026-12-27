@@ -11,6 +11,7 @@ const me = {
   avatar: null,
   modules: ['tarefas'],
   dayPeriods: { morningEnd: '12:00', afternoonEnd: '18:00' },
+  emailDigest: true,
   signInMethods: [],
 };
 const open = (reply: () => Reply) => {

@@ -9,7 +9,8 @@ export class Profile {
     const { accounts } = this.deps.unitOfWork.stores;
     const account = await accounts.findById(userId);
     if (!account) throw notFound();
-    const { id, name, email, timezone, avatar, avatarAnswered, modules, dayPeriods } = account;
+    const { id, name, email, timezone, avatar, avatarAnswered, modules, dayPeriods, emailDigest } =
+      account;
     return {
       id,
       name,
@@ -21,6 +22,7 @@ export class Profile {
       modules: modules.length > 0 ? modules : [...APP_MODULES],
       askModules: modules.length === 0,
       dayPeriods,
+      emailDigest,
       signInMethods: await accounts.methods(userId),
     };
   }

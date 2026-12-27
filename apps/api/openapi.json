@@ -2615,6 +2615,9 @@
           "dayPeriods": {
             "$ref": "#/components/schemas/DayPeriods"
           },
+          "emailDigest": {
+            "type": "boolean"
+          },
           "signInMethods": {
             "type": "array",
             "items": {
@@ -2636,6 +2639,7 @@
           "modules",
           "askModules",
           "dayPeriods",
+          "emailDigest",
           "signInMethods"
         ],
         "additionalProperties": false
@@ -2722,6 +2726,9 @@
                 "$ref": "#/components/schemas/DayPeriods"
               }
             ]
+          },
+          "emailDigest": {
+            "type": "boolean"
           }
         }
       },

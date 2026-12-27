@@ -9,6 +9,7 @@ import { useAskSignOut } from '../contas/sign-out';
 import { ModulesPanel } from '../modulos/modules-panel';
 import { DayPeriodsPanel } from './day-periods-panel';
 import { DevicesPanel } from './devices-panel';
+import { DigestPanel } from './digest-panel';
 import { isInstalled, isIos, useInstallPrompt } from './install';
 
 export function SettingsPage() {
@@ -19,6 +20,7 @@ export function SettingsPage() {
           <ModulesPanel />
           <DayPeriodsPanel />
           <PushPanel />
+          <DigestPanel />
           <InstallPanel />
           <ThemePanel />
         </div>

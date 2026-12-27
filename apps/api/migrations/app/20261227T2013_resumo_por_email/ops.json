@@ -1,0 +1,132 @@
+[
+  {
+    "id": "column.public.preference.digest_day",
+    "label": "Add column \"digest_day\" to \"preference\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "digest_day",
+        "table": "preference"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"digest_day\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "digest_day"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"digest_day\" on \"preference\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"digest_day\"",
+        "sql": "ALTER TABLE \"public\".\"preference\" ADD COLUMN \"digest_day\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"digest_day\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "digest_day"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"digest_day\" on \"preference\""
+        }
+      },
+      {
+        "description": "verify column \"digest_day\" has type \"date\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "digest_day",
+          "date"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.preference.email_digest",
+    "label": "Add column \"email_digest\" to \"preference\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_digest",
+        "table": "preference"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_digest\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "email_digest"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_digest\" on \"preference\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_digest\"",
+        "sql": "ALTER TABLE \"public\".\"preference\" ADD COLUMN \"email_digest\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_digest\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "email_digest"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_digest\" on \"preference\""
+        }
+      },
+      {
+        "description": "verify column \"email_digest\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "email_digest",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"email_digest\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "email_digest",
+          "NO"
+        ]
+      }
+    ]
+  }
+]

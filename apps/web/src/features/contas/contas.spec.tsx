@@ -23,6 +23,7 @@ const me = {
   modules: ['tarefas', 'habitos', 'financeiro', 'agenda', 'segundo-cerebro'],
   askModules: false,
   dayPeriods: { morningEnd: '12:00', afternoonEnd: '18:00' },
+  emailDigest: true,
   signInMethods: [],
 };
 const config = { body: { googleSignIn: false, vapidPublicKey: '', version: '1' } };

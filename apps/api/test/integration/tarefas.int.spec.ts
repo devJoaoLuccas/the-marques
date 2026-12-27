@@ -482,6 +482,65 @@ describe('atraso (TAR-07)', () => {
   });
 });
 
+describe('resumo por e-mail', () => {
+  const digests = async (browser: Browser) =>
+    (await browser.mails()).filter(({ subject }) => subject.startsWith('Seu dia'));
+  /** As 8h em São Paulo. */
+  const morning = (day: string) => `${day}T11:00:00.000Z`;
+
+  it('sai uma vez por dia, às 8h, com o que vence e o que atrasou', async () => {
+    const ana = await app.person('Ana');
+    const day = addDays(await today(ana), 1);
+    await create(ana, { title: 'Atrasada', date: addDays(day, -1) });
+    await create(ana, { title: 'De hoje', date: day });
+    await create(ana, { title: 'Em <dois> dias', date: day, dueDate: addDays(day, 2) });
+    await create(ana, { title: 'Longe', dueDate: addDays(day, 4) });
+    await create(ana, { title: 'Sem prazo' });
+    const done = await create(ana, { title: 'Feita', date: day });
+    await ana.post(`/tasks/${done.id}/complete`).expect(200);
+
+    goTo(morning(day), -60_000);
+    expect(await digests(ana)).toEqual([]);
+    goTo(morning(day));
+    const [mail, ...others] = await digests(ana);
+    expect(others).toEqual([]);
+    expect(mail?.subject).toBe('Seu dia: 1 tarefa vence hoje, 1 a vencer, 1 atrasada');
+    const yesterday = addDays(day, -1);
+    // O e-mail viaja com o fim de linha do SMTP.
+    const text = mail?.text.replaceAll('\r\n', '\n');
+    expect(text).toContain('Vence hoje:\n- De hoje\n');
+    expect(text).toContain('A vencer:\n- Em <dois> dias (vence em 2 dias)');
+    expect(text).toContain(
+      `Atrasadas:\n- Atrasada (prazo ${yesterday.slice(8)}/${yesterday.slice(5, 7)})`,
+    );
+    expect(mail?.html).not.toContain('<dois>');
+    expect(text).not.toMatch(/Longe|Sem prazo|Feita/);
+    expect(await digests(ana)).toHaveLength(1);
+    goTo(morning(addDays(day, 1)));
+    expect(await digests(ana)).toHaveLength(2);
+  });
+
+  it('não sai sem nada a avisar, desligado em Ajustes ou sem o módulo', async () => {
+    const [free, off, without] = [await app.person(), await app.person(), await app.person()];
+    const day = addDays(await today(off), 1);
+    await create(free, { title: 'Sem prazo' });
+    await create(off, { date: day });
+    await create(without, { date: day });
+    expect((await off.get('/me')).body.emailDigest).toBe(true);
+    const changed = await off.patch('/me', { emailDigest: false }).expect(200);
+    expect(changed.body.emailDigest).toBe(false);
+    await without.patch('/me', { modules: ['agenda'] }).expect(200);
+    goTo(morning(day));
+    for (const person of [free, off, without]) expect(await digests(person)).toEqual([]);
+
+    // Ligar de novo no meio do dia só vale a partir da manhã seguinte.
+    await off.patch('/me', { emailDigest: true }).expect(200);
+    expect(await digests(off)).toEqual([]);
+    goTo(morning(addDays(day, 1)));
+    expect(await digests(off)).toHaveLength(1);
+  });
+});
+
 describe('repetir (TAR-08)', () => {
   it('cria os próximos 60 dias, e concluir uma não conclui as outras', async () => {
     const ana = await app.person();

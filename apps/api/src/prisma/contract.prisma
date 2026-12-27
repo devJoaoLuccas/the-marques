@@ -144,6 +144,11 @@ model Preference {
   morningEnd     String   @default("12:00") @map("morning_end")
   afternoonEnd   String   @default("18:00") @map("afternoon_end")
 
+  /// Recebe por e-mail, às 8h, o resumo das tarefas que vencem ou atrasaram.
+  emailDigest    Boolean  @default(true) @map("email_digest")
+  /// O último dia, no fuso da pessoa, em que o resumo já foi tratado.
+  digestDay      DateString? @map("digest_day")
+
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("preference")

@@ -1,10 +1,8 @@
 import type { Clock } from '../../../shared/clock.js';
 import { addDays, todayIn, type Day } from '../domain/day.js';
+import { UPCOMING_DAYS } from '../domain/digest.js';
 import type { TarefasUnitOfWork, Task } from './ports.js';
 import { toTaskView, type TaskView } from './task-view.js';
-
-/** Quantos dias antes do prazo a tarefa entra em "A vencer". */
-const UPCOMING_DAYS = 3;
 
 export class ReadTasks {
   constructor(private readonly deps: { unitOfWork: TarefasUnitOfWork; clock: Clock }) {}

@@ -5,6 +5,7 @@ import { DispatchReminder } from '../modules/avisos/application/dispatch-reminde
 import { PurgeOldNotices } from '../modules/avisos/application/purge-old-notices.js';
 import { PurgeExpired } from '../modules/contas/application/purge-expired.js';
 import { MaintainTasks } from '../modules/tarefas/application/maintain-tasks.js';
+import { SendDigest } from '../modules/tarefas/application/send-digest.js';
 import { after, DAY, HOUR, SECOND, type Clock } from '../shared/clock.js';
 import type { Env } from '../shared/config/env.js';
 import { OutboxProcessor } from '../shared/outbox/outbox-processor.js';
@@ -36,6 +37,7 @@ export class WorkRunner implements OnApplicationShutdown {
     @Inject(PurgeExpired) private readonly expired: PurgeExpired,
     @Inject(PurgeOldNotices) private readonly oldNotices: PurgeOldNotices,
     @Inject(MaintainTasks) private readonly tasks: MaintainTasks,
+    @Inject(SendDigest) private readonly digest: SendDigest,
   ) {}
 
   start(): void {
@@ -60,8 +62,11 @@ export class WorkRunner implements OnApplicationShutdown {
     this.scanAgain(0);
   }
 
-  /** Uma passada completa: primeiro os lembretes, que geram envios, depois os envios. */
+  /** Uma passada completa: primeiro o resumo e os lembretes, que geram envios, depois os envios. */
   async scan(): Promise<void> {
+    for (const person of await this.digest.due()) {
+      await this.guard('Resumo não processado', this.digest.execute(person));
+    }
     for (const id of await this.reminders.dueIds()) {
       await this.guard('Lembrete não processado', this.reminders.execute(id));
     }

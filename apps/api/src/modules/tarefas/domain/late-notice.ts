@@ -1,7 +1,7 @@
 const LONGEST = 80;
 const SHOWN = 2;
 
-const shorten = (title: string) =>
+export const shorten = (title: string) =>
   title.length > LONGEST ? `${title.slice(0, LONGEST - 1).trimEnd()}…` : title;
 
 /** Um aviso só para todas as tarefas com o mesmo prazo. */
