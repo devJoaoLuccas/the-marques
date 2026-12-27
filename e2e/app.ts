@@ -58,11 +58,18 @@ export class Person {
     await this.click('Entrar');
   }
 
+  /** A pergunta do ícone, que só aparece no primeiro acesso. */
+  async skipAvatar() {
+    await expect(this.heading('Escolha seu ícone')).toBeVisible();
+    await this.click('Pular por enquanto');
+  }
+
   /** Conta nova, já dentro do app. */
   async enter(name?: string) {
     await this.signUp(name);
     await this.confirm();
     await this.signIn();
+    await this.skipAvatar();
     await expect(this.heading('Hoje')).toBeVisible();
   }
 }

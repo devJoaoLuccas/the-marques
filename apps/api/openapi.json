@@ -1132,6 +1132,9 @@
               "cara-de-barro"
             ]
           },
+          "askAvatar": {
+            "type": "boolean"
+          },
           "signInMethods": {
             "type": "array",
             "items": {
@@ -1149,6 +1152,7 @@
           "email",
           "timezone",
           "avatar",
+          "askAvatar",
           "signInMethods"
         ],
         "additionalProperties": false

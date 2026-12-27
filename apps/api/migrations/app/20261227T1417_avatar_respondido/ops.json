@@ -1,0 +1,72 @@
+[
+  {
+    "id": "column.public.preference.avatar_answered",
+    "label": "Add column \"avatar_answered\" to \"preference\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "avatar_answered",
+        "table": "preference"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"avatar_answered\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "avatar_answered"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"avatar_answered\" on \"preference\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"avatar_answered\"",
+        "sql": "ALTER TABLE \"public\".\"preference\" ADD COLUMN \"avatar_answered\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"avatar_answered\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "avatar_answered"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"avatar_answered\" on \"preference\""
+        }
+      },
+      {
+        "description": "verify column \"avatar_answered\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "avatar_answered",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"avatar_answered\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "preference",
+          "avatar_answered",
+          "NO"
+        ]
+      }
+    ]
+  }
+]

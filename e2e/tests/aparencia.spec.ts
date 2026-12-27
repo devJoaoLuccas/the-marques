@@ -33,6 +33,15 @@ test('telas de conta são acessíveis e cabem na tela', async ({ ana, page }) =>
   }
 });
 
+test('a escolha do ícone é acessível e cabe na tela', async ({ ana, page }) => {
+  await ana.signUp();
+  await ana.confirm();
+  await ana.signIn();
+  await expect(ana.heading('Escolha seu ícone')).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSideScroll(page);
+});
+
 for (const theme of ['Escuro', 'Claro']) {
   test(`telas do app são acessíveis no tema ${theme.toLowerCase()}`, async ({ ana, page }) => {
     await ana.enter();

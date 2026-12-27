@@ -109,6 +109,17 @@ describe('criar conta', () => {
     expect((await ana.patch('/me', { avatar: null }).expect(200)).body.avatar).toBeNull();
   });
 
+  it('pergunta o ícone até a pessoa escolher ou pular', async () => {
+    const ana = await app.person();
+    expect((await ana.get('/me')).body.askAvatar).toBe(true);
+    expect((await ana.patch('/me', { name: 'Ana Maria' }).expect(200)).body.askAvatar).toBe(true);
+    expect((await ana.patch('/me', { avatar: null }).expect(200)).body.askAvatar).toBe(false);
+
+    const bia = await app.person();
+    const chosen = await bia.patch('/me', { avatar: 'batman' }).expect(200);
+    expect(chosen.body).toMatchObject({ avatar: 'batman', askAvatar: false });
+  });
+
   it('aponta cada campo inválido no mesmo formato de erro', async () => {
     const answer = await app
       .visitor()
