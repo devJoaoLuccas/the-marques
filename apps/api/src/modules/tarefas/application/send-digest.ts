@@ -1,8 +1,8 @@
 import type { Clock } from '../../../shared/clock.js';
-import { compose } from '../../../shared/mail/compose.js';
 import { addDays, todayIn, type Day } from '../domain/day.js';
 import { deadlineOf } from '../domain/deadline.js';
 import { digestAt, digestOf, UPCOMING_DAYS } from '../domain/digest.js';
+import { digestEmail } from './digest-email.js';
 import type { DigestUnitOfWork, Task } from './ports.js';
 
 /** Um e-mail por dia, às 8h de cada pessoa, com o que vence e o que atrasou. */
@@ -46,14 +46,7 @@ export class SendDigest {
         day,
       );
       if (!digest) return;
-      const message = compose(person.email, digest.subject, {
-        title: `Olá, ${person.name}`,
-        paragraphs: ['Este é o resumo das suas tarefas.'],
-        sections: digest.sections,
-        action: { label: 'Abrir o The Marques', url: appUrl },
-        closing:
-          'O resumo sai uma vez por dia, às 8h, só quando há algo a avisar. Para desligar, abra Ajustes no app.',
-      });
+      const message = digestEmail(person, digest, day, appUrl);
       await stores.send(message, clock.now());
     });
   }

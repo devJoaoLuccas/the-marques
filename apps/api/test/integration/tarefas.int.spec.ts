@@ -509,11 +509,14 @@ describe('resumo por e-mail', () => {
     // O e-mail viaja com o fim de linha do SMTP.
     const text = mail?.text.replaceAll('\r\n', '\n');
     expect(text).toContain('Vence hoje:\n- De hoje\n');
-    expect(text).toContain('A vencer:\n- Em <dois> dias (vence em 2 dias)');
+    expect(text).toContain('A vencer:\n- Em <dois> dias (em 2 dias)');
     expect(text).toContain(
-      `Atrasadas:\n- Atrasada (prazo ${yesterday.slice(8)}/${yesterday.slice(5, 7)})`,
+      `Atrasadas:\n- Atrasada (${yesterday.slice(8)}/${yesterday.slice(5, 7)})`,
     );
     expect(mail?.html).not.toContain('<dois>');
+    const shown = [...(mail?.html.matchAll(/cid:([^"]+)/g) ?? [])].map(([, cid]) => cid);
+    expect(shown).toHaveLength(5);
+    expect(mail?.images.toSorted()).toEqual(shown.toSorted());
     expect(text).not.toMatch(/Longe|Sem prazo|Feita/);
     expect(await digests(ana)).toHaveLength(1);
     goTo(morning(addDays(day, 1)));

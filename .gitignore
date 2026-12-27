@@ -17,3 +17,4 @@ test-results/
 apps/web/public/avatares/
 apps/web/public/categorias/fotos/
 apps/api/assets/pdf/fotos/
+apps/api/assets/email/fotos/
