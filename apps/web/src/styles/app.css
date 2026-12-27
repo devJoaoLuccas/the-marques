@@ -330,3 +330,177 @@ select.input {
   font-size: 14px;
   font-weight: 400;
 }
+
+/* Tarefas */
+.toast-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+dialog.dialog.dialog {
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow-y: auto;
+}
+.sidebar-add {
+  margin-top: var(--space-4);
+}
+@container app (min-width: 900px) {
+  .is-collapsed .sidebar-add {
+    padding: 0;
+  }
+  .is-collapsed .sidebar-add > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.bottom-nav {
+  z-index: 2;
+}
+textarea.input {
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+.input:disabled {
+  opacity: 0.6;
+}
+.form,
+.form-row {
+  display: grid;
+  gap: var(--space-4);
+}
+.form-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+.choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choices legend {
+  padding: 0 0 var(--space-1);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.choices .button[aria-pressed='true'] {
+  background: var(--accent-nightwing);
+  color: var(--text-on-accent);
+}
+.day-heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.week {
+  /* Segura dentro dela os textos só para leitor de tela, que são absolutos. */
+  position: relative;
+  grid-template-columns: 64px repeat(7, minmax(116px, 1fr));
+}
+.week .week-period {
+  position: sticky;
+  left: 0;
+  margin-right: calc(-1 * var(--space-2));
+  z-index: 1;
+  background: var(--bg-canvas);
+}
+button.task-mini {
+  width: 100%;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+button.task-mini.is-lifted,
+.cal-event.is-lifted {
+  opacity: 0.4;
+}
+button.task-mini.is-reverted {
+  animation: shake 300ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  button.task-mini.is-reverted,
+  .task.is-reverted {
+    animation: none;
+  }
+}
+.task-mini .value {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+.undated {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-2);
+  min-height: 60px;
+  padding: var(--space-2);
+  border: 1px dashed var(--border-control);
+  border-radius: var(--radius-lg);
+}
+.undated.is-target,
+.cal td.is-target {
+  background: var(--nightwing-soft);
+  outline: 2px dashed var(--accent-nightwing);
+  outline-offset: -2px;
+}
+@container app (max-width: 899px) {
+  .toolbar-add {
+    gap: 0;
+    width: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+}
+.cal-event {
+  --type: var(--accent-nightwing);
+}
+.cal-event.is-late {
+  --type: var(--accent-robin);
+}
+.cal-event.is-done {
+  --type: var(--accent-emerald);
+}
+.cal-event.is-done .title {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+.cal-event .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  color: var(--accent-robin);
+}
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-3);
+}
+.project-card {
+  color: inherit;
+  text-decoration: none;
+}
+.project-card:hover {
+  border-color: var(--accent-nightwing);
+}
+.project-card .body-strong,
+.plain-list .body-strong {
+  overflow-wrap: anywhere;
+}
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

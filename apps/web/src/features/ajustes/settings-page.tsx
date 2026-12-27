@@ -7,6 +7,7 @@ import { Panel, Screen } from '../../shared/ui/screen';
 import { PushPanel } from '../avisos/push-panel';
 import { useAskSignOut } from '../contas/sign-out';
 import { ModulesPanel } from '../modulos/modules-panel';
+import { DayPeriodsPanel } from './day-periods-panel';
 import { DevicesPanel } from './devices-panel';
 import { isInstalled, isIos, useInstallPrompt } from './install';
 
@@ -16,6 +17,7 @@ export function SettingsPage() {
       <div className="panel-grid is-wide">
         <div className="panel-grid">
           <ModulesPanel />
+          <DayPeriodsPanel />
           <PushPanel />
           <InstallPanel />
           <ThemePanel />

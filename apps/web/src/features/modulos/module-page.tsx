@@ -1,14 +1,21 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { EmptyState, Screen } from '../../shared/ui/screen';
 import { useMe } from '../contas/session';
 import type { AppModule } from './modules';
 
-export function ModulePage({ module: { id, title, icon, soon } }: { module: AppModule }) {
+interface Props {
+  module: AppModule;
+  /** A tela do módulo. Sem ela, o módulo ainda está por vir. */
+  children?: ReactNode;
+}
+
+export function ModulePage({ module: { id, title, icon, soon = '' }, children }: Props) {
   const { modules } = useMe();
   return (
     <Screen title={title}>
       {modules.includes(id) ? (
-        <EmptyState icon={icon} title="Em breve" text={soon} />
+        (children ?? <EmptyState icon={icon} title="Em breve" text={soon} />)
       ) : (
         <EmptyState
           icon={icon}

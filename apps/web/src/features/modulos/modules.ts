@@ -17,7 +17,8 @@ export interface AppModule {
   icon: IconDefinition;
   /** O que o módulo faz, em poucas palavras. */
   about: string;
-  soon: string;
+  /** O que dizer enquanto o módulo não fica pronto. */
+  soon?: string;
 }
 
 export const MODULES: AppModule[] = [
@@ -27,7 +28,6 @@ export const MODULES: AppModule[] = [
     title: 'Tarefas',
     about: 'Tarefas do dia, projetos e lembretes',
     icon: faListCheck,
-    soon: 'É o próximo módulo: tarefas por período do dia, projetos e lembretes.',
   },
   {
     id: 'habitos',

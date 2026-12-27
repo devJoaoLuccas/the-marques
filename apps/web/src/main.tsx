@@ -17,9 +17,16 @@ listenForInstall();
 const root = document.getElementById('root');
 if (!root) throw new Error('Falta o elemento #root no index.html.');
 
+const client = createQueryClient();
+
 createRoot(root).render(
   <StrictMode>
-    <PersistQueryClientProvider client={createQueryClient()} persistOptions={persistOptions}>
+    <PersistQueryClientProvider
+      client={client}
+      persistOptions={persistOptions}
+      // Os dados guardados servem para abrir na hora e ler sem internet. A API sempre confirma.
+      onSuccess={() => client.invalidateQueries()}
+    >
       <ToastProvider>
         <GateProvider>
           <RouterProvider router={router} />

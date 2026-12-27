@@ -18,6 +18,7 @@ const me = {
   askAvatar: false,
   modules: all,
   askModules: false,
+  dayPeriods: { morningEnd: '12:00', afternoonEnd: '18:00' },
   signInMethods: [],
 };
 const routes = [

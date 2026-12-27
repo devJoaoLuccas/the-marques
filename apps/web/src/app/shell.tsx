@@ -5,6 +5,7 @@ import {
   faChevronRight,
   faEllipsis,
   faGear,
+  faPlus,
   faSun,
   faWifi,
   type IconDefinition,
@@ -14,6 +15,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useNoticeSync, useNotices } from '../features/avisos/notices';
 import { useMe } from '../features/contas/session';
 import { MODULES } from '../features/modulos/modules';
+import { TaskActionsProvider } from '../features/tarefas/task-actions';
+import { useTaskActions } from '../features/tarefas/task-actions-context';
 import { timeText } from '../shared/lib/dates';
 import { useLastUpdate, useOnline } from '../shared/lib/hooks';
 import { useMenuCollapsed } from '../shared/lib/menu';
@@ -33,11 +36,13 @@ const NOTICES: Item = { path: '/avisos', title: 'Avisos', icon: faBell };
 const SETTINGS: Item = { path: '/ajustes', title: 'Ajustes', icon: faGear };
 const MORE: Item = { path: '/mais', title: 'Mais', icon: faEllipsis };
 
-/** Os módulos escolhidos. No celular cabem três na barra, e o restante fica em Mais. */
+/** Os módulos escolhidos. No celular cabem dois na barra, com o botão de criar no meio. */
 function useMyModules() {
   const { modules } = useMe();
   const mine = MODULES.filter(({ id }) => modules.includes(id));
-  return { mine, inBar: mine.slice(0, 3), inMore: mine.slice(3) };
+  const canAdd = modules.includes('tarefas');
+  const fits = canAdd ? 2 : 3;
+  return { mine, canAdd, inBar: mine.slice(0, fits), inMore: mine.slice(fits) };
 }
 
 interface NavItemProps {
@@ -67,9 +72,16 @@ function NavItem({ item, count = 0, iconOnly = false }: NavItemProps) {
   );
 }
 
-export function Shell() {
+export const Shell = () => (
+  <TaskActionsProvider>
+    <Frame />
+  </TaskActionsProvider>
+);
+
+function Frame() {
   useNoticeSync();
-  const { mine, inBar } = useMyModules();
+  const { mine, inBar, canAdd } = useMyModules();
+  const { create } = useTaskActions();
   const unread = useNotices().data?.unread ?? 0;
   const [collapsed, toggleMenu] = useMenuCollapsed();
   const { pathname } = useLocation();
@@ -94,6 +106,17 @@ export function Shell() {
         {[TODAY, ...mine].map((item) => (
           <NavItem key={item.path} item={item} iconOnly={collapsed} />
         ))}
+        {canAdd && (
+          <button
+            type="button"
+            className="button button-primary sidebar-add"
+            title={collapsed ? 'Nova tarefa' : undefined}
+            onClick={() => create()}
+          >
+            <Icon icon={faPlus} />
+            <span>Nova tarefa</span>
+          </button>
+        )}
         <span className="spacer" />
         <button
           type="button"
@@ -114,7 +137,20 @@ export function Shell() {
         </main>
       </div>
       <nav className="bottom-nav" aria-label="Principal">
-        {[TODAY, ...inBar, MORE].map((item) => (
+        {[TODAY, ...inBar.slice(0, 1)].map((item) => (
+          <NavItem key={item.path} item={item} />
+        ))}
+        {canAdd && (
+          <button
+            type="button"
+            className="nav-add"
+            aria-label="Nova tarefa"
+            onClick={() => create()}
+          >
+            <Icon icon={faPlus} />
+          </button>
+        )}
+        {[...inBar.slice(1), MORE].map((item) => (
           <NavItem key={item.path} item={item} />
         ))}
       </nav>

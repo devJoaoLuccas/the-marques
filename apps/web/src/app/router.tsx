@@ -95,7 +95,13 @@ export const router = createBrowserRouter([
                     element: <Shell />,
                     children: [
                       { index: true, element: <TodayPage /> },
-                      ...MODULES.map((module) => ({
+                      {
+                        path: 'tarefas',
+                        lazy: async () => ({
+                          Component: (await import('../features/tarefas/tasks-page')).TasksPage,
+                        }),
+                      },
+                      ...MODULES.filter(({ id }) => id !== 'tarefas').map((module) => ({
                         path: module.path.slice(1),
                         element: <ModulePage module={module} />,
                       })),
