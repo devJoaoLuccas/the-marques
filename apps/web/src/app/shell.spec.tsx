@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderApp, stubApi } from '../../test/render-app';
 import { RequireSession } from '../features/contas/routes';
@@ -18,10 +18,23 @@ const routes = [
     element: <RequireSession />,
     children: [{ element: <Shell />, children: [{ path: '*', element: <h1>Hoje</h1> }] }],
   },
+  { path: '/entrar', element: <h1>Entrar</h1> },
 ];
-const open = () => {
-  stubApi({ 'GET /me': { body: me }, 'GET /notices': { body: { items: [], unread: 0 } } });
-  return renderApp(routes, '/');
+const open = (path = '/') => {
+  // O jsdom não tem popover nem janela modal.
+  Object.assign(HTMLElement.prototype, { hidePopover: () => undefined });
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close: () => undefined,
+  });
+  const calls = stubApi({
+    'POST /auth/sign-out': { status: 204 },
+    'GET /me': { body: me },
+    'GET /notices': { body: { items: [], unread: 0 } },
+  });
+  return { calls, ...renderApp(routes, path) };
 };
 
 describe('menu lateral', () => {
@@ -39,9 +52,56 @@ describe('menu lateral', () => {
     expect(screen.getByRole('button', { name: 'Recolher menu' })).toBeTruthy();
   });
 
+  it('põe os avisos antes de Hoje e o recolher logo acima da pessoa', async () => {
+    open();
+    const button = await screen.findByRole('button', { name: 'Recolher menu' });
+    const sidebar = button.closest('nav');
+    if (!sidebar) throw new Error('O botão saiu do menu lateral.');
+    expect(within(sidebar).getAllByRole('link')[1]?.textContent).toBe('Avisos');
+    expect(within(sidebar).getAllByRole('link')[2]?.textContent).toBe('Hoje');
+    expect(button.nextElementSibling?.className).toBe('person');
+    // Ajustes fica só nas opções da pessoa.
+    expect(within(sidebar).queryByRole('link', { name: 'Ajustes' })).toBeNull();
+  });
+
+  it('volta para Hoje pelo símbolo do Robin', async () => {
+    const { user, router } = open('/agenda');
+    await user.click(await screen.findByRole('link', { name: 'The Marques' }));
+    expect(router.state.location.pathname).toBe('/');
+  });
+
   it('lembra a escolha neste aparelho', async () => {
     localStorage.setItem('marques:menu', 'recolhido');
     open();
     expect(await screen.findByRole('button', { name: 'Abrir menu' })).toBeTruthy();
+  });
+});
+
+describe('opções da pessoa', () => {
+  const signOuts = (calls: { route: string }[]) =>
+    calls.filter((c) => c.route === 'POST /auth/sign-out').length;
+
+  it('só sai depois de confirmar', async () => {
+    const { user, calls } = open();
+    const leave = await screen.findByRole('button', { name: 'Sair do aplicativo', hidden: true });
+    await user.click(leave);
+    await user.click(screen.getByRole('button', { name: 'Ficar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(signOuts(calls)).toBe(0);
+
+    await user.click(leave);
+    expect(screen.getByRole('dialog', { name: 'Sair do aplicativo?' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Sair' }));
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeTruthy();
+    expect(signOuts(calls)).toBe(1);
+  });
+
+  it.each([
+    ['Perfil', '/perfil'],
+    ['Ajustes', '/ajustes'],
+  ])('leva a %s', async (name, path) => {
+    const { user, router } = open();
+    await user.click(await screen.findByRole('link', { name, hidden: true }));
+    expect(router.state.location.pathname).toBe(path);
   });
 });

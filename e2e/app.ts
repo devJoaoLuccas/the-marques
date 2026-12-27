@@ -61,7 +61,10 @@ export class Person {
   /** A pergunta do ícone, que só aparece no primeiro acesso. */
   async skipAvatar() {
     await expect(this.heading('Escolha seu ícone')).toBeVisible();
+    // Abrir outra tela antes de a resposta ser gravada faria a pergunta voltar.
+    const saved = this.page.waitForResponse((r) => r.request().method() === 'PATCH' && r.ok());
     await this.click('Pular por enquanto');
+    await saved;
   }
 
   /** Conta nova, já dentro do app. */

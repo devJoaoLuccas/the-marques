@@ -10,16 +10,16 @@ import {
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
 import { useEffect, useRef } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useNoticeSync, useNotices } from '../features/avisos/notices';
 import { useMe } from '../features/contas/session';
-import { Avatar } from '../features/perfil/avatar';
 import { MODULES } from '../features/modulos/modules';
 import { timeText } from '../shared/lib/dates';
 import { useLastUpdate, useOnline } from '../shared/lib/hooks';
 import { useMenuCollapsed } from '../shared/lib/menu';
 import { Icon } from '../shared/ui/icon';
 import { Screen } from '../shared/ui/screen';
+import { PersonMenu } from './person-menu';
 
 interface Item {
   path: string;
@@ -62,16 +62,6 @@ function NavItem({ item, count = 0, iconOnly = false }: NavItemProps) {
   );
 }
 
-function Person() {
-  const me = useMe();
-  return (
-    <div className="person">
-      <Avatar person={me} />
-      <span>{me.name}</span>
-    </div>
-  );
-}
-
 export function Shell() {
   useNoticeSync();
   const unread = useNotices().data?.unread ?? 0;
@@ -89,20 +79,18 @@ export function Shell() {
   return (
     <div className={`shell ${collapsed ? 'is-collapsed' : ''}`.trim()}>
       <nav className="sidebar" aria-label="Principal">
-        <div className="screen-title brand">
+        <Link className="screen-title brand" to="/" title="Ir para Hoje">
           <img className="mark-r" alt="" src="/simbolos/r-512.png" />
           <span className="title-section">The Marques</span>
-        </div>
+        </Link>
+        <NavItem item={NOTICES} count={unread} iconOnly={collapsed} />
         {[TODAY, ...MODULES].map((item) => (
           <NavItem key={item.path} item={item} iconOnly={collapsed} />
         ))}
         <span className="spacer" />
-        <Person />
-        <NavItem item={NOTICES} count={unread} iconOnly={collapsed} />
-        <NavItem item={SETTINGS} iconOnly={collapsed} />
         <button
           type="button"
-          className="nav-item nav-toggle"
+          className="nav-item nav-button"
           aria-expanded={!collapsed}
           title={collapsed ? 'Abrir menu' : undefined}
           onClick={toggleMenu}
@@ -110,6 +98,7 @@ export function Shell() {
           <Icon icon={collapsed ? faAnglesRight : faAnglesLeft} />
           <span>{collapsed ? 'Abrir menu' : 'Recolher menu'}</span>
         </button>
+        <PersonMenu />
       </nav>
       <div>
         <OfflineBanner />
@@ -151,7 +140,7 @@ export function MorePage() {
   const unread = useNotices().data?.unread ?? 0;
   return (
     <Screen title="Mais">
-      <Person />
+      <PersonMenu />
       <ul className="plain-list card">
         {INSIDE_MORE.map((item) => (
           <li key={item.path}>

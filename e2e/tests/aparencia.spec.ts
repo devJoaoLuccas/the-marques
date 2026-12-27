@@ -51,6 +51,7 @@ for (const theme of ['Escuro', 'Claro']) {
       ['/', 'Hoje'],
       ['/tarefas', 'Tarefas'],
       ['/avisos', 'Avisos'],
+      ['/perfil', 'Perfil'],
       ['/ajustes', 'Ajustes'],
       ['/sobre', 'Sobre'],
       ['/mais', 'Mais'],
