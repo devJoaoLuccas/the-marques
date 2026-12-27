@@ -64,8 +64,8 @@ test('cria, conclui, exclui e recupera uma tarefa', async ({ ana, page }) => {
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Concluir Pagar a luz' })).toBeChecked();
 
-  await ana.click('Mover ou editar Pagar a luz');
-  await ana.click('Excluir');
+  await ana.click('Opções de Pagar a luz');
+  await page.getByRole('menuitem', { name: 'Excluir' }).click();
   await ana.click('Excluir tarefa');
   await expect(page.getByText('A tarefa foi para a lixeira.')).toBeVisible();
   await expect(page.getByText('Nada planejado para hoje.')).toBeVisible();
@@ -98,12 +98,22 @@ test('replaneja arrastando, e volta ao lugar se não salvar', async ({ ana, page
   await expect(slots(page, 'manhã').nth(2).getByText('Ligar para o banco')).toBeVisible();
 });
 
-test('replaneja pelo menu e pelo teclado', async ({ ana, page }) => {
+test('replaneja pela edição e pelo teclado', async ({ ana, page }) => {
   await ana.enter();
   await ana.open('/tarefas', 'Tarefas');
   await create(ana, 'Estudar');
-  await main(page).getByRole('button', { name: 'Estudar' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Hoje' }).click();
+  const task = main(page).getByRole('button', { name: /^Estudar/ });
+  await task.click();
+  const menu = page.getByRole('menu', { name: 'Estudar' });
+  await expect(menu.getByRole('menuitem')).toHaveText(['Ver detalhes', 'Editar', 'Excluir']);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(task).toBeFocused();
+  await task.click();
+  await menu.getByRole('menuitem', { name: 'Editar' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Editar tarefa' });
+  await pickToday(page, dialog);
+  await dialog.getByRole('button', { name: 'Salvar tarefa' }).click();
   await expect(slots(page, 'dia todo').getByText('Estudar')).toBeVisible();
   await page.waitForLoadState('networkidle');
 
@@ -151,7 +161,7 @@ test('organiza por categoria e mostra o que foi feito', async ({ ana, page }) =>
   await ana.click('Nova subcategoria em Trabalho');
   await page.getByLabel('Nome da subcategoria').fill('Reuniões');
   await ana.click('Criar subcategoria');
-  await expect(page.getByRole('button', { name: 'Editar Reuniões' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reuniões' })).toBeVisible();
 
   await ana.open('/tarefas?ver=mes', 'Tarefas');
   await create(ana, 'Alinhar o projeto', async (form) => {
@@ -164,10 +174,14 @@ test('organiza por categoria e mostra o que foi feito', async ({ ana, page }) =>
 
   await ana.open('/tarefas/categorias', 'Categorias');
   await expect(page.getByText('100%').first()).toBeVisible();
-  await ana.click('Excluir Reuniões');
-  await ana.click('Excluir subcategoria');
-  await expect(page.getByText('Subcategoria excluída.')).toBeVisible();
-  await expect(page.getByText('100%')).toHaveCount(1);
+  // Com o histórico dela, a subcategoria só pode ser inativada.
+  await main(page).getByRole('button', { name: 'Reuniões' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Excluir/ })).toBeDisabled();
+  await page.getByRole('menuitem', { name: 'Inativar' }).click();
+  await ana.click('Inativar');
+  await expect(page.getByText('Subcategoria inativada.')).toBeVisible();
+  await expect(main(page).getByRole('button', { name: 'Reuniões Inativa' })).toBeVisible();
+  await expect(page.getByText('100%').first()).toBeVisible();
 });
 
 test('cada pessoa só vê as próprias tarefas', async ({ ana, page, browser }) => {
@@ -203,8 +217,8 @@ test('edita uma tarefa que se repete, só nela ou também nas próximas', async 
     await form.getByLabel('Repetir').selectOption('daily');
   });
   const edit = async (from: string, to: string, scope: string) => {
-    await ana.click(`Mover ou editar ${from}`);
-    await ana.click('Editar');
+    await ana.click(`Opções de ${from}`);
+    await page.getByRole('menuitem', { name: 'Editar' }).click();
     const form = page.getByRole('dialog', { name: 'Editar tarefa' });
     await form.getByRole('button', { name: scope }).click();
     await form.getByLabel('O que precisa ser feito').fill(to);

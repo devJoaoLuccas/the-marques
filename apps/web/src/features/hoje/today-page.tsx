@@ -63,20 +63,20 @@ function TasksToday() {
   const now = useNow();
   const query = useToday();
   const date = query.data?.date ?? '';
-  // Uma atrasada que acabou de ser concluída fica na lista até a tela atualizar.
-  const late = useShown(query.data?.late ?? [], (task) => task.date !== null && task.date < date);
+  // Uma pendente que acabou de ser concluída fica na lista até a tela atualizar.
+  const pending = useShown(query.data?.pending ?? [], (task) => task.date !== date);
   const today = useShown(query.data?.tasks ?? [], (task) => task.date === date);
   const retry = () => void query.refetch();
   if (query.isPending) return <LoadingList label="Carregando o seu dia" onRetry={retry} />;
   if (!query.data) return <LoadError error={query.error} onRetry={retry} />;
-  const lateCount = [...late, ...today].filter((task) => isLate(task, now)).length;
+  const lateCount = [...pending, ...today].filter((task) => isLate(task, now)).length;
   return (
     <>
       <DayBar text={summary(today, lateCount)} />
-      {late.length > 0 && (
+      {pending.length > 0 && (
         <section className="section">
-          <h2 className="title-section">De dias anteriores</h2>
-          <TaskList tasks={late} withDate />
+          <h2 className="title-section">Pendentes</h2>
+          <TaskList tasks={pending} withDate />
         </section>
       )}
       <section className="section">

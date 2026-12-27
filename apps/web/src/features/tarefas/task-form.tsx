@@ -29,7 +29,7 @@ type Props = { onClose: () => void } & (
 );
 
 interface Form extends Record<
-  'title' | 'notes' | 'projectId' | 'categoryId' | 'date' | 'time',
+  'title' | 'notes' | 'projectId' | 'categoryId' | 'date' | 'dueDate' | 'time',
   string
 > {
   period: Period | '';
@@ -38,7 +38,14 @@ interface Form extends Record<
 }
 
 const initial = (task: Task | undefined, at: NewTaskAt = {}): Form => {
-  const empty = { title: '', notes: '', projectId: null, categoryId: null, repeat: null };
+  const empty = {
+    title: '',
+    notes: '',
+    projectId: null,
+    categoryId: null,
+    dueDate: null,
+    repeat: null,
+  };
   const from = task ?? { ...empty, ...NO_PLAN, ...at };
   return {
     title: from.title,
@@ -46,6 +53,7 @@ const initial = (task: Task | undefined, at: NewTaskAt = {}): Form => {
     projectId: from.projectId ?? '',
     categoryId: from.categoryId ?? '',
     date: from.date ?? '',
+    dueDate: from.dueDate ?? '',
     period: from.period ?? '',
     time: from.time ?? '',
     frequency: from.repeat?.frequency ?? '',
@@ -100,6 +108,7 @@ export function TaskForm({ task, at, onClose }: Props) {
       projectId: form.projectId || null,
       categoryId: form.categoryId || null,
       date: form.date || null,
+      dueDate: form.dueDate || null,
       period: form.time ? null : form.period || null,
       time: form.time || null,
       repeat: form.frequency
@@ -146,6 +155,17 @@ export function TaskForm({ task, at, onClose }: Props) {
             error={errorOf('date')}
             onChange={(date) => set(date ? { date } : { date, period: '', time: '' })}
           />
+          <DateField
+            label="Prazo"
+            // Sem um prazo escolhido, vale o dia.
+            value={form.dueDate || form.date}
+            today={today}
+            empty="Sem prazo"
+            clearable={form.dueDate !== ''}
+            error={errorOf('dueDate')}
+            hint={form.date && !form.dueDate ? 'Igual ao dia.' : undefined}
+            onChange={(day) => set({ dueDate: day === form.date ? '' : day })}
+          />
           <Field
             label="Horário"
             type="time"
@@ -186,14 +206,16 @@ export function TaskForm({ task, at, onClose }: Props) {
             onChange={(e) => set({ categoryId: e.target.value })}
           >
             <option value="">Sem categoria</option>
-            {categories.map(({ id, name, subcategories }) => (
+            {categories.map(({ id, name, active, subcategories }) => (
               <Fragment key={id}>
-                <option value={id}>{name}</option>
-                {subcategories.map((sub) => (
-                  <option key={sub.id} value={sub.id}>
-                    {name} › {sub.name}
-                  </option>
-                ))}
+                {(active || id === task?.categoryId) && <option value={id}>{name}</option>}
+                {subcategories
+                  .filter((sub) => (active && sub.active) || sub.id === task?.categoryId)
+                  .map((sub) => (
+                    <option key={sub.id} value={sub.id}>
+                      {name} › {sub.name}
+                    </option>
+                  ))}
               </Fragment>
             ))}
           </SelectField>

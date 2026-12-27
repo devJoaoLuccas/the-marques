@@ -1,17 +1,25 @@
 import {
+  faBan,
   faChevronDown,
   faClock,
+  faEllipsisVertical,
+  faEye,
   faPen,
   faPlus,
+  faRotateLeft,
   faTag,
   faTrash,
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
-import { useState, type CSSProperties } from 'react';
+import { useCallback, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router';
 import { isDay, todayIn, type Day } from '../../shared/lib/day';
 import { useNow, useOnline } from '../../shared/lib/hooks';
+import { ActionMenu, type MenuAction } from '../../shared/ui/action-menu';
 import { Button } from '../../shared/ui/button';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
+import { Dialog } from '../../shared/ui/dialog';
+import { Facts } from '../../shared/ui/facts';
 import { Icon } from '../../shared/ui/icon';
 import { LoadingList } from '../../shared/ui/loading';
 import { EmptyState, LoadError } from '../../shared/ui/screen';
@@ -25,6 +33,7 @@ import {
   useDeleteCategory,
   useMetrics,
   useSaveCategory,
+  useSetCategoryActive,
   type Category,
   type CategoryMetric,
 } from './tasks';
@@ -93,7 +102,7 @@ function Numbers({ range: [from, to] }: { range: [Day, Day] }) {
           <span className="value-lg">{done}</span>
         </div>
         <div className="card stat">
-          <span className="muted">Planejadas e atrasadas</span>
+          <span className="muted">Atrasadas no período</span>
           <span className="value-lg">{late}</span>
         </div>
       </div>
@@ -164,24 +173,66 @@ function CategoryBar({ category, total }: { category: CategoryMetric; total: num
   );
 }
 
-interface Item {
-  id: string;
-  name: string;
+type Item = Omit<Category, 'subcategories'>;
+type Kind = 'details' | 'edit' | 'delete' | 'deactivate';
+/** Um item da lista. O `parent` só existe nas subcategorias. */
+interface Chosen {
+  item: Item;
+  parent?: Category | undefined;
 }
-type Open = { kind: 'new'; parent?: Item } | { kind: 'edit' | 'delete'; item: Item; sub: boolean };
+type Open =
+  | { kind: 'new'; parent?: Category }
+  | (Chosen & { kind: 'menu'; anchor: HTMLElement })
+  | (Chosen & { kind: Kind });
 
-/** Criar, mudar o nome e excluir categorias e subcategorias. */
+const inUse = ({ item, parent }: Chosen) => item.active && (parent?.active ?? true);
+
+/** Criar, mudar o nome, inativar e excluir categorias e subcategorias. */
 function Settings() {
   const query = useCategories();
   const online = useOnline();
   const toast = useToast();
-  // Fica aqui, e não na janela: ela já fechou quando a resposta chega.
+  // Ficam aqui, e não na janela: ela já fechou quando a resposta chega.
   const remove = useDeleteCategory();
+  const setActive = useSetCategoryActive();
   const [open, setOpen] = useState<Open>();
-  const close = () => setOpen(undefined);
+  const close = useCallback(() => setOpen(undefined), []);
   const retry = () => void query.refetch();
   if (query.isPending) return <LoadingList label="Carregando as categorias" onRetry={retry} />;
   if (!query.data) return <LoadError error={query.error} onRetry={retry} />;
+  const kindOf = ({ parent }: Chosen) => (parent ? 'Subcategoria' : 'Categoria');
+  const told = (text: string) => ({
+    onSuccess: () => toast('success', text),
+    onError: (error: Error) => toast('error', error.message),
+  });
+  const actionsOf = ({ item, parent }: Chosen): MenuAction[] => {
+    const chosen = { item, parent };
+    const show = (kind: Kind) => () => setOpen({ kind, ...chosen });
+    const activate = () =>
+      setActive.mutate({ id: item.id, active: true }, told(`${kindOf(chosen)} reativada.`));
+    // Dentro de uma categoria inativa, a subcategoria segue a de cima.
+    const change: MenuAction[] =
+      parent?.active === false
+        ? []
+        : [
+            item.active
+              ? { icon: faBan, label: 'Inativar', disabled: !online, run: show('deactivate') }
+              : { icon: faRotateLeft, label: 'Reativar', disabled: !online, run: activate },
+          ];
+    return [
+      { icon: faEye, label: 'Ver detalhes', run: show('details') },
+      { icon: faPen, label: 'Editar', disabled: !online, run: show('edit') },
+      ...change,
+      {
+        icon: faTrash,
+        label: 'Excluir',
+        danger: true,
+        disabled: !online || !item.canDelete,
+        ...(item.canDelete ? {} : { hint: 'Tem tarefas: só dá para inativar.' }),
+        run: show('delete'),
+      },
+    ];
+  };
   const add = (
     <Button
       icon={faPlus}
@@ -199,7 +250,7 @@ function Settings() {
         {query.data.length > 0 && add}
       </div>
       {query.data.length > 0 ? (
-        query.data.map((category) => (
+        inactiveLast(query.data).map((category) => (
           <CategoryItem key={category.id} category={category} onOpen={setOpen} />
         ))
       ) : (
@@ -211,20 +262,58 @@ function Settings() {
           {add}
         </EmptyState>
       )}
+      {open?.kind === 'menu' && (
+        <ActionMenu
+          label={open.item.name}
+          anchor={open.anchor}
+          actions={actionsOf(open)}
+          onClose={close}
+        />
+      )}
       {open?.kind === 'new' && <CategoryForm parent={open.parent} onClose={close} />}
-      {open?.kind === 'edit' && <CategoryForm item={open.item} sub={open.sub} onClose={close} />}
-      {open?.kind === 'delete' && (
-        <DeleteCategory
-          item={open.item}
-          sub={open.sub}
+      {open?.kind === 'details' && (
+        <CategoryDetails
+          {...open}
+          onEdit={() => setOpen({ ...open, kind: 'edit' })}
+          onClose={close}
+        />
+      )}
+      {open?.kind === 'edit' && (
+        <CategoryForm item={open.item} sub={Boolean(open.parent)} onClose={close} />
+      )}
+      {open?.kind === 'deactivate' && (
+        <ConfirmDialog
+          safe
+          icon={faBan}
+          title={`Inativar ${open.item.name}?`}
+          text="Ela sai das escolhas de novas tarefas. As tarefas e os números dela continuam, e você pode reativar quando quiser."
+          cancel="Cancelar"
+          confirm="Inativar"
           onClose={close}
           onConfirm={() => {
             close();
-            remove.mutate(open.item.id, {
-              onSuccess: () =>
-                toast('success', open.sub ? 'Subcategoria excluída.' : 'Categoria excluída.'),
-              onError: (error) => toast('error', error.message),
-            });
+            setActive.mutate(
+              { id: open.item.id, active: false },
+              told(`${kindOf(open)} inativada.`),
+            );
+          }}
+        />
+      )}
+      {open?.kind === 'delete' && (
+        <ConfirmDialog
+          icon={faTrash}
+          title={`Excluir ${open.item.name}?`}
+          text={
+            open.parent
+              ? 'Ela não tem tarefas. Não dá para desfazer.'
+              : 'Ela não tem tarefas. As subcategorias também são excluídas, e não dá para desfazer.'
+          }
+          cancel="Cancelar"
+          confirm={`Excluir ${kindOf(open).toLowerCase()}`}
+          onClose={close}
+          onConfirm={() => {
+            close();
+            remove.mutate(open.item.id, told(`${kindOf(open)} excluída.`));
           }}
         />
       )}
@@ -232,50 +321,30 @@ function Settings() {
   );
 }
 
-function CategoryItem({ category, onOpen }: { category: Category; onOpen: (open: Open) => void }) {
+const inactiveLast = <T extends { active: boolean }>(items: T[]) =>
+  [...items].sort((a, b) => Number(b.active) - Number(a.active));
+
+interface ItemProps {
+  category: Category;
+  onOpen: (open: Open) => void;
+}
+
+function CategoryItem({ category, onOpen }: ItemProps) {
   const online = useOnline();
   const { name, subcategories } = category;
   return (
-    <details className="cat" open>
-      <summary>
-        <span className="cat-icon">
-          <Icon icon={faTag} />
-        </span>
-        <span className="body-strong">{name}</span>
-        <Icon icon={faChevronDown} />
-      </summary>
+    <div className="card cat">
+      <CategoryRow item={category} onOpen={onOpen} />
       {subcategories.length > 0 && (
         <ul className="cat-subs">
-          {subcategories.map((sub) => (
+          {inactiveLast(subcategories).map((sub) => (
             <li key={sub.id}>
-              <span>{sub.name}</span>
-              <span>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Editar ${sub.name}`}
-                  title="Editar"
-                  disabled={!online}
-                  onClick={() => onOpen({ kind: 'edit', item: sub, sub: true })}
-                >
-                  <Icon icon={faPen} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button is-danger"
-                  aria-label={`Excluir ${sub.name}`}
-                  title="Excluir"
-                  disabled={!online}
-                  onClick={() => onOpen({ kind: 'delete', item: sub, sub: true })}
-                >
-                  <Icon icon={faTrash} />
-                </button>
-              </span>
+              <CategoryRow item={sub} parent={category} onOpen={onOpen} />
             </li>
           ))}
         </ul>
       )}
-      <div className="actions cat-actions">
+      {category.active && (
         <Button
           icon={faPlus}
           kind="soft"
@@ -286,34 +355,63 @@ function CategoryItem({ category, onOpen }: { category: Category; onOpen: (open:
         >
           Nova subcategoria
         </Button>
-        <Button
-          icon={faPen}
-          className="button-sm"
-          aria-label={`Editar ${name}`}
-          disabled={!online}
-          onClick={() => onOpen({ kind: 'edit', item: category, sub: false })}
-        >
+      )}
+    </div>
+  );
+}
+
+function CategoryRow({ onOpen, ...chosen }: Chosen & { onOpen: ItemProps['onOpen'] }) {
+  const { item, parent } = chosen;
+  return (
+    <button
+      type="button"
+      className={`cat-row ${inUse(chosen) ? '' : 'is-inactive'}`.trim()}
+      aria-haspopup="menu"
+      onClick={({ currentTarget }) => onOpen({ kind: 'menu', ...chosen, anchor: currentTarget })}
+    >
+      {!parent && (
+        <span className="cat-icon">
+          <Icon icon={faTag} />
+        </span>
+      )}
+      <span className={parent ? 'cat-name' : 'cat-name body-strong'}>{item.name}</span>
+      {!inUse(chosen) && <span className="badge">Inativa</span>}
+      <Icon icon={faEllipsisVertical} />
+    </button>
+  );
+}
+
+function CategoryDetails(props: Chosen & { onEdit: () => void; onClose: () => void }) {
+  const { item, parent, onEdit, onClose } = props;
+  const { data = [] } = useCategories();
+  const subs = data.find(({ id }) => id === item.id)?.subcategories.map(({ name }) => name) ?? [];
+  return (
+    <Dialog icon={faTag} title={item.name} onClose={onClose}>
+      <Facts
+        facts={[
+          ['Situação', inUse(props) ? 'Ativa' : 'Inativa'],
+          ['Categoria', parent?.name ?? null],
+          ['Subcategorias', parent ? null : subs.join(', ') || 'Nenhuma'],
+          ['Tarefas abertas', item.open],
+          ['Tarefas concluídas', item.done],
+        ]}
+      />
+      <div className="dialog-actions">
+        <Button icon={faXmark} onClick={onClose}>
+          Fechar
+        </Button>
+        <Button icon={faPen} onClick={onEdit}>
           Editar
         </Button>
-        <Button
-          icon={faTrash}
-          kind="danger"
-          className="button-sm"
-          aria-label={`Excluir ${name}`}
-          disabled={!online}
-          onClick={() => onOpen({ kind: 'delete', item: category, sub: false })}
-        >
-          Excluir
-        </Button>
       </div>
-    </details>
+    </Dialog>
   );
 }
 
 interface FormProps {
   item?: Item;
   sub?: boolean;
-  parent?: Item | undefined;
+  parent?: Category | undefined;
   onClose: () => void;
 }
 
@@ -337,25 +435,3 @@ function CategoryForm({ item, parent, sub = Boolean(parent), onClose }: FormProp
     />
   );
 }
-
-interface DeleteProps {
-  item: Item;
-  sub: boolean;
-  onConfirm: () => void;
-  onClose: () => void;
-}
-
-const DeleteCategory = ({ item, sub, ...actions }: DeleteProps) => (
-  <ConfirmDialog
-    icon={faTrash}
-    title={`Excluir ${item.name}?`}
-    text={
-      sub
-        ? 'As tarefas dela continuam, na categoria principal.'
-        : 'As subcategorias também são excluídas. As tarefas continuam, sem categoria.'
-    }
-    cancel="Cancelar"
-    confirm={sub ? 'Excluir subcategoria' : 'Excluir categoria'}
-    {...actions}
-  />
-);

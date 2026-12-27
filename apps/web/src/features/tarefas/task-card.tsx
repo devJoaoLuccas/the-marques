@@ -1,17 +1,19 @@
 import {
   faClock,
   faEllipsisVertical,
+  faFlag,
   faFolder,
   faPlus,
   faRepeat,
   faTag,
 } from '@fortawesome/free-solid-svg-icons';
+import { useRef } from 'react';
 import { shortDay, type Day } from '../../shared/lib/day';
 import { useNow, useOnline } from '../../shared/lib/hooks';
 import { Icon } from '../../shared/ui/icon';
 import { isLate, repeatName, SLOTS, slotName, inOrder } from './plan';
 import { useTaskActions } from './task-actions-context';
-import { useCategories, useProjects, type ShownTask } from './tasks';
+import { useCategoryName, useProjects, type ShownTask } from './tasks';
 
 interface Props {
   task: ShownTask;
@@ -24,9 +26,11 @@ export function TaskCard({ task, withDate = false }: Props) {
   const online = useOnline();
   const late = isLate(task, useNow());
   const project = useProjects().data?.find(({ id }) => id === task.projectId);
-  const category = useCategories()
-    .data?.flatMap((main) => [main, ...main.subcategories])
-    .find(({ id }) => id === task.categoryId);
+  const category = useCategoryName(task.categoryId);
+  const options = useRef<HTMLButtonElement>(null);
+  const showOptions = () => {
+    if (options.current && !task.saving) open(task, options.current);
+  };
   const state = [task.completedAt && 'is-done', late && 'is-late', task.reverted && 'is-reverted'];
   return (
     <li className={['task', ...state].filter(Boolean).join(' ')}>
@@ -41,7 +45,8 @@ export function TaskCard({ task, withDate = false }: Props) {
         />
         <span className="visually-hidden">Concluir {task.title}</span>
       </label>
-      <div className="task-body">
+      {/* Atalho do mouse e do toque. No teclado, o botão das opções faz o mesmo. */}
+      <div className="task-body" onClick={showOptions}>
         <span className="task-title">{task.title}</span>
         <span className="task-meta">
           {late && (
@@ -52,6 +57,12 @@ export function TaskCard({ task, withDate = false }: Props) {
           )}
           {withDate && task.date && <span>{shortDay(task.date)}</span>}
           {task.time && <span className="value">{task.time}</span>}
+          {task.dueDate && (
+            <span className="task-tag">
+              <Icon icon={faFlag} />
+              Prazo: {shortDay(task.dueDate)}
+            </span>
+          )}
           {project && (
             <span className="task-tag">
               <Icon icon={faFolder} />
@@ -63,7 +74,7 @@ export function TaskCard({ task, withDate = false }: Props) {
             <span className="task-tag">
               <Icon icon={faTag} />
               <span className="visually-hidden">Categoria: </span>
-              {category.name}
+              {category}
             </span>
           )}
           {task.repeat && (
@@ -75,12 +86,12 @@ export function TaskCard({ task, withDate = false }: Props) {
         </span>
       </div>
       <button
+        ref={options}
         type="button"
         className="icon-button"
-        aria-label={`Mover ou editar ${task.title}`}
-        onClick={() => {
-          if (!task.saving) open(task);
-        }}
+        aria-label={`Opções de ${task.title}`}
+        aria-haspopup="menu"
+        onClick={showOptions}
       >
         <Icon icon={faEllipsisVertical} />
       </button>

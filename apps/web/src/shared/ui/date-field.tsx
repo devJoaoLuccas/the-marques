@@ -30,6 +30,11 @@ interface Props {
   value: Day;
   today: Day;
   error?: string | undefined;
+  hint?: string | undefined;
+  /** O que mostrar sem um dia. */
+  empty?: string;
+  /** Falso quando o valor não foi escolhido aqui, e então não há o que limpar. */
+  clearable?: boolean;
   onChange: (day: Day) => void;
 }
 
@@ -37,8 +42,17 @@ interface Props {
  * Escolhe um dia em um calendário do próprio app. O popover do navegador fica acima da janela de
  * edição, fecha com Esc ou com um clique fora e devolve o foco ao botão.
  */
-export function DateField({ label, value, today, error, onChange }: Props) {
-  const { id, messageId } = useDescription(error);
+export function DateField({
+  label,
+  value,
+  today,
+  error,
+  hint,
+  empty = 'Sem dia',
+  clearable = value !== '',
+  onChange,
+}: Props) {
+  const { id, messageId } = useDescription(error, hint);
   const panelId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -102,7 +116,7 @@ export function DateField({ label, value, today, error, onChange }: Props) {
         id={id}
         className={`input date-button ${error ? 'is-invalid' : ''}`.trim()}
         aria-labelledby={`${id}-l ${id}`}
-        aria-describedby={error ? messageId : undefined}
+        aria-describedby={error || hint ? messageId : undefined}
         aria-haspopup="dialog"
         popoverTarget={panelId}
         onClick={() => {
@@ -110,10 +124,10 @@ export function DateField({ label, value, today, error, onChange }: Props) {
           setChoosingMonth(false);
         }}
       >
-        <span className={value ? '' : 'date-empty'}>{value ? fullDay(value) : 'Sem dia'}</span>
+        <span className={value ? '' : 'date-empty'}>{value ? fullDay(value) : empty}</span>
         <Icon icon={faCalendarDays} />
       </button>
-      {message(messageId, error, undefined)}
+      {message(messageId, error, hint)}
       <div
         ref={panel}
         id={panelId}
@@ -208,7 +222,7 @@ export function DateField({ label, value, today, error, onChange }: Props) {
           </table>
         )}
         <div className="date-actions">
-          <Button icon={faXmark} kind="ghost" disabled={!value} onClick={() => pick('')}>
+          <Button icon={faXmark} kind="ghost" disabled={!clearable} onClick={() => pick('')}>
             Limpar
           </Button>
           <Button icon={faCalendarDays} kind="soft" onClick={() => pick(today)}>

@@ -10,7 +10,7 @@ import { useMemo } from 'react';
 import { api, call } from '../../shared/api/api';
 import type { Day } from '../../shared/lib/day';
 import { useToast } from '../../shared/ui/toasts';
-import type { Plan, Task } from './plan';
+import { deadlineOf, type Plan, type Task } from './plan';
 
 export type Project = Schemas['Project'];
 export type Category = Schemas['Category'];
@@ -66,6 +66,12 @@ export const useCategories = () =>
     queryKey: [...tasksKey, 'categories'],
     queryFn: () => call(api.GET('/api/v1/task-categories')),
   });
+
+/** O nome de uma categoria ou subcategoria, inclusive das inativas. */
+export const useCategoryName = (id: string | null) =>
+  useCategories()
+    .data?.flatMap((main) => [main, ...main.subcategories])
+    .find((category) => category.id === id)?.name;
 
 export const useMetrics = (from: Day, to: Day) =>
   useQuery({
@@ -128,6 +134,15 @@ export const useSaveCategory = () =>
 export const useDeleteCategory = () =>
   useSave((id: string) => call(api.DELETE('/api/v1/task-categories/{id}', at(id))));
 
+export const useSetCategoryActive = () =>
+  useSave(({ id, active }: { id: string; active: boolean }) =>
+    call(
+      active
+        ? api.POST('/api/v1/task-categories/{id}/activate', at(id))
+        : api.POST('/api/v1/task-categories/{id}/deactivate', at(id)),
+    ),
+  );
+
 /** Uma mudança que a tela mostra antes de a API responder. */
 interface Change {
   task: Task;
@@ -174,9 +189,15 @@ export function useChangeTask() {
 
 export type ShownTask = Task & { saving?: boolean; reverted?: boolean };
 
+/** Sem prazo escolhido, ele acompanha o dia. Ao tirar o dia, o prazo que vinha dele fica. */
+const replanned = (task: Task, plan: Plan): Partial<Task> => {
+  const dueDate = plan.date === null ? deadlineOf(task) : task.dueDate;
+  return { ...plan, dueDate, lateAt: dueDate === null ? null : task.lateAt };
+};
+
 const applied = ({ task, plan, done }: Change): ShownTask => ({
   ...task,
-  ...(plan ? { ...plan, lateAt: null } : { completedAt: done ? new Date().toISOString() : null }),
+  ...(plan ? replanned(task, plan) : { completedAt: done ? new Date().toISOString() : null }),
   saving: true,
 });
 

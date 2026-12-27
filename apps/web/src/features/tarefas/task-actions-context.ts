@@ -7,8 +7,8 @@ export interface NewTaskAt extends Partial<Plan> {
 
 export interface TaskActions {
   create: (at?: NewTaskAt) => void;
-  /** Abre as opções da tarefa: mover, editar, concluir e excluir. */
-  open: (task: Task) => void;
+  /** Abre as opções da tarefa junto do que foi clicado: ver detalhes, editar e excluir. */
+  open: (task: Task, anchor: HTMLElement) => void;
   move: (task: Task, plan: Plan) => void;
   setDone: (task: Task, done: boolean) => void;
   /** Verdadeiro para a tarefa que acabou de mudar de lugar: o foco vai junto com ela. */

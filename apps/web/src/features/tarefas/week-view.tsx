@@ -26,8 +26,8 @@ export function WeekView({ day, today }: { day: Day; today: Day }) {
       <WeekGrid days={days} today={today} tasks={tasks} />
       <Undated />
       <p className="muted">
-        Arraste uma tarefa para mudar o dia ou o período. No teclado, use Shift e as setas, ou Enter
-        para abrir as opções.
+        Clique em uma tarefa para ver as opções, ou arraste para mudar o dia e o período. No
+        teclado, use Enter ou Shift e as setas.
       </p>
     </Board>
   );

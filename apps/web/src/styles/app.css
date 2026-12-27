@@ -681,18 +681,129 @@ button.task-mini.is-reverted {
   font-weight: 600;
 }
 
-/* Categorias */
-.cat-actions {
-  padding: 0 var(--space-4) var(--space-4);
+/* Opções de um item */
+.task-body {
+  cursor: pointer;
 }
-.cat .body-strong,
-.cat-subs li > span:first-child,
+.action-menu {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(300px, calc(100vw - 2 * var(--space-2)));
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: inherit;
+  box-shadow: var(--shadow-raised);
+}
+.action-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.action-menu button:hover {
+  background: var(--bg-elevated);
+}
+.action-menu button.is-danger {
+  color: var(--accent-robin);
+}
+.action-menu button[aria-disabled='true'] {
+  color: var(--text-secondary);
+  cursor: default;
+}
+.action-menu .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.action-menu small {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) 2fr;
+  gap: var(--space-3);
+}
+.facts dt {
+  color: var(--text-secondary);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Categorias */
+.card.cat {
+  padding: var(--space-3);
+}
+.cat > .button {
+  justify-self: start;
+}
+.cat-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cat-row:hover {
+  background: var(--bg-elevated);
+}
+.cat-row.is-inactive .cat-name {
+  color: var(--text-secondary);
+}
+.cat-row > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+.cat .cat-icon {
+  flex: none;
+}
+.cat .cat-subs {
+  margin: 0 0 0 27px;
+  padding-left: var(--space-3);
+}
+.cat .cat-subs li {
+  border: 0;
+}
+.cat-name,
 .bar-name {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.cat-subs li > span:last-child {
-  flex: none;
 }
 .bars,
 .bar-subs {

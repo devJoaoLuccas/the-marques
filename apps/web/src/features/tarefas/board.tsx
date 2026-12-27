@@ -24,7 +24,7 @@ export interface Place {
   slot?: Slot;
 }
 
-/** Área em que as tarefas podem ser arrastadas. Para o teclado há o menu e Shift + setas. */
+/** Área em que as tarefas podem ser arrastadas. Para o teclado há Shift + setas. */
 export function Board({ children }: { children: ReactNode }) {
   const { move } = useTaskActions();
   const [lifted, setLifted] = useState<ShownTask>();
@@ -110,8 +110,9 @@ export function TaskMini({ task }: { task: ShownTask }) {
       className={['task-mini', ...state].filter(Boolean).join(' ')}
       {...listeners}
       onKeyDown={step}
-      onClick={() => {
-        if (!task.saving) open(task);
+      aria-haspopup="menu"
+      onClick={({ currentTarget }) => {
+        if (!task.saving) open(task, currentTarget);
       }}
     >
       {task.time && <span className="value">{task.time}</span>}

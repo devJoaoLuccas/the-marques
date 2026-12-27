@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp, stubApi, type Replies } from '../../../test/render-app';
-import { addDays, dayAndMonth, longDay, todayIn, weekOf } from '../../shared/lib/day';
+import { addDays, dayAndMonth, fullDay, longDay, todayIn, weekOf } from '../../shared/lib/day';
 import { DayPeriodsPanel } from '../ajustes/day-periods-panel';
 import { RequireSession } from '../contas/routes';
 import { TodayPage } from '../hoje/today-page';
@@ -34,6 +34,7 @@ const task = (fields: Partial<Task> = {}): Task => ({
   time: null,
   repeat: null,
   completedAt: null,
+  dueDate: null,
   lateAt: null,
   version: 3,
   ...fields,
@@ -79,13 +80,19 @@ const slot = (day: string, name: string) =>
 /** Escolhe no calendário um dia do mês que está à vista. */
 const pickDay = (day: string) =>
   // O jsdom não abre o popover: para ele, o calendário está escondido.
-  screen.getByRole('button', {
+  within(screen.getByLabelText('Escolher: Dia')).getByRole('button', {
     name: new RegExp(`^${dayAndMonth(day)}(, hoje)?$`),
     hidden: true,
   });
 
 beforeEach(() => {
-  Object.assign(HTMLElement.prototype, { hidePopover: () => undefined });
+  // Nem popover: sem o atributo, o menu fica visível.
+  Object.assign(HTMLElement.prototype, {
+    showPopover(this: HTMLElement) {
+      this.removeAttribute('popover');
+    },
+    hidePopover: () => undefined,
+  });
   // O jsdom não tem janela modal.
   Object.assign(HTMLDialogElement.prototype, {
     showModal(this: HTMLDialogElement) {
@@ -111,6 +118,7 @@ describe('criar e editar (TAR-01)', () => {
         projectId: null,
         categoryId: null,
         date: null,
+        dueDate: null,
         period: null,
         time: null,
         repeat: null,
@@ -132,6 +140,28 @@ describe('criar e editar (TAR-01)', () => {
     await user.click(screen.getByRole('button', { name: 'Criar tarefa' }));
     await waitFor(() =>
       expect(sent('POST /tasks')).toMatchObject([{ date: monday, period: null, time: '15:00' }]),
+    );
+  });
+
+  it('o prazo começa igual ao dia e pode ser outro (TAR-07)', async () => {
+    const { user, sent } = open(`/tarefas?ver=mes&dia=${monday}`, {
+      'POST /tasks': { status: 201, body: task() },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Nova tarefa' }));
+    await user.type(await screen.findByLabelText('O que precisa ser feito'), 'Ligar');
+    await user.click(screen.getByRole('button', { name: `Prazo ${fullDay(monday)}` }));
+    const calendar = screen.getByLabelText('Escolher: Prazo');
+    const next = addDays(monday, 1);
+    await user.click(
+      within(calendar).getByRole('button', {
+        name: new RegExp(`^${dayAndMonth(next)}(, hoje)?$`),
+        hidden: true,
+      }),
+    );
+    expect(screen.getByRole('button', { name: `Prazo ${fullDay(next)}` })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Criar tarefa' }));
+    await waitFor(() =>
+      expect(sent('POST /tasks')).toMatchObject([{ date: monday, dueDate: next }]),
     );
   });
 
@@ -165,7 +195,7 @@ describe('criar e editar (TAR-01)', () => {
       'PUT /tasks/t1': { body: repeating },
     });
     await user.click(await screen.findByRole('button', { name: 'Pagar a luz' }));
-    await user.click(await screen.findByRole('button', { name: 'Editar' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Editar' }));
     await screen.findByRole('dialog', { name: 'Editar tarefa' });
     expect(screen.queryByLabelText('Repetir')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Nesta e nas próximas' }));
@@ -187,7 +217,7 @@ describe('criar e editar (TAR-01)', () => {
       },
     });
     await user.click(await screen.findByRole('button', { name: 'Pagar a luz' }));
-    await user.click(await screen.findByRole('button', { name: 'Editar' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Editar' }));
     await user.type(await screen.findByLabelText('O que precisa ser feito'), ' hoje');
     await user.click(screen.getByRole('button', { name: 'Salvar tarefa' }));
     expect(await screen.findByText('A tarefa mudou em outro aparelho.')).toBeTruthy();
@@ -201,7 +231,7 @@ describe('criar e editar (TAR-01)', () => {
       'POST /tasks/t1/restore': { body: task() },
     });
     await user.click(await screen.findByRole('button', { name: 'Pagar a luz' }));
-    await user.click(await screen.findByRole('button', { name: 'Excluir' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Excluir' }));
     await user.click(await screen.findByRole('button', { name: 'Excluir tarefa' }));
     await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
     await waitFor(() =>
@@ -230,22 +260,27 @@ describe('semana (TAR-02, TAR-04 e TAR-05)', () => {
     expect(await screen.findByRole('button', { name: 'Um dia' })).toBeTruthy();
   });
 
-  it('muda de lugar pelo menu, antes mesmo de a API responder', async () => {
-    let saved = task();
-    const { user, sent } = open('/tarefas', {
-      'GET /tasks': () => ({ body: [saved] }),
-      'PATCH /tasks/t1/plan': () => {
-        saved = task({ period: 'evening', version: 4 });
-        return { body: saved };
-      },
+  it('abre as opções da tarefa e conclui pelos detalhes', async () => {
+    const { user, calls } = open('/tarefas', {
+      'GET /tasks': { body: [task({ dueDate: addDays(monday, 2), notes: 'No banco' })] },
+      'POST /tasks/t1/complete': { body: task() },
     });
     await user.click(await screen.findByRole('button', { name: 'Pagar a luz' }));
-    await user.click(await screen.findByRole('button', { name: 'Noite' }));
-    expect(within(await slot(monday, 'noite')).getByText('Pagar a luz')).toBeTruthy();
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Ver detalhes',
+      'Editar',
+      'Excluir',
+    ]);
+    await user.keyboard('{ArrowUp}');
+    expect(document.activeElement?.textContent).toBe('Excluir');
+    await user.keyboard('{ArrowDown}{Enter}');
+    const dialog = await screen.findByRole('dialog', { name: 'Pagar a luz' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(within(dialog).getByText(fullDay(addDays(monday, 2)))).toBeTruthy();
+    expect(within(dialog).getByText('No banco')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Concluir' }));
     await waitFor(() =>
-      expect(sent('PATCH /tasks/t1/plan')).toEqual([
-        { date: monday, period: 'evening', time: null, version: 3 },
-      ]),
+      expect(calls.map(({ route }) => route)).toContain('POST /tasks/t1/complete'),
     );
   });
 
@@ -373,10 +408,13 @@ describe('projetos e lixeira (TAR-06)', () => {
 });
 
 describe('categorias', () => {
+  const free = { active: true, open: 0, done: 0, canDelete: true };
+  const used = { active: true, open: 1, done: 2, canDelete: false };
   const work = {
+    ...free,
     id: 'c1',
     name: 'Trabalho',
-    subcategories: [{ id: 'c2', name: 'Reuniões' }],
+    subcategories: [{ ...free, id: 'c2', name: 'Reuniões' }],
   };
 
   it('cria a tarefa em uma subcategoria e mostra o nome dela', async () => {
@@ -421,17 +459,77 @@ describe('categorias', () => {
       ]),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await user.click(screen.getByRole('button', { name: 'Editar Trabalho' }));
+    await user.click(screen.getByRole('button', { name: 'Trabalho' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Editar' }));
     await user.type(screen.getByLabelText('Nome da categoria'), ' novo');
     await user.click(screen.getByRole('button', { name: 'Salvar categoria' }));
     await waitFor(() =>
       expect(sent('PUT /task-categories/c1')).toEqual([{ name: 'Trabalho novo' }]),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await user.click(screen.getByRole('button', { name: 'Excluir Reuniões' }));
+    await user.click(screen.getByRole('button', { name: 'Reuniões' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Excluir' }));
     await user.click(screen.getByRole('button', { name: 'Excluir subcategoria' }));
     expect(await screen.findByText('Subcategoria excluída.')).toBeTruthy();
     expect(calls.map(({ route }) => route)).toContain('DELETE /task-categories/c2');
+  });
+
+  it('com tarefas, só deixa inativar, e a inativa sai das escolhas', async () => {
+    let active = true;
+    const { user, calls } = open('/tarefas/categorias', {
+      'GET /task-categories': () => ({
+        body: [
+          { ...work, ...used, active, subcategories: [{ ...work.subcategories[0], ...used }] },
+        ],
+      }),
+      'POST /task-categories/c1/deactivate': () => {
+        active = false;
+        return { body: {} };
+      },
+      'POST /task-categories/c1/activate': () => {
+        active = true;
+        return { body: {} };
+      },
+    });
+    const category = await screen.findByRole('button', { name: 'Trabalho' });
+    await user.click(category);
+    const refused = screen.getByRole('menuitem', { name: /^Excluir/ });
+    expect(refused.textContent).toContain('só dá para inativar');
+    await user.click(refused);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: 'Ver detalhes' }));
+    expect(screen.getByRole('dialog', { name: 'Trabalho' }).textContent).toContain('concluídas2');
+    await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    await user.click(category);
+    await user.click(screen.getByRole('menuitem', { name: 'Inativar' }));
+    await user.click(screen.getByRole('button', { name: 'Inativar' }));
+    expect(await screen.findByText('Categoria inativada.')).toBeTruthy();
+    // A subcategoria segue a categoria de cima.
+    await user.click(await screen.findByRole('button', { name: /^Reuniões ?Inativa$/ }));
+    expect(screen.queryByRole('menuitem', { name: /ativar$/ })).toBeNull();
+    await user.keyboard('{Tab}');
+    await user.click(screen.getByRole('button', { name: /^Trabalho ?Inativa$/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Reativar' }));
+    await waitFor(() =>
+      expect(calls.map(({ route }) => route)).toContain('POST /task-categories/c1/activate'),
+    );
+  });
+
+  it('não oferece a categoria inativa, a não ser na tarefa que já é dela', async () => {
+    const { user } = open('/tarefas', {
+      'GET /tasks': { body: [task({ categoryId: 'c2' })] },
+      'GET /task-categories': { body: [{ ...work, active: false }] },
+    });
+    const options = async () =>
+      [...(await screen.findByLabelText<HTMLSelectElement>('Categoria')).options].map(
+        ({ text }) => text,
+      );
+    await user.click(await screen.findByRole('button', { name: 'Nova tarefa' }));
+    expect(await options()).toEqual(['Sem categoria']);
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await user.click(screen.getByRole('button', { name: 'Pagar a luz' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Editar' }));
+    expect(await options()).toEqual(['Sem categoria', 'Trabalho › Reuniões']);
   });
 
   it('mostra concluídas e atrasadas por categoria', async () => {
@@ -466,7 +564,7 @@ describe('categorias', () => {
 describe('Hoje (GER-02, TAR-07 e GER-07)', () => {
   const day = {
     date: today,
-    late: [
+    pending: [
       task({
         id: 'l',
         title: 'Atrasada',

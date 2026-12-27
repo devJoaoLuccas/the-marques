@@ -16,6 +16,7 @@ import { LoadingList } from '../../shared/ui/loading';
 import { LoadError } from '../../shared/ui/screen';
 import { Board, useDragTask, useDropPlace } from './board';
 import { inOrder, isLate } from './plan';
+import { useTaskActions } from './task-actions-context';
 import { DayPeriodsList } from './task-card';
 import { useShown, useTasksBetween, type ShownTask } from './tasks';
 
@@ -136,6 +137,7 @@ function MonthDay({ date, today, selected, out, tasks, onSelect }: DayProps) {
 }
 
 function MonthTask({ task }: { task: ShownTask }) {
+  const { open } = useTaskActions();
   const { ref, listeners, lifted } = useDragTask(task);
   const late = isLate(task, useNow());
   const state = [lifted, task.completedAt && 'is-done', late && 'is-late'];
@@ -145,6 +147,10 @@ function MonthTask({ task }: { task: ShownTask }) {
       className={['cal-event', ...state].filter(Boolean).join(' ')}
       title={task.title}
       {...listeners}
+      // Atalho do mouse, que também escolhe o dia. No teclado, a lista do dia faz o mesmo.
+      onClick={({ currentTarget }) => {
+        if (!task.saving) open(task, currentTarget);
+      }}
     >
       {late && <Icon icon={faClock} />}
       <span className="title">{task.title}</span>

@@ -44,6 +44,9 @@ export const placeName = ({ date, period, time }: Plan) =>
 export const isLate = (task: Task, now: Date) =>
   !task.completedAt && task.lateAt !== null && new Date(task.lateAt) <= now;
 
+/** O prazo escolhido ou, sem ele, o dia planejado. */
+export const deadlineOf = ({ dueDate, date }: Pick<Task, 'dueDate' | 'date'>) => dueDate ?? date;
+
 /** Com horário primeiro, na ordem do relógio. As outras ficam na ordem em que chegaram. */
 export const inOrder = <T extends Task>(tasks: T[]): T[] =>
   [...tasks].sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
