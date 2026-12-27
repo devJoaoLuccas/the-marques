@@ -47,6 +47,7 @@
 /* Calendário do mês */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .toolbar > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.toolbar > .button-group { flex-wrap: nowrap; gap: 0; }
 .type-dot { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--type); }
 .of-work { --type: var(--accent-nightwing); }
 .of-health { --type: var(--accent-emerald); }

@@ -601,6 +601,7 @@ button.task-mini.is-reverted {
   font-weight: 600;
 }
 .date-button {
+  padding-inline: var(--space-2);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -758,9 +759,9 @@ button.task-mini.is-reverted {
   align-content: start;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
 }
 .facts > .is-wide {
   grid-column: 1 / -1;
@@ -793,8 +794,13 @@ button.task-mini.is-reverted {
 .card.cat {
   padding: var(--space-3);
 }
+/* Na janela, que já tem a cor do selo. */
+.dialog .badge:not([class*='is-']) {
+  background: var(--bg-surface);
+}
 .cat > .button {
   justify-self: start;
+  margin-left: var(--space-2);
 }
 .cat-row {
   display: flex;

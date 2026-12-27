@@ -44,7 +44,7 @@ export function DayPeriodsPanel() {
   };
   return (
     <Panel title="Períodos do dia">
-      <p>Uma tarefa atrasa quando o período dela termina. A noite vai até o fim do dia.</p>
+      <p>Dividem o seu dia em manhã, tarde e noite. A noite vai até o fim do dia.</p>
       <form className="form" noValidate onSubmit={submit}>
         <div className="form-row">
           <Field
