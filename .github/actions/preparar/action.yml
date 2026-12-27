@@ -1,0 +1,13 @@
+name: Preparar
+description: Instala o Node, o pnpm e as dependências, nas versões do repositório
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - shell: bash
+      run: |
+        npm install --global "$(node -p 'require("./package.json").packageManager')"
+        pnpm install --frozen-lockfile

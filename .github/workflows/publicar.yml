@@ -1,0 +1,36 @@
+# Publica as imagens quando uma etiqueta de versão é enviada: git tag v0.1.0 && git push --tags
+name: Publicar imagens
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - { nome: api, arquivo: deploy/api.Dockerfile, pasta: . }
+          - { nome: web, arquivo: deploy/web.Dockerfile, pasta: . }
+          - { nome: backup, arquivo: deploy/backup/Dockerfile, pasta: deploy/backup }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Entrar no registro do GitHub
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Montar e enviar
+        env:
+          NOME: ${{ matrix.nome }}
+          ARQUIVO: ${{ matrix.arquivo }}
+          PASTA: ${{ matrix.pasta }}
+        run: |
+          imagem="ghcr.io/${GITHUB_REPOSITORY,,}-$NOME:$GITHUB_REF_NAME"
+          docker build -f "$ARQUIVO" --build-arg "APP_VERSION=$GITHUB_REF_NAME" -t "$imagem" "$PASTA"
+          docker push "$imagem"
