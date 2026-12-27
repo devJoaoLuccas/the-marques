@@ -32,6 +32,8 @@ export function GateProvider({ children }: { children: ReactNode }) {
   const [moving, setMoving] = useState(false);
   const grant = useCallback(async () => {
     const me = await fetchMe();
+    if (!me)
+      throw new Error('O navegador não guardou a sua entrada. Libere os cookies deste site.');
     if (!reducedMotion()) {
       setMoving(true);
       setTimeout(() => setMoving(false), FINISHED_AT);
