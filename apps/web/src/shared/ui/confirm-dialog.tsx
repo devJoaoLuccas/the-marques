@@ -9,6 +9,8 @@ interface Props {
   text: string;
   confirm: string;
   cancel: string;
+  /** Para uma escolha em que nada se perde. */
+  safe?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -19,16 +21,17 @@ export const ConfirmDialog = ({
   text,
   confirm,
   cancel,
+  safe = false,
   onConfirm,
   onClose,
 }: Props) => (
-  <Dialog icon={icon} tone="robin" title={title} onClose={onClose}>
+  <Dialog icon={icon} tone={safe ? 'nightwing' : 'robin'} title={title} onClose={onClose}>
     <p>{text}</p>
     <div className="dialog-actions">
       <Button icon={faXmark} onClick={onClose}>
         {cancel}
       </Button>
-      <Button icon={icon} kind="danger-solid" onClick={onConfirm}>
+      <Button icon={icon} kind={safe ? 'primary' : 'danger-solid'} onClick={onConfirm}>
         {confirm}
       </Button>
     </div>
