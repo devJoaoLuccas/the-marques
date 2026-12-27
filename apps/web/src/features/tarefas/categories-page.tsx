@@ -22,6 +22,8 @@ import { Icon } from '../../shared/ui/icon';
 import { LoadingList } from '../../shared/ui/loading';
 import { EmptyState, LoadError } from '../../shared/ui/screen';
 import { useToast } from '../../shared/ui/toasts';
+import { CategoryIcon } from './category-icon';
+import { CategoryIconPicker } from './category-icon-picker';
 import { NameDialog } from './name-dialog';
 import { TasksModule } from './tasks-module';
 import {
@@ -232,7 +234,7 @@ function CategoryRow({ onOpen, ...chosen }: Chosen & { onOpen: ItemProps['onOpen
     >
       {!parent && (
         <span className="cat-icon">
-          <Icon icon={faTag} />
+          <CategoryIcon icon={item.icon} />
         </span>
       )}
       <span className={parent ? 'cat-name' : 'cat-name body-strong'}>{item.name}</span>
@@ -283,6 +285,7 @@ interface FormProps {
 
 function CategoryForm({ item, parent, sub = Boolean(parent), onClose }: FormProps) {
   const save = useSaveCategory();
+  const [icon, setIcon] = useState(item?.icon ?? null);
   const kind = sub ? 'subcategoria' : 'categoria';
   const inside = parent ? ` em ${parent.name}` : '';
   return (
@@ -295,9 +298,14 @@ function CategoryForm({ item, parent, sub = Boolean(parent), onClose }: FormProp
       current={item?.name}
       save={save}
       onSave={(name) =>
-        save.mutate({ id: item?.id, parentId: parent?.id, name }, { onSuccess: onClose })
+        save.mutate(
+          { id: item?.id, parentId: parent?.id, name, icon: sub ? undefined : icon },
+          { onSuccess: onClose },
+        )
       }
       onClose={onClose}
-    />
+    >
+      {!sub && <CategoryIconPicker chosen={icon} disabled={save.isPending} onChoose={setIcon} />}
+    </NameDialog>
   );
 }

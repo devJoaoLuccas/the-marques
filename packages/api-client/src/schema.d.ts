@@ -540,7 +540,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["categories_rename"];
+        put: operations["categories_edit"];
         post?: never;
         delete: operations["categories_remove"];
         options?: never;
@@ -857,6 +857,8 @@ export interface components {
         Category: {
             id: string;
             name: string;
+            /** @enum {string|null} */
+            icon: "casa" | "carro" | "pessoal" | "trabalho" | "financeiro" | "casal" | "saude" | "estudos" | "compras" | "lazer" | "viagem" | "alimentacao" | null;
             active: boolean;
             open: number;
             done: number;
@@ -866,6 +868,8 @@ export interface components {
         Subcategory: {
             id: string;
             name: string;
+            /** @enum {string|null} */
+            icon: "casa" | "carro" | "pessoal" | "trabalho" | "financeiro" | "casal" | "saude" | "estudos" | "compras" | "lazer" | "viagem" | "alimentacao" | null;
             active: boolean;
             open: number;
             done: number;
@@ -896,13 +900,20 @@ export interface components {
              * @default null
              */
             parentId: string | null;
+            /**
+             * @default null
+             * @enum {string|null}
+             */
+            icon: "casa" | "carro" | "pessoal" | "trabalho" | "financeiro" | "casal" | "saude" | "estudos" | "compras" | "lazer" | "viagem" | "alimentacao" | null;
         };
         CategoryName: {
             id: string;
             name: string;
         };
-        RenameCategoryBody: {
+        EditCategoryBody: {
             name: string;
+            /** @enum {string|null} */
+            icon?: "casa" | "carro" | "pessoal" | "trabalho" | "financeiro" | "casal" | "saude" | "estudos" | "compras" | "lazer" | "viagem" | "alimentacao" | null;
         };
         Today: {
             date: string;
@@ -2447,7 +2458,7 @@ export interface operations {
             };
         };
     };
-    categories_rename: {
+    categories_edit: {
         parameters: {
             query?: never;
             header?: never;
@@ -2458,7 +2469,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RenameCategoryBody"];
+                "application/json": components["schemas"]["EditCategoryBody"];
             };
         };
         responses: {

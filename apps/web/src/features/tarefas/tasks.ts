@@ -113,13 +113,20 @@ interface CategoryInput {
   id?: string | undefined;
   parentId?: string | undefined;
   name: string;
+  /** Sem valor, o ícone não muda. */
+  icon?: Category['icon'] | undefined;
 }
 export const useSaveCategory = () =>
-  useSave(({ id, name, parentId }: CategoryInput) =>
+  useSave(({ id, name, parentId, icon }: CategoryInput) =>
     call(
       id
-        ? api.PUT('/api/v1/task-categories/{id}', { ...at(id), body: { name } })
-        : api.POST('/api/v1/task-categories', { body: { name, parentId: parentId ?? null } }),
+        ? api.PUT('/api/v1/task-categories/{id}', {
+            ...at(id),
+            body: { name, ...(icon === undefined ? {} : { icon }) },
+          })
+        : api.POST('/api/v1/task-categories', {
+            body: { name, parentId: parentId ?? null, icon: icon ?? null },
+          }),
     ),
   );
 

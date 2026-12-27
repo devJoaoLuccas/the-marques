@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dateTime } from '../../../../shared/http/schemas.js';
+import { CATEGORY_ICONS } from '../../domain/category-icon.js';
 import { addDays } from '../../domain/day.js';
 import { PERIODS } from '../../domain/period.js';
 import { FREQUENCIES } from '../../domain/repeat.js';
@@ -28,6 +29,7 @@ const categoryName = z
   .trim()
   .min(1, 'Digite o nome da categoria.')
   .max(60, 'Use no máximo 60 caracteres.');
+const categoryIcon = z.enum(CATEGORY_ICONS, 'Escolha um dos ícones da lista.').nullable();
 const version = z.number().int().positive();
 const scope = z.enum(['one', 'following']);
 
@@ -83,11 +85,12 @@ export const createCategoryBody = z
   .object({
     name: categoryName,
     parentId: z.uuid('Categoria inválida.').nullable().default(null),
+    icon: categoryIcon.default(null),
   })
   .meta({ id: 'CreateCategoryBody' });
-export const renameCategoryBody = z
-  .object({ name: categoryName })
-  .meta({ id: 'RenameCategoryBody' });
+export const editCategoryBody = z
+  .object({ name: categoryName, icon: categoryIcon.optional() })
+  .meta({ id: 'EditCategoryBody' });
 
 const rangeUpTo = (days: number) =>
   z
@@ -138,6 +141,7 @@ const named = { id: z.string(), name: z.string() };
 export const categoryResponse = z.object(named).meta({ id: 'CategoryName' });
 const categoryShape = {
   ...named,
+  icon: categoryIcon,
   active: z.boolean(),
   open: z.number().int(),
   done: z.number().int(),
@@ -176,7 +180,7 @@ export type EditTaskBody = z.output<typeof editTaskBody>;
 export type PlanTaskBody = z.output<typeof planTaskBody>;
 export type ProjectBody = z.output<typeof projectBody>;
 export type CreateCategoryBody = z.output<typeof createCategoryBody>;
-export type RenameCategoryBody = z.output<typeof renameCategoryBody>;
+export type EditCategoryBody = z.output<typeof editCategoryBody>;
 export type CategoryResponse = z.output<typeof categoryResponse>;
 export type CategoriesResponse = z.output<typeof categoriesResponse>;
 export type MetricsResponse = z.output<typeof metricsResponse>;

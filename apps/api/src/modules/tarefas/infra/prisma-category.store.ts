@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 import type { DbSession } from '../../../prisma/db.js';
 import type { KeyVault } from '../../../shared/crypto/key-vault.js';
 import type { Day } from '../domain/day.js';
-import type { Category, CategoryStore, CategoryUse, NewCategory } from '../application/ports.js';
+import type {
+  Category,
+  CategoryChange,
+  CategoryStore,
+  CategoryUse,
+  NewCategory,
+} from '../application/ports.js';
 
 const nameAt = (recordId: string) => ({ table: 'task_category', column: 'name_enc', recordId });
 
@@ -16,9 +22,10 @@ export class PrismaCategoryStore implements CategoryStore {
     const cipher = await this.vault.userCipher(this.db, userId);
     const rows = await this.db.orm.public.TaskCategory.where({ userId }).all();
     return rows
-      .map(({ id, parentId, active, nameEnc }) => ({
+      .map(({ id, parentId, icon, active, nameEnc }) => ({
         id,
         parentId,
+        icon,
         active,
         name: cipher.decrypt(nameEnc, nameAt(id)),
       }))
@@ -29,27 +36,29 @@ export class PrismaCategoryStore implements CategoryStore {
     const row = await this.db.orm.public.TaskCategory.where({ id, userId }).first();
     if (!row) return null;
     const cipher = await this.vault.userCipher(this.db, userId);
-    const { parentId, active, nameEnc } = row;
-    return { id, parentId, active, name: cipher.decrypt(nameEnc, nameAt(id)) };
+    const { parentId, icon, active, nameEnc } = row;
+    return { id, parentId, icon, active, name: cipher.decrypt(nameEnc, nameAt(id)) };
   }
 
-  async create(userId: string, { name, parentId }: NewCategory, now: Date): Promise<string> {
+  async create(userId: string, { name, parentId, icon }: NewCategory, now: Date): Promise<string> {
     const id = randomUUID();
     const cipher = await this.vault.userCipher(this.db, userId);
     await this.db.orm.public.TaskCategory.create({
       id,
       userId,
       parentId,
+      icon,
       nameEnc: cipher.encrypt(name, nameAt(id)),
       createdAt: now,
     });
     return id;
   }
 
-  async rename(userId: string, id: string, name: string): Promise<void> {
+  async edit(userId: string, id: string, { name, icon }: CategoryChange): Promise<void> {
     const cipher = await this.vault.userCipher(this.db, userId);
     await this.db.orm.public.TaskCategory.where({ id, userId }).updateAll({
       nameEnc: cipher.encrypt(name, nameAt(id)),
+      ...(icon === undefined ? {} : { icon }),
     });
   }
 

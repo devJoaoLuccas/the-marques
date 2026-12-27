@@ -4,7 +4,13 @@ import { addDays, instantAt, todayIn, type Day } from '../domain/day.js';
 import { lateAt } from '../domain/deadline.js';
 import { metricsOf } from '../domain/metrics.js';
 import { categoryInUse, invalidField } from './errors.js';
-import type { Category, CategoryUse, NewCategory, TarefasUnitOfWork } from './ports.js';
+import type {
+  Category,
+  CategoryChange,
+  CategoryUse,
+  NewCategory,
+  TarefasUnitOfWork,
+} from './ports.js';
 
 const NO_USE: CategoryUse = { open: 0, done: 0, linked: 0 };
 const sum = (uses: CategoryUse[]) =>
@@ -29,11 +35,11 @@ export class Categories {
       categories.uses(userId, today),
     ]);
     const childrenOf = (id: string) => all.filter(({ parentId }) => parentId === id);
-    const toView = ({ id, name, active }: Category) => {
+    const toView = ({ id, name, icon, active }: Category) => {
       const { open, done, linked } = sum(
         [id, ...childrenOf(id).map((sub) => sub.id)].map((each) => uses.get(each) ?? NO_USE),
       );
-      return { id, name, active, open, done, canDelete: linked === 0 };
+      return { id, name, icon, active, open, done, canDelete: linked === 0 };
     };
     return all
       .filter(({ parentId }) => parentId === null)
@@ -62,11 +68,11 @@ export class Categories {
     });
   }
 
-  rename(userId: string, id: string, name: string) {
+  edit(userId: string, id: string, change: CategoryChange) {
     return this.deps.unitOfWork.transaction(userId, async ({ categories }) => {
       if (!(await categories.find(userId, id))) throw notFound();
-      await categories.rename(userId, id, name);
-      return { id, name };
+      await categories.edit(userId, id, change);
+      return { id, name: change.name };
     });
   }
 

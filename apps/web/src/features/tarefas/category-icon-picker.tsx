@@ -22,7 +22,7 @@ export function CategoryIconPicker({ chosen, disabled, onChoose }: Props) {
           <span className="category-icon-tile">
             <CategoryIcon icon={id} />
           </span>
-          {id ? CATEGORY_ICONS[id].name : 'Sem ícone'}
+          {id ? CATEGORY_ICONS[id] : 'Sem ícone'}
         </button>
       ))}
     </div>

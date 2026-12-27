@@ -1940,7 +1940,7 @@
     },
     "/api/v1/task-categories/{id}": {
       "put": {
-        "operationId": "categories_rename",
+        "operationId": "categories_edit",
         "parameters": [
           {
             "name": "id",
@@ -1958,7 +1958,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RenameCategoryBody"
+                "$ref": "#/components/schemas/EditCategoryBody"
               }
             }
           }
@@ -3259,6 +3259,24 @@
           "name": {
             "type": "string"
           },
+          "icon": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "casa",
+              "carro",
+              "pessoal",
+              "trabalho",
+              "financeiro",
+              "casal",
+              "saude",
+              "estudos",
+              "compras",
+              "lazer",
+              "viagem",
+              "alimentacao"
+            ]
+          },
           "active": {
             "type": "boolean"
           },
@@ -3285,6 +3303,7 @@
         "required": [
           "id",
           "name",
+          "icon",
           "active",
           "open",
           "done",
@@ -3301,6 +3320,24 @@
           },
           "name": {
             "type": "string"
+          },
+          "icon": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "casa",
+              "carro",
+              "pessoal",
+              "trabalho",
+              "financeiro",
+              "casal",
+              "saude",
+              "estudos",
+              "compras",
+              "lazer",
+              "viagem",
+              "alimentacao"
+            ]
           },
           "active": {
             "type": "boolean"
@@ -3322,6 +3359,7 @@
         "required": [
           "id",
           "name",
+          "icon",
           "active",
           "open",
           "done",
@@ -3437,6 +3475,25 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "icon": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "casa",
+              "carro",
+              "pessoal",
+              "trabalho",
+              "financeiro",
+              "casal",
+              "saude",
+              "estudos",
+              "compras",
+              "lazer",
+              "viagem",
+              "alimentacao"
+            ]
           }
         },
         "required": [
@@ -3459,13 +3516,31 @@
         ],
         "additionalProperties": false
       },
-      "RenameCategoryBody": {
+      "EditCategoryBody": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
             "minLength": 1,
             "maxLength": 60
+          },
+          "icon": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "casa",
+              "carro",
+              "pessoal",
+              "trabalho",
+              "financeiro",
+              "casal",
+              "saude",
+              "estudos",
+              "compras",
+              "lazer",
+              "viagem",
+              "alimentacao"
+            ]
           }
         },
         "required": [

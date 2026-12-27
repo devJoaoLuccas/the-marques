@@ -19,15 +19,15 @@ import {
   categoriesResponse,
   categoryResponse,
   createCategoryBody,
+  editCategoryBody,
   metricsQuery,
   metricsResponse,
-  renameCategoryBody,
   type CategoriesResponse,
   type CategoryResponse,
   type CreateCategoryBody,
+  type EditCategoryBody,
   type MetricsResponse,
   type RangeQuery,
-  type RenameCategoryBody,
 } from './schemas.js';
 
 @ApiTags('Tarefas')
@@ -65,12 +65,12 @@ export class CategoriesController {
   @Put(':id')
   @ApiResponse({ status: 200, standardSchema: categoryResponse })
   @ApiErrors(400, 401, 404)
-  rename(
+  edit(
     @CurrentSession() { userId }: AuthenticatedSession,
     @Param('id', { schema: idParam }) id: string,
-    @Body({ schema: renameCategoryBody }) { name }: RenameCategoryBody,
+    @Body({ schema: editCategoryBody }) body: EditCategoryBody,
   ): Promise<CategoryResponse> {
-    return this.categories.rename(userId, id, name);
+    return this.categories.edit(userId, id, body);
   }
 
   @Post(':id/deactivate')

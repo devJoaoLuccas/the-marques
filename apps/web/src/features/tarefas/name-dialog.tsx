@@ -1,5 +1,5 @@
 import { faFloppyDisk, faPen, faPlus, faXmark } from '@fortawesome/free-solid-svg-icons';
-import { useState, type SubmitEvent } from 'react';
+import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { ApiError } from '../../shared/api/api-error';
 import { useOnline } from '../../shared/lib/hooks';
 import { Button } from '../../shared/ui/button';
@@ -18,9 +18,11 @@ interface Props {
   save: { isPending: boolean; error: Error | null };
   onSave: (name: string) => void;
   onClose: () => void;
+  /** O que mais dá para escolher, abaixo do nome. */
+  children?: ReactNode;
 }
 
-/** Cria ou muda o nome de algo que só tem nome, como um projeto ou uma categoria. */
+/** Cria ou muda o nome de algo simples, como um projeto ou uma categoria. */
 export function NameDialog(props: Props) {
   const { title, label, missing, action, maxLength, current, save, onSave, onClose } = props;
   const online = useOnline();
@@ -48,6 +50,7 @@ export function NameDialog(props: Props) {
             setEmpty(false);
           }}
         />
+        {props.children}
         <div className="dialog-actions">
           <Button icon={faXmark} onClick={onClose}>
             Cancelar

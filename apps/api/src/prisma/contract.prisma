@@ -40,6 +40,23 @@ enum RepeatFrequency {
   Monthly = "monthly"
 }
 
+/// Ícones das categorias de tarefas.
+enum CategoryIcon {
+  @@type("pg/text@1")
+  Casa = "casa"
+  Carro = "carro"
+  Pessoal = "pessoal"
+  Trabalho = "trabalho"
+  Financeiro = "financeiro"
+  Casal = "casal"
+  Saude = "saude"
+  Estudos = "estudos"
+  Compras = "compras"
+  Lazer = "lazer"
+  Viagem = "viagem"
+  Alimentacao = "alimentacao"
+}
+
 enum Avatar {
   @@type("pg/text@1")
   Batman = "batman"
@@ -275,6 +292,7 @@ model TaskCategory {
   userId        Uuid           @map("user_id")
   parentId      Uuid?          @map("parent_id")
   nameEnc       String         @map("name_enc")
+  icon          CategoryIcon?
   /// Inativa, ela sai das escolhas e continua no histórico.
   active        Boolean        @default(true)
   createdAt     DateTime       @default(now()) @map("created_at")

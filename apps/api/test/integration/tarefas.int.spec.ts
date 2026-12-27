@@ -214,7 +214,7 @@ describe('categorias', () => {
     const meetings = await add(ana, 'Reuniões', work);
     const emails = await add(ana, 'E-mails', work);
     await ana.put(`/task-categories/${home}`, { name: 'Lar' }).expect(200);
-    const unused = { active: true, open: 0, done: 0, canDelete: true };
+    const unused = { icon: null, active: true, open: 0, done: 0, canDelete: true };
     expect((await ana.get('/task-categories')).body).toEqual([
       { ...unused, id: home, name: 'Lar', subcategories: [] },
       {
@@ -230,6 +230,22 @@ describe('categorias', () => {
     await ana.post('/task-categories', { name: ' ' }).expect(400);
     const deep = await ana.post('/task-categories', { name: 'X', parentId: meetings }).expect(422);
     expect(deep.body.fields[0].field).toBe('parentId');
+  });
+
+  it('guarda, troca e tira o ícone, e só aceita os da lista', async () => {
+    const ana = await app.person();
+    const { body } = await ana.post('/task-categories', { name: 'Lar', icon: 'casa' }).expect(201);
+    const path = `/task-categories/${body.id}`;
+    const icon = async () => (await ana.get('/task-categories')).body[0].icon;
+    expect(await icon()).toBe('casa');
+    // Quem só muda o nome não perde o ícone.
+    await ana.put(path, { name: 'Casa' }).expect(200);
+    expect(await icon()).toBe('casa');
+    await ana.put(path, { name: 'Casa', icon: 'casal' }).expect(200);
+    expect(await icon()).toBe('casal');
+    await ana.put(path, { name: 'Casa', icon: 'foguete' }).expect(400);
+    await ana.put(path, { name: 'Casa', icon: null }).expect(200);
+    expect(await icon()).toBeNull();
   });
 
   it('acompanha a tarefa e todas as vezes de uma repetição', async () => {

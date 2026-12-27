@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'963d0c0c6dc24c1a81dbe2352145f947a4304884b1ceb0a1da3c3e5b02d2f2ee'>;
+  StorageHashBase<'66d181e24b0b7e4b4b2af8be17de131bd6bfa89c85c66b36fb33cac59ae8f61d'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -370,6 +370,36 @@ type FieldTypeOverrides = {
           readonly input: 'morning' | 'afternoon' | 'evening';
         };
       };
+      readonly TaskCategory: {
+        readonly icon: {
+          readonly output:
+            | 'casa'
+            | 'carro'
+            | 'pessoal'
+            | 'trabalho'
+            | 'financeiro'
+            | 'casal'
+            | 'saude'
+            | 'estudos'
+            | 'compras'
+            | 'lazer'
+            | 'viagem'
+            | 'alimentacao';
+          readonly input:
+            | 'casa'
+            | 'carro'
+            | 'pessoal'
+            | 'trabalho'
+            | 'financeiro'
+            | 'casal'
+            | 'saude'
+            | 'estudos'
+            | 'compras'
+            | 'lazer'
+            | 'viagem'
+            | 'alimentacao';
+        };
+      };
       readonly TaskSeries: {
         readonly frequency: {
           readonly output: 'daily' | 'weekly' | 'monthly';
@@ -474,6 +504,36 @@ type ColumnTypeOverrides = {
       readonly period: {
         readonly output: 'morning' | 'afternoon' | 'evening';
         readonly input: 'morning' | 'afternoon' | 'evening';
+      };
+    };
+    readonly task_category: {
+      readonly icon: {
+        readonly output:
+          | 'casa'
+          | 'carro'
+          | 'pessoal'
+          | 'trabalho'
+          | 'financeiro'
+          | 'casal'
+          | 'saude'
+          | 'estudos'
+          | 'compras'
+          | 'lazer'
+          | 'viagem'
+          | 'alimentacao';
+        readonly input:
+          | 'casa'
+          | 'carro'
+          | 'pessoal'
+          | 'trabalho'
+          | 'financeiro'
+          | 'casal'
+          | 'saude'
+          | 'estudos'
+          | 'compras'
+          | 'lazer'
+          | 'viagem'
+          | 'alimentacao';
       };
     };
     readonly task_series: {
@@ -638,6 +698,7 @@ export namespace Models {
   export type public_TaskCategory = {
     active: FieldOutputTypes['public']['TaskCategory']['active'];
     createdAt: FieldOutputTypes['public']['TaskCategory']['createdAt'];
+    icon: FieldOutputTypes['public']['TaskCategory']['icon'];
     id: FieldOutputTypes['public']['TaskCategory']['id'];
     nameEnc: FieldOutputTypes['public']['TaskCategory']['nameEnc'];
     parentId: FieldOutputTypes['public']['TaskCategory']['parentId'];
@@ -1739,6 +1800,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly icon: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -2130,6 +2197,23 @@ type ContractBase = Omit<
                 'ras-al-ghul',
                 'talia-al-ghul',
                 'cara-de-barro',
+              ];
+            };
+            readonly CategoryIcon: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'casa',
+                'carro',
+                'pessoal',
+                'trabalho',
+                'financeiro',
+                'casal',
+                'saude',
+                'estudos',
+                'compras',
+                'lazer',
+                'viagem',
+                'alimentacao',
               ];
             };
             readonly IdentityProvider: {
@@ -3000,6 +3084,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly icon: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -3076,6 +3164,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly active: { readonly column: 'active' };
                 readonly createdAt: { readonly column: 'created_at' };
+                readonly icon: { readonly column: 'icon' };
                 readonly id: { readonly column: 'id' };
                 readonly nameEnc: { readonly column: 'name_enc' };
                 readonly parentId: { readonly column: 'parent_id' };
@@ -3509,6 +3598,23 @@ type ContractBase = Omit<
               { readonly name: 'CaraDeBarro'; readonly value: 'cara-de-barro' },
             ];
           };
+          readonly CategoryIcon: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Casa'; readonly value: 'casa' },
+              { readonly name: 'Carro'; readonly value: 'carro' },
+              { readonly name: 'Pessoal'; readonly value: 'pessoal' },
+              { readonly name: 'Trabalho'; readonly value: 'trabalho' },
+              { readonly name: 'Financeiro'; readonly value: 'financeiro' },
+              { readonly name: 'Casal'; readonly value: 'casal' },
+              { readonly name: 'Saude'; readonly value: 'saude' },
+              { readonly name: 'Estudos'; readonly value: 'estudos' },
+              { readonly name: 'Compras'; readonly value: 'compras' },
+              { readonly name: 'Lazer'; readonly value: 'lazer' },
+              { readonly name: 'Viagem'; readonly value: 'viagem' },
+              { readonly name: 'Alimentacao'; readonly value: 'alimentacao' },
+            ];
+          };
           readonly IdentityProvider: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -3574,6 +3680,20 @@ type ContractBase = Omit<
             { readonly name: 'RasAlGhul'; readonly value: 'ras-al-ghul' },
             { readonly name: 'TaliaAlGhul'; readonly value: 'talia-al-ghul' },
             { readonly name: 'CaraDeBarro'; readonly value: 'cara-de-barro' },
+          ];
+          readonly CategoryIcon: readonly [
+            { readonly name: 'Casa'; readonly value: 'casa' },
+            { readonly name: 'Carro'; readonly value: 'carro' },
+            { readonly name: 'Pessoal'; readonly value: 'pessoal' },
+            { readonly name: 'Trabalho'; readonly value: 'trabalho' },
+            { readonly name: 'Financeiro'; readonly value: 'financeiro' },
+            { readonly name: 'Casal'; readonly value: 'casal' },
+            { readonly name: 'Saude'; readonly value: 'saude' },
+            { readonly name: 'Estudos'; readonly value: 'estudos' },
+            { readonly name: 'Compras'; readonly value: 'compras' },
+            { readonly name: 'Lazer'; readonly value: 'lazer' },
+            { readonly name: 'Viagem'; readonly value: 'viagem' },
+            { readonly name: 'Alimentacao'; readonly value: 'alimentacao' },
           ];
           readonly IdentityProvider: readonly [
             { readonly name: 'Password'; readonly value: 'password' },

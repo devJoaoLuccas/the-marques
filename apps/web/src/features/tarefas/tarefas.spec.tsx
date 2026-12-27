@@ -407,8 +407,8 @@ describe('projetos e lixeira (TAR-06)', () => {
 });
 
 describe('categorias', () => {
-  const free = { active: true, open: 0, done: 0, canDelete: true };
-  const used = { active: true, open: 1, done: 2, canDelete: false };
+  const free = { icon: null, active: true, open: 0, done: 0, canDelete: true };
+  const used = { icon: null, active: true, open: 1, done: 2, canDelete: false };
   const work = {
     ...free,
     id: 'c1',
@@ -443,7 +443,8 @@ describe('categorias', () => {
       'DELETE /task-categories/c2': { status: 204 },
     });
     await user.click(await screen.findByRole('button', { name: 'Nova categoria' }));
-    await user.type(screen.getByLabelText('Nome da categoria'), 'Saúde');
+    await user.type(screen.getByLabelText('Nome da categoria'), 'Bem-estar');
+    await user.click(screen.getByRole('button', { name: 'Saúde' }));
     await user.click(screen.getByRole('button', { name: 'Criar categoria' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await user.click(screen.getByRole('button', { name: 'Nova subcategoria em Trabalho' }));
@@ -453,8 +454,8 @@ describe('categorias', () => {
     await user.click(screen.getByRole('button', { name: 'Criar subcategoria' }));
     await waitFor(() =>
       expect(sent('POST /task-categories')).toEqual([
-        { name: 'Saúde', parentId: null },
-        { name: 'E-mails', parentId: 'c1' },
+        { name: 'Bem-estar', parentId: null, icon: 'saude' },
+        { name: 'E-mails', parentId: 'c1', icon: null },
       ]),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -463,7 +464,7 @@ describe('categorias', () => {
     await user.type(screen.getByLabelText('Nome da categoria'), ' novo');
     await user.click(screen.getByRole('button', { name: 'Salvar categoria' }));
     await waitFor(() =>
-      expect(sent('PUT /task-categories/c1')).toEqual([{ name: 'Trabalho novo' }]),
+      expect(sent('PUT /task-categories/c1')).toEqual([{ name: 'Trabalho novo', icon: null }]),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await user.click(screen.getByRole('button', { name: 'Reuniões' }));

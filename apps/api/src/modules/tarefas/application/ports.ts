@@ -1,3 +1,4 @@
+import type { CategoryIcon } from '../domain/category-icon.js';
 import type { Day } from '../domain/day.js';
 import type { DaySettings, Plan } from '../domain/period.js';
 import type { TaskCount } from '../domain/progress.js';
@@ -105,11 +106,14 @@ export interface Category {
   name: string;
   /** Preenchido quando é uma subcategoria. */
   parentId: string | null;
+  icon: CategoryIcon | null;
   /** Inativa, ela não recebe tarefas novas e continua no histórico. */
   active: boolean;
 }
 
-export type NewCategory = Pick<Category, 'name' | 'parentId'>;
+export type NewCategory = Pick<Category, 'name' | 'parentId' | 'icon'>;
+/** Sem `icon`, o ícone atual continua. */
+export type CategoryChange = Pick<Category, 'name'> & { icon?: CategoryIcon | null | undefined };
 
 export interface CategoryUse {
   /** Uma repetição só conta até hoje, como no andamento dos projetos. */
@@ -124,7 +128,7 @@ export interface CategoryStore {
   list(userId: string): Promise<Category[]>;
   find(userId: string, id: string): Promise<Category | null>;
   create(userId: string, category: NewCategory, now: Date): Promise<string>;
-  rename(userId: string, id: string, name: string): Promise<void>;
+  edit(userId: string, id: string, change: CategoryChange): Promise<void>;
   setActive(userId: string, id: string, active: boolean): Promise<void>;
   /** As tarefas de cada categoria, sem somar as das subcategorias. */
   uses(userId: string, today: Day): Promise<Map<string, CategoryUse>>;

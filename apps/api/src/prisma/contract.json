@@ -174,6 +174,59 @@
               }
             ]
           },
+          "CategoryIcon": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Casa",
+                "value": "casa"
+              },
+              {
+                "name": "Carro",
+                "value": "carro"
+              },
+              {
+                "name": "Pessoal",
+                "value": "pessoal"
+              },
+              {
+                "name": "Trabalho",
+                "value": "trabalho"
+              },
+              {
+                "name": "Financeiro",
+                "value": "financeiro"
+              },
+              {
+                "name": "Casal",
+                "value": "casal"
+              },
+              {
+                "name": "Saude",
+                "value": "saude"
+              },
+              {
+                "name": "Estudos",
+                "value": "estudos"
+              },
+              {
+                "name": "Compras",
+                "value": "compras"
+              },
+              {
+                "name": "Lazer",
+                "value": "lazer"
+              },
+              {
+                "name": "Viagem",
+                "value": "viagem"
+              },
+              {
+                "name": "Alimentacao",
+                "value": "alimentacao"
+              }
+            ]
+          },
           "IdentityProvider": {
             "codecId": "pg/text@1",
             "members": [
@@ -1582,6 +1635,19 @@
                   }
                 }
               },
+              "icon": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "CategoryIcon",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1705,6 +1771,9 @@
                 },
                 "createdAt": {
                   "column": "created_at"
+                },
+                "icon": {
+                  "column": "icon"
                 },
                 "id": {
                   "column": "id"
@@ -3644,6 +3713,13 @@
               ]
             },
             "task_category": {
+              "checks": [
+                {
+                  "expression": "\"icon\" IN ('casa', 'carro', 'pessoal', 'trabalho', 'financeiro', 'casal', 'saude', 'estudos', 'compras', 'lazer', 'viagem', 'alimentacao')",
+                  "name": "task_category_icon_check_c2af4d66",
+                  "prefix": "task_category_icon_check"
+                }
+              ],
               "columns": {
                 "active": {
                   "codecId": "pg/bool@1",
@@ -3664,6 +3740,17 @@
                   "nullable": false,
                   "typeParams": {
                     "precision": 3
+                  }
+                },
+                "icon": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "CategoryIcon",
+                    "namespaceId": "public",
+                    "plane": "storage"
                   }
                 },
                 "id": {
@@ -4187,6 +4274,23 @@
                 "cara-de-barro"
               ]
             },
+            "CategoryIcon": {
+              "kind": "valueSet",
+              "values": [
+                "casa",
+                "carro",
+                "pessoal",
+                "trabalho",
+                "financeiro",
+                "casal",
+                "saude",
+                "estudos",
+                "compras",
+                "lazer",
+                "viagem",
+                "alimentacao"
+              ]
+            },
             "IdentityProvider": {
               "kind": "valueSet",
               "values": [
@@ -4231,7 +4335,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "963d0c0c6dc24c1a81dbe2352145f947a4304884b1ceb0a1da3c3e5b02d2f2ee"
+    "storageHash": "66d181e24b0b7e4b4b2af8be17de131bd6bfa89c85c66b36fb33cac59ae8f61d"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

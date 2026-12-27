@@ -157,7 +157,14 @@ test('organiza por categoria e guarda o histórico', async ({ ana, page }) => {
   await ana.open('/tarefas/categorias', 'Categorias');
   await ana.click('Nova categoria');
   await page.getByLabel('Nome da categoria').fill('Trabalho');
+  await ana.click('Financeiro');
   await ana.click('Criar categoria');
+  const icon = main(page).getByRole('button', { name: 'Trabalho', exact: true }).locator('img');
+  await expect(icon).toHaveAttribute('src', '/categorias/financeiro.svg');
+  // O arquivo existe e o navegador conseguiu desenhar.
+  await expect
+    .poll(() => icon.evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(0);
   await ana.click('Nova subcategoria em Trabalho');
   await page.getByLabel('Nome da subcategoria').fill('Reuniões');
   await ana.click('Criar subcategoria');

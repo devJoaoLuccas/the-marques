@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { CategoryIcon } from './category-icon';
@@ -25,10 +25,16 @@ it('não deixa escolher enquanto está desligado', async () => {
   expect(onChoose).not.toHaveBeenCalled();
 });
 
-it('fica fora da leitura de tela e mostra uma etiqueta quando não há ícone', () => {
+it('usa a imagem da pessoa e, sem ela, o desenho do app', () => {
   const { container, rerender } = render(<CategoryIcon icon="casal" />);
-  expect(container.querySelector('svg.category-icon')?.getAttribute('aria-hidden')).toBe('true');
+  const image = () => container.querySelector('img');
+  expect(image()?.getAttribute('src')).toBe('/categorias/fotos/casal.webp');
+  expect(image()?.alt).toBe('');
+  fireEvent.error(image() as HTMLImageElement);
+  expect(image()?.getAttribute('src')).toBe('/categorias/casal.svg');
+  rerender(<CategoryIcon icon="saude" />);
+  expect(image()?.getAttribute('src')).toBe('/categorias/saude.svg');
   rerender(<CategoryIcon icon={null} />);
-  expect(container.querySelector('svg.category-icon')).toBeNull();
+  expect(image()).toBeNull();
   expect(container.querySelector('svg.icon')).toBeTruthy();
 });
