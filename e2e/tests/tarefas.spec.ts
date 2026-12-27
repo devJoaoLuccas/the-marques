@@ -250,10 +250,16 @@ test('cria uma lista, marca os itens e exporta em PDF', async ({ ana, page }) =>
   await create(ana, 'Feira', async (dialog) => {
     await pickToday(page, dialog);
     await dialog.getByRole('button', { name: 'Criar lista' }).click();
+    const list = page.getByRole('dialog', { name: 'Criar lista' });
     await page.keyboard.type('Arroz');
-    await dialog.getByLabel('Quantidade do item 1').fill('5 kg');
+    await list.getByLabel('Quantidade do item 1').fill('5 kg');
     await page.keyboard.press('Enter');
     await page.keyboard.type('Ovos');
+    const editor = await new AxeBuilder({ page }).include('dialog').analyze();
+    expect(editor.violations).toEqual([]);
+    await list.getByRole('button', { name: 'Pronto' }).click();
+    await expect(dialog.getByText('2 itens: Arroz, Ovos')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Editar lista' })).toBeFocused();
   });
   await ana.open('/', 'Hoje');
   await expect(page.getByText('Lista: 0 de 2')).toBeVisible();

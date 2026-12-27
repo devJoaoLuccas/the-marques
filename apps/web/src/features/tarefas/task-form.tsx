@@ -9,7 +9,13 @@ import { Dialog } from '../../shared/ui/dialog';
 import { Field, SelectField, TextField } from '../../shared/ui/field';
 import { useToast } from '../../shared/ui/toasts';
 import { useMe } from '../contas/session';
-import { ChecklistEditor, fromDrafts, toDrafts, type ItemDraft } from './checklist-editor';
+import {
+  ChecklistDialog,
+  ChecklistSummary,
+  fromDrafts,
+  toDrafts,
+  type ItemDraft,
+} from './checklist-editor';
 import {
   NO_PLAN,
   periodOf,
@@ -76,6 +82,7 @@ export function TaskForm({ task, at, onClose }: Props) {
   const edit = useEditTask();
   const save = task ? edit : create;
   const [form, setForm] = useState(() => initial(task, at));
+  const [listOpen, setListOpen] = useState(false);
   const [scope, setScope] = useState<Scope>('one');
   const [problem, setProblem] = useState<{ field: string; text: string }>();
   const set = (change: Partial<Form>) => {
@@ -152,7 +159,7 @@ export function TaskForm({ task, at, onClose }: Props) {
           error={errorOf('title')}
           onChange={(e) => set({ title: e.target.value })}
         />
-        <ChecklistEditor items={form.items} onChange={(items) => set({ items })} />
+        <ChecklistSummary items={form.items} onOpen={() => setListOpen(true)} />
         <div className="form-row">
           <DateField
             label="Dia"
@@ -319,6 +326,16 @@ export function TaskForm({ task, at, onClose }: Props) {
           </Button>
         </div>
       </form>
+      {listOpen && (
+        <ChecklistDialog
+          items={form.items}
+          onDone={(items) => {
+            set({ items });
+            setListOpen(false);
+          }}
+          onClose={() => setListOpen(false)}
+        />
+      )}
     </Dialog>
   );
 }

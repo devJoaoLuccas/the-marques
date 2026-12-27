@@ -915,7 +915,25 @@ button.task-mini.is-reverted {
 .checklist label.is-done .checklist-text {
   text-decoration: line-through;
 }
-.choices.checklist-editor > ul {
+.checklist-summary > div {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.checklist-summary p {
+  display: -webkit-box;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.checklist-summary .button {
+  flex: none;
+}
+.checklist-editor > ul {
   display: grid;
   gap: var(--space-2);
 }

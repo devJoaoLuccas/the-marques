@@ -627,8 +627,17 @@ describe('lista dentro da tarefa (TAR-11)', () => {
     await user.click(await screen.findByRole('button', { name: 'Nova tarefa' }));
     await user.type(await screen.findByLabelText('O que precisa ser feito'), 'Feira');
     await user.click(screen.getByRole('button', { name: 'Criar lista' }));
-    await user.keyboard('Arroz{Tab}5 kg{Enter}Ovos{Enter}{Enter}');
+    await user.type(screen.getByLabelText('Item 1'), 'Arroz{Tab}5 kg{Enter}Ovos{Enter}{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Pronto' }));
+    expect(screen.queryByRole('dialog', { name: 'Criar lista' })).toBeNull();
+    expect(screen.getByText('2 itens: Arroz, Ovos')).toBeTruthy();
     expect(sent('POST /tasks')).toEqual([]);
+    // Cancelar deixa a lista como estava.
+    await user.click(screen.getByRole('button', { name: 'Editar lista' }));
+    await user.click(screen.getByRole('button', { name: 'Remover Arroz' }));
+    const list = within(screen.getByRole('dialog', { name: 'Editar lista' }));
+    await user.click(list.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByText('2 itens: Arroz, Ovos')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Criar tarefa' }));
     await waitFor(() => expect(sent('POST /tasks')).toHaveLength(1));
     expect(sent('POST /tasks')[0]).toMatchObject({
