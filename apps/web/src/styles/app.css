@@ -209,3 +209,12 @@ select.input {
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-canvas);
 }
+@container app (min-width: 900px) {
+  .first-avatar .avatar-grid {
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  }
+  .first-avatar .avatar-option .avatar {
+    width: 96px;
+    height: 96px;
+  }
+}
