@@ -1,8 +1,9 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { addDays, todayIn, weekdayOf } from './day.js';
+import { deadlineOf, lateAt, noticeAt } from './deadline.js';
 import { lateNotice } from './late-notice.js';
-import { DEFAULT_PERIODS, lateAt, periodOf } from './period.js';
+import { DEFAULT_PERIODS, periodOf } from './period.js';
 import { progressOf } from './progress.js';
 import { firstOccurrence, occurrencesBetween, type RepeatRule } from './repeat.js';
 
@@ -42,52 +43,42 @@ describe('períodos do dia', () => {
   });
 });
 
-describe('atraso (TAR-07)', () => {
-  const settings = { timezone: SAO_PAULO, periods: DEFAULT_PERIODS };
-  const at = (plan: Partial<Parameters<typeof lateAt>[0]>) =>
-    lateAt({ date: '2026-12-27', period: null, time: null, ...plan }, settings)?.toISOString();
+describe('prazo e atraso (TAR-07)', () => {
+  const plan = { date: '2026-12-27', period: 'morning' as const, time: null };
 
-  it('começa quando o período planejado termina, no fuso da pessoa', () => {
-    expect(at({ period: 'morning' })).toBe('2026-12-27T15:00:00.000Z');
-    expect(at({ period: 'afternoon' })).toBe('2026-12-27T21:00:00.000Z');
-    expect(at({ period: 'evening' })).toBe('2026-12-28T02:59:00.000Z');
+  it('sem prazo escolhido, vale o dia planejado; sem os dois, não há prazo', () => {
+    expect(deadlineOf({ dueDate: '2026-12-30', plan })).toBe('2026-12-30');
+    expect(deadlineOf({ dueDate: null, plan })).toBe('2026-12-27');
+    expect(deadlineOf({ dueDate: null, plan: { ...plan, date: null } })).toBeNull();
   });
 
-  it('com horário, vale o fim do período em que ele cai', () => {
-    expect(at({ time: '09:15' })).toBe('2026-12-27T15:00:00.000Z');
-  });
-
-  it('sem período, vale o fim do dia; sem dia, nunca atrasa', () => {
-    expect(at({})).toBe('2026-12-28T02:59:00.000Z');
-    expect(at({ date: null })).toBeUndefined();
+  it('atrasa quando o dia do prazo termina, e avisa às 8h, no fuso da pessoa', () => {
+    expect(lateAt('2026-12-27', SAO_PAULO).toISOString()).toBe('2026-12-28T03:00:00.000Z');
+    expect(noticeAt('2026-12-27', SAO_PAULO).toISOString()).toBe('2026-12-28T11:00:00.000Z');
   });
 
   it('acompanha o horário de verão', () => {
-    const newYork = { timezone: 'America/New_York', periods: DEFAULT_PERIODS };
-    const noon = (date: string) => lateAt({ date, period: 'morning', time: null }, newYork);
-    expect(noon('2026-01-15')?.toISOString()).toBe('2026-01-15T17:00:00.000Z');
-    expect(noon('2026-07-15')?.toISOString()).toBe('2026-07-15T16:00:00.000Z');
+    const late = (day: string) => lateAt(day, 'America/New_York').toISOString();
+    expect(late('2026-01-15')).toBe('2026-01-16T05:00:00.000Z');
+    expect(late('2026-07-15')).toBe('2026-07-16T04:00:00.000Z');
   });
 });
 
 describe('aviso de atraso', () => {
-  it('leva o nome quando é uma só', () => {
-    expect(lateNotice(['Enviar proposta'], 'morning')).toEqual({
+  it('leva o nome quando é uma só e agrupa as do mesmo prazo', () => {
+    expect(lateNotice(['Enviar proposta'])).toEqual({
       title: 'Tarefa atrasada',
-      body: 'Ficou da manhã: Enviar proposta.',
+      body: 'O prazo passou: Enviar proposta.',
     });
-  });
-
-  it('agrupa as do mesmo período', () => {
-    expect(lateNotice(['A', 'B'], 'afternoon').body).toBe('Ficaram da tarde: A e B.');
-    expect(lateNotice(['A', 'B', 'C', 'D'], 'evening')).toEqual({
+    expect(lateNotice(['A', 'B']).body).toBe('O prazo passou: A e B.');
+    expect(lateNotice(['A', 'B', 'C', 'D'])).toEqual({
       title: '4 tarefas atrasadas',
-      body: 'Ficaram do dia: A, B e mais 2.',
+      body: 'O prazo passou: A, B e mais 2.',
     });
   });
 
   it('encurta nomes longos', () => {
-    expect(lateNotice(['x'.repeat(200)], 'morning').body.length).toBeLessThan(110);
+    expect(lateNotice(['x'.repeat(200)]).body.length).toBeLessThan(110);
   });
 });
 

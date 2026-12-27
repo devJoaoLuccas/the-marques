@@ -73,10 +73,32 @@ export class CategoriesController {
     return this.categories.rename(userId, id, name);
   }
 
+  @Post(':id/deactivate')
+  @HttpCode(200)
+  @ApiResponse({ status: 200, standardSchema: categoryResponse })
+  @ApiErrors(400, 401, 404)
+  deactivate(
+    @CurrentSession() { userId }: AuthenticatedSession,
+    @Param('id', { schema: idParam }) id: string,
+  ): Promise<CategoryResponse> {
+    return this.categories.setActive(userId, id, false);
+  }
+
+  @Post(':id/activate')
+  @HttpCode(200)
+  @ApiResponse({ status: 200, standardSchema: categoryResponse })
+  @ApiErrors(400, 401, 404)
+  activate(
+    @CurrentSession() { userId }: AuthenticatedSession,
+    @Param('id', { schema: idParam }) id: string,
+  ): Promise<CategoryResponse> {
+    return this.categories.setActive(userId, id, true);
+  }
+
   @Delete(':id')
   @HttpCode(204)
   @ApiResponse({ status: 204 })
-  @ApiErrors(400, 401, 404)
+  @ApiErrors(400, 401, 404, 409)
   remove(
     @CurrentSession() { userId }: AuthenticatedSession,
     @Param('id', { schema: idParam }) id: string,

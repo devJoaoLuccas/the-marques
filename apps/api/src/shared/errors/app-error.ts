@@ -11,6 +11,7 @@ export type ErrorCode =
   | 'google_rejected'
   | 'push_endpoint_rejected'
   | 'stale_version'
+  | 'category_in_use'
   | 'not_found'
   | 'request_rejected'
   | 'internal_error';

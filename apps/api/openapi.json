@@ -2056,6 +2056,140 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tarefas"
+        ]
+      }
+    },
+    "/api/v1/task-categories/{id}/deactivate": {
+      "post": {
+        "operationId": "categories_deactivate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryName"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Tarefas"
+        ]
+      }
+    },
+    "/api/v1/task-categories/{id}/activate": {
+      "post": {
+        "operationId": "categories_activate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryName"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -2657,6 +2791,10 @@
             "nullable": true,
             "type": "string"
           },
+          "dueDate": {
+            "nullable": true,
+            "type": "string"
+          },
           "repeat": {
             "nullable": true,
             "allOf": [
@@ -2690,6 +2828,7 @@
           "date",
           "period",
           "time",
+          "dueDate",
           "repeat",
           "completedAt",
           "lateAt",
@@ -2767,6 +2906,10 @@
             "nullable": true,
             "type": "string"
           },
+          "dueDate": {
+            "nullable": true,
+            "type": "string"
+          },
           "repeat": {
             "nullable": true,
             "allOf": [
@@ -2804,6 +2947,7 @@
           "date",
           "period",
           "time",
+          "dueDate",
           "repeat",
           "completedAt",
           "lateAt",
@@ -2861,6 +3005,13 @@
             "nullable": true,
             "type": "string",
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "dueDate": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
           "repeat": {
             "default": null,
@@ -2925,6 +3076,13 @@
             "nullable": true,
             "type": "string",
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "dueDate": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
           "repeat": {
             "default": null,
@@ -3101,21 +3259,41 @@
           "name": {
             "type": "string"
           },
+          "active": {
+            "type": "boolean"
+          },
+          "open": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "done": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "canDelete": {
+            "type": "boolean"
+          },
           "subcategories": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CategoryName"
+              "$ref": "#/components/schemas/Subcategory"
             }
           }
         },
         "required": [
           "id",
           "name",
+          "active",
+          "open",
+          "done",
+          "canDelete",
           "subcategories"
         ],
         "additionalProperties": false
       },
-      "CategoryName": {
+      "Subcategory": {
         "type": "object",
         "properties": {
           "id": {
@@ -3123,11 +3301,31 @@
           },
           "name": {
             "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "open": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "done": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "canDelete": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "active",
+          "open",
+          "done",
+          "canDelete"
         ],
         "additionalProperties": false
       },
@@ -3245,6 +3443,22 @@
           "name"
         ]
       },
+      "CategoryName": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
       "RenameCategoryBody": {
         "type": "object",
         "properties": {
@@ -3264,7 +3478,7 @@
           "date": {
             "type": "string"
           },
-          "late": {
+          "pending": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Task"
@@ -3279,7 +3493,7 @@
         },
         "required": [
           "date",
-          "late",
+          "pending",
           "tasks"
         ],
         "additionalProperties": false

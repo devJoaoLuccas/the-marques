@@ -1,0 +1,241 @@
+[
+  {
+    "id": "column.public.task.due_date",
+    "label": "Add column \"due_date\" to \"task\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "due_date",
+        "table": "task"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"due_date\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task",
+          "due_date"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"due_date\" on \"task\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"due_date\"",
+        "sql": "ALTER TABLE \"public\".\"task\" ADD COLUMN \"due_date\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"due_date\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task",
+          "due_date"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"due_date\" on \"task\""
+        }
+      },
+      {
+        "description": "verify column \"due_date\" has type \"date\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "task",
+          "due_date",
+          "date"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.task_category.active",
+    "label": "Add column \"active\" to \"task_category\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "active",
+        "table": "task_category"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"active\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task_category",
+          "active"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"active\" on \"task_category\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"active\"",
+        "sql": "ALTER TABLE \"public\".\"task_category\" ADD COLUMN \"active\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"active\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task_category",
+          "active"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"active\" on \"task_category\""
+        }
+      },
+      {
+        "description": "verify column \"active\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "task_category",
+          "active",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"active\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "task_category",
+          "active",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.task_series.due_after",
+    "label": "Add column \"due_after\" to \"task_series\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "due_after",
+        "table": "task_series"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"due_after\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task_series",
+          "due_after"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"due_after\" on \"task_series\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"due_after\"",
+        "sql": "ALTER TABLE \"public\".\"task_series\" ADD COLUMN \"due_after\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"due_after\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "task_series",
+          "due_after"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"due_after\" on \"task_series\""
+        }
+      },
+      {
+        "description": "verify column \"due_after\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "task_series",
+          "due_after",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.task.task_user_id_due_date_idx_76ac0b33",
+    "label": "Create index \"task_user_id_due_date_idx_76ac0b33\" on \"task\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "task_user_id_due_date_idx_76ac0b33",
+        "table": "task"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"task_user_id_due_date_idx_76ac0b33\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"task_user_id_due_date_idx_76ac0b33\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"task_user_id_due_date_idx_76ac0b33\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"task_user_id_due_date_idx_76ac0b33\"",
+        "sql": "CREATE INDEX \"task_user_id_due_date_idx_76ac0b33\" ON \"public\".\"task\" (\"user_id\", \"due_date\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"task_user_id_due_date_idx_76ac0b33\" exists on \"task\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"task_user_id_due_date_idx_76ac0b33\"",
+          "i",
+          "I",
+          "\"public\".\"task\"",
+          "btree",
+          "[\"user_id\",\"due_date\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  }
+]

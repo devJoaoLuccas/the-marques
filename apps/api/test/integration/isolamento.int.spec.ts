@@ -56,6 +56,8 @@ const OWNED: Record<string, (ana: Browser) => Promise<string>> = {
   },
   '/projects/{id}': newProject,
   '/task-categories/{id}': newCategory,
+  '/task-categories/{id}/activate': newCategory,
+  '/task-categories/{id}/deactivate': newCategory,
 };
 
 let app: TestApp;
@@ -128,7 +130,7 @@ describe('isolamento entre contas', () => {
       expect((await bia.get(path)).body).toEqual([]);
     }
     expect((await bia.get('/projects')).body).toEqual([]);
-    expect((await bia.get('/today')).body).toMatchObject({ late: [], tasks: [] });
+    expect((await bia.get('/today')).body).toMatchObject({ pending: [], tasks: [] });
     const stolen = await bia.post('/tasks', { title: 'Minha', projectId: project }).expect(422);
     expect(stolen.body.fields[0].field).toBe('projectId');
     const categoryId = await newCategory(ana);

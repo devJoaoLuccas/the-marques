@@ -36,9 +36,9 @@ import {
 } from './schemas.js';
 
 const toInput = (body: CreateTaskBody): TaskInput => {
-  const { title, notes, projectId, categoryId, date, period, time, repeat } = body;
+  const { title, notes, projectId, categoryId, date, period, time, dueDate, repeat } = body;
   const content = { title, notes, projectId, categoryId };
-  return { content, plan: { date, period, time }, repeat };
+  return { content, plan: { date, period, time }, dueDate, repeat };
 };
 
 @ApiTags('Tarefas')

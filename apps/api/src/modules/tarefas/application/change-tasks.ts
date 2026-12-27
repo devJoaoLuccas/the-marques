@@ -1,6 +1,7 @@
 import type { Clock } from '../../../shared/clock.js';
 import { notFound } from '../../../shared/errors/app-error.js';
-import { addDays, todayIn, type Day } from '../domain/day.js';
+import { addDays, daysBetween, todayIn, type Day } from '../domain/day.js';
+import { deadlineOf } from '../domain/deadline.js';
 import type { Plan } from '../domain/period.js';
 import {
   firstOccurrence,
@@ -27,16 +28,18 @@ export type Scope = 'one' | 'following';
 export interface TaskInput {
   content: TaskContent;
   plan: Plan;
+  /** Vazio: o prazo é o dia planejado. */
+  dueDate: Day | null;
   repeat: RepeatRule | null;
 }
 
-/** O que uma mudança precisa saber, e os dias em que os avisos terão de ser refeitos. */
+/** O que uma mudança precisa saber, e os prazos em que os avisos terão de ser refeitos. */
 interface Change {
   stores: TarefasStores;
   userId: string;
   person: PersonDay;
   now: Date;
-  touch: (day: Day | null) => void;
+  touch: (deadline: Day | null) => void;
 }
 
 interface EndedSeries {
@@ -55,10 +58,10 @@ export class ChangeTasks {
       if (input.repeat) return this.startSeries(change, { ...input, repeat: input.repeat });
       const [id = ''] = await change.stores.tasks.createAll(
         userId,
-        [{ ...input.content, plan: input.plan, occurrence: null }],
+        [{ ...input.content, plan: input.plan, dueDate: input.dueDate, occurrence: null }],
         change.now,
       );
-      change.touch(input.plan.date);
+      change.touch(deadlineOf(input));
       return id;
     });
   }
@@ -68,23 +71,26 @@ export class ChangeTasks {
     id: string,
     input: TaskInput & { version: number; scope: Scope },
   ): Promise<TaskView> {
-    const { content, plan, repeat, version, scope } = input;
+    const { content, plan, dueDate, repeat, version, scope } = input;
     return this.change(userId, async (change) => {
       const task = await this.current(change, id, version);
-      await this.requireOwned(change, content);
+      await this.requireOwned(change, content, task.categoryId);
       if (task.occurrence && scope === 'one') {
-        return this.apply(change, task, { ...content, plan });
+        return this.apply(change, task, { ...content, plan, dueDate });
       }
       const ended = await this.endSeries(change, task);
-      if (repeat) return this.startSeries(change, { content, plan, repeat }, task, ended);
-      return this.apply(change, task, { ...content, plan, occurrence: null });
+      if (repeat) return this.startSeries(change, { content, plan, dueDate, repeat }, task, ended);
+      return this.apply(change, task, { ...content, plan, dueDate, occurrence: null });
     });
   }
 
   replan(userId: string, id: string, plan: Plan, version: number): Promise<TaskView> {
-    return this.change(userId, async (change) =>
-      this.apply(change, await this.current(change, id, version), { plan }),
-    );
+    return this.change(userId, async (change) => {
+      const task = await this.current(change, id, version);
+      // Sem dia, o prazo que vinha dele fica guardado: a tarefa não pode perder o prazo.
+      const dueDate = plan.date === null ? deadlineOf(task) : task.dueDate;
+      return this.apply(change, task, { plan, dueDate });
+    });
   }
 
   /** Repetir o pedido não muda nada: a hora da conclusão é a da primeira vez. */
@@ -145,9 +151,18 @@ export class ChangeTasks {
   private async requireOwned(
     { stores, userId }: Change,
     { projectId, categoryId }: TaskContent,
+    /** A que a tarefa já tem continua valendo, mesmo inativa. */
+    currentCategory: string | null = null,
   ): Promise<void> {
-    if (categoryId && !(await stores.categories.find(userId, categoryId))) {
-      throw invalidField('categoryId', 'Esta categoria não existe mais. Escolha outra.');
+    if (categoryId && categoryId !== currentCategory) {
+      const category = await stores.categories.find(userId, categoryId);
+      if (!category) {
+        throw invalidField('categoryId', 'Esta categoria não existe mais. Escolha outra.');
+      }
+      const parent = category.parentId && (await stores.categories.find(userId, category.parentId));
+      if (!category.active || (parent && !parent.active)) {
+        throw invalidField('categoryId', 'Esta categoria está inativa. Escolha outra.');
+      }
     }
     if (projectId && !(await stores.projects.find(userId, projectId))) {
       throw invalidField('projectId', 'Este projeto não existe mais. Escolha outro.');
@@ -160,15 +175,15 @@ export class ChangeTasks {
     changes: Parameters<TarefasStores['tasks']['update']>[2],
   ): Promise<string> {
     await stores.tasks.update(userId, task.id, changes);
-    touch(task.plan.date);
-    touch(changes.plan?.date ?? null);
+    touch(deadlineOf(task));
+    touch(deadlineOf({ ...task, ...changes }));
     return task.id;
   }
 
   /** Cria a regra e as ocorrências dos próximos dias. Uma tarefa que já existe vira a primeira. */
   private async startSeries(
     change: Change,
-    { content, plan, repeat }: TaskInput & { repeat: RepeatRule },
+    { content, plan, dueDate, repeat }: TaskInput & { repeat: RepeatRule },
     existing?: Task,
     { done, series }: EndedSeries = NOTHING_ENDED,
   ): Promise<string> {
@@ -177,6 +192,10 @@ export class ChangeTasks {
     if (!plan.date) throw invalidField('date', 'Escolha o dia em que a repetição começa.');
     if (plan.date < addDays(today, -HORIZON_DAYS)) {
       throw invalidField('date', `A repetição pode começar até ${HORIZON_DAYS} dias atrás.`);
+    }
+    const dueAfter = dueDate === null ? null : daysBetween(plan.date, dueDate);
+    if (dueAfter !== null && dueAfter < 0) {
+      throw invalidField('dueDate', 'Se a tarefa se repete, o prazo não pode ser antes do dia.');
     }
     const first = firstOccurrence(repeat, plan.date);
     // Dia 31 que caiu em 28 de fevereiro: a regra nova continua sendo a do dia 31.
@@ -193,22 +212,25 @@ export class ChangeTasks {
       startsOn,
       period: plan.period,
       time: plan.time,
+      dueAfter,
       generatedUntil: until,
     });
     const occurrence = (date: Day) => ({
       ...content,
       plan: { ...plan, date },
+      dueDate: dueAfter === null ? null : addDays(date, dueAfter),
       occurrence: { seriesId, date },
     });
     const later = occurrencesBetween(repeat, startsOn, addDays(first, 1), until).filter(
       (day) => !done.includes(day),
     );
-    later.forEach(touch);
+    const touchDeadline = (date: Day) => touch(addDays(date, dueAfter ?? 0));
+    later.forEach(touchDeadline);
     if (existing) {
       await stores.tasks.createAll(userId, later.map(occurrence), now);
       return this.apply(change, existing, occurrence(first));
     }
-    touch(first);
+    touchDeadline(first);
     const [id = ''] = await stores.tasks.createAll(userId, [first, ...later].map(occurrence), now);
     return id;
   }

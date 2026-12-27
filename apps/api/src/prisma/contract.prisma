@@ -275,6 +275,8 @@ model TaskCategory {
   userId        Uuid           @map("user_id")
   parentId      Uuid?          @map("parent_id")
   nameEnc       String         @map("name_enc")
+  /// Inativa, ela sai das escolhas e continua no histórico.
+  active        Boolean        @default(true)
   createdAt     DateTime       @default(now()) @map("created_at")
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -302,6 +304,8 @@ model TaskSeries {
   startsOn       DateString      @map("starts_on")
   period         TaskPeriod?
   time           String?
+  /// Dias entre cada ocorrência e o prazo dela. Vazio: o prazo é o próprio dia.
+  dueAfter       Int?            @map("due_after")
   generatedUntil DateString      @map("generated_until")
   endedAt        DateTime?       @map("ended_at")
   createdAt      DateTime        @default(now()) @map("created_at")
@@ -332,6 +336,8 @@ model Task {
   /// Vazio quando há horário: o período sai dele e dos períodos da pessoa.
   period         TaskPeriod?
   time           String?
+  /// O prazo de conclusão. Vazio: é o dia planejado, e muda junto com ele.
+  dueDate        DateString?   @map("due_date")
   /// Vazio enquanto a tarefa está aberta.
   completedAt    DateTime?     @map("completed_at")
   version        Int           @default(1)
@@ -345,6 +351,7 @@ model Task {
 
   @@unique([seriesId, occurrenceDate])
   @@index([userId, plannedDate])
+  @@index([userId, dueDate])
   @@index([userId, projectId])
   @@index([userId, categoryId])
   @@index([userId, seriesId])

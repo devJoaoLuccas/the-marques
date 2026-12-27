@@ -45,6 +45,7 @@ export class PrismaSeriesStore implements SeriesStore {
       startsOn: row.startsOn,
       period: row.period,
       time: row.time,
+      dueAfter: row.dueAfter,
       generatedUntil: row.generatedUntil,
     };
   }

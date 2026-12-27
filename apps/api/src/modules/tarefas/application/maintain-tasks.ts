@@ -34,8 +34,18 @@ export class MaintainTasks {
       if (!series) return 0;
       const now = this.deps.clock.now();
       const person = await stores.person(userId);
-      const { startsOn, generatedUntil, rule, period, time, title, notes, projectId, categoryId } =
-        series;
+      const {
+        startsOn,
+        generatedUntil,
+        rule,
+        period,
+        time,
+        dueAfter,
+        title,
+        notes,
+        projectId,
+        categoryId,
+      } = series;
       const until = horizonFor(startsOn, todayIn(person.timezone, now));
       const days = occurrencesBetween(rule, startsOn, addDays(generatedUntil, 1), until);
       if (until <= generatedUntil) return 0;
@@ -47,12 +57,14 @@ export class MaintainTasks {
           projectId,
           categoryId,
           plan: { date, period, time },
+          dueDate: dueAfter === null ? null : addDays(date, dueAfter),
           occurrence: { seriesId: id, date },
         })),
         now,
       );
       await stores.series.grownUntil(userId, id, until);
-      await syncLateNotices(stores, userId, days, person, now);
+      const deadlines = days.map((date) => addDays(date, dueAfter ?? 0));
+      await syncLateNotices(stores, userId, deadlines, person, now);
       return days.length;
     });
   }

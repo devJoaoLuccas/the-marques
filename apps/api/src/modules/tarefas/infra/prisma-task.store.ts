@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 import type { DbSession } from '../../../prisma/db.js';
 import type { FieldCipher } from '../../../shared/crypto/field-cipher.js';
 import type { KeyVault } from '../../../shared/crypto/key-vault.js';
-import type { NewTask, Occurrence, Task, TaskChanges, TaskStore } from '../application/ports.js';
+import type {
+  CategoryDeadline,
+  NewTask,
+  Occurrence,
+  Task,
+  TaskChanges,
+  TaskStore,
+} from '../application/ports.js';
 import type { Day } from '../domain/day.js';
 import type { Period } from '../domain/period.js';
 import type { RepeatRule } from '../domain/repeat.js';
@@ -24,6 +31,7 @@ interface Row {
   plannedDate: string | null;
   period: Period | null;
   time: string | null;
+  dueDate: string | null;
   completedAt: Date | null;
   version: number;
   createdAt: Date;
@@ -75,12 +83,19 @@ export class PrismaTaskStore implements TaskStore {
     return this.toTasks(userId, await this.live(userId).where({ plannedDate: null }).all());
   }
 
-  async openBefore(userId: string, day: Day): Promise<Task[]> {
+  async pending(userId: string, today: Day): Promise<Task[]> {
+    const [before, due] = await Promise.all([
+      this.open(userId)
+        .where((t) => t.plannedDate.lt(today))
+        .all(),
+      this.open(userId)
+        .where((t) => t.dueDate.lte(today))
+        .all(),
+    ]);
+    const rows = new Map([...before, ...due].map((row) => [row.id, row]));
     return this.toTasks(
       userId,
-      await this.open(userId)
-        .where((t) => t.plannedDate.lt(day))
-        .all(),
+      [...rows.values()].filter(({ plannedDate }) => plannedDate !== today),
     );
   }
 
@@ -98,28 +113,41 @@ export class PrismaTaskStore implements TaskStore {
     return tasks.sort((a, b) => (b.deletedAt?.getTime() ?? 0) - (a.deletedAt?.getTime() ?? 0));
   }
 
-  async openOn(userId: string, days: Day[]): Promise<Task[]> {
-    if (days.length === 0) return [];
-    return this.toTasks(
-      userId,
-      await this.open(userId)
-        .where((t) => t.plannedDate.in(days))
+  async openDueOn(userId: string, deadlines: Day[]): Promise<Task[]> {
+    if (deadlines.length === 0) return [];
+    const [chosen, planned] = await Promise.all([
+      this.open(userId)
+        .where((t) => t.dueDate.in(deadlines))
         .all(),
-    );
+      this.dueWhenPlanned(userId)
+        .where((t) => t.plannedDate.in(deadlines))
+        .all(),
+    ]);
+    return this.toTasks(userId, [...chosen, ...planned]);
   }
 
-  async openDaysFrom(userId: string, day: Day): Promise<Day[]> {
-    const rows = await this.open(userId)
-      .where((t) => t.plannedDate.gte(day))
-      .select('plannedDate')
-      .all();
-    return [...new Set(rows.flatMap(({ plannedDate }) => plannedDate ?? []))];
+  async openDeadlinesFrom(userId: string, day: Day): Promise<Day[]> {
+    const [chosen, planned] = await Promise.all([
+      this.open(userId)
+        .where((t) => t.dueDate.gte(day))
+        .select('dueDate')
+        .all(),
+      this.dueWhenPlanned(userId)
+        .where((t) => t.plannedDate.gte(day))
+        .select('plannedDate')
+        .all(),
+    ]);
+    const days = [
+      ...chosen.map(({ dueDate }) => dueDate),
+      ...planned.map(({ plannedDate }) => plannedDate),
+    ];
+    return [...new Set(days.flatMap((found) => found ?? []))];
   }
 
   async createAll(userId: string, tasks: NewTask[], now: Date): Promise<string[]> {
     if (tasks.length === 0) return [];
     const cipher = await this.vault.userCipher(this.db, userId);
-    const rows = tasks.map(({ title, notes, projectId, categoryId, plan, occurrence }) => {
+    const rows = tasks.map(({ title, notes, projectId, categoryId, plan, dueDate, occurrence }) => {
       const id = randomUUID();
       return {
         id,
@@ -129,6 +157,7 @@ export class PrismaTaskStore implements TaskStore {
         titleEnc: cipher.encrypt(title, at('title_enc', id)),
         notesEnc: cipher.encrypt(notes, at('notes_enc', id)),
         ...planColumns(plan),
+        dueDate,
         ...occurrenceColumns(occurrence),
         createdAt: now,
       };
@@ -159,7 +188,7 @@ export class PrismaTaskStore implements TaskStore {
       .where((t) => t.occurrenceDate.gte(from.date))
       .where((t) => t.id.neq(exceptId))
       .deleteAll();
-    return removed.flatMap(({ plannedDate }) => plannedDate ?? []);
+    return removed.flatMap(({ dueDate, plannedDate }) => dueDate ?? plannedDate ?? []);
   }
 
   async doneOccurrences(userId: string, from: Occurrence): Promise<Day[]> {
@@ -181,20 +210,23 @@ export class PrismaTaskStore implements TaskStore {
     return rows.map(({ categoryId }) => categoryId);
   }
 
-  async openBetween(
-    userId: string,
-    from: Day,
-    to: Day,
-  ): Promise<Pick<Task, 'categoryId' | 'plan'>[]> {
-    const rows = await this.open(userId)
-      .where((t) => t.plannedDate.gte(from))
-      .where((t) => t.plannedDate.lte(to))
-      .select('categoryId', 'plannedDate', 'period', 'time')
-      .all();
-    return rows.map(({ categoryId, plannedDate, period, time }) => ({
-      categoryId,
-      plan: { date: plannedDate, period, time },
-    }));
+  async openDueBetween(userId: string, from: Day, to: Day): Promise<CategoryDeadline[]> {
+    const [chosen, planned] = await Promise.all([
+      this.open(userId)
+        .where((t) => t.dueDate.gte(from))
+        .where((t) => t.dueDate.lte(to))
+        .select('categoryId', 'dueDate')
+        .all(),
+      this.dueWhenPlanned(userId)
+        .where((t) => t.plannedDate.gte(from))
+        .where((t) => t.plannedDate.lte(to))
+        .select('categoryId', 'plannedDate')
+        .all(),
+    ]);
+    return [
+      ...chosen.map(({ categoryId, dueDate }) => ({ categoryId, deadline: dueDate })),
+      ...planned.map(({ categoryId, plannedDate }) => ({ categoryId, deadline: plannedDate })),
+    ].flatMap(({ categoryId, deadline }) => (deadline ? [{ categoryId, deadline }] : []));
   }
 
   async deleteTrashedBefore(date: Date): Promise<number> {
@@ -207,6 +239,11 @@ export class PrismaTaskStore implements TaskStore {
 
   private open(userId: string) {
     return this.live(userId).where({ completedAt: null });
+  }
+
+  /** Abertas sem prazo escolhido: vale o dia planejado. */
+  private dueWhenPlanned(userId: string) {
+    return this.open(userId).where({ dueDate: null });
   }
 
   private async toTasks(userId: string, rows: Row[]): Promise<Task[]> {
@@ -239,6 +276,7 @@ export class PrismaTaskStore implements TaskStore {
       projectId: row.projectId,
       categoryId: row.categoryId,
       plan: { date: row.plannedDate, period: row.period, time: row.time },
+      dueDate: row.dueDate,
       occurrence: seriesId && occurrenceDate ? { seriesId, date: occurrenceDate } : null,
       repeat: rules.get(seriesId ?? '') ?? null,
       completedAt: row.completedAt,

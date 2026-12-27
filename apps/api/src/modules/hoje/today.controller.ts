@@ -8,8 +8,8 @@ import { taskResponse, TasksReader } from '../tarefas/tarefas.public.js';
 const todayResponse = z
   .object({
     date: z.string(),
-    /** Tarefas abertas de dias anteriores. */
-    late: z.array(taskResponse),
+    /** Abertas de dias anteriores ou com o prazo até hoje, planejadas para outro dia. */
+    pending: z.array(taskResponse),
     tasks: z.array(taskResponse),
   })
   .meta({ id: 'Today' });

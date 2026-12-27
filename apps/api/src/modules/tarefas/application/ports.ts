@@ -20,6 +20,8 @@ export interface Occurrence {
 export interface Task extends TaskContent {
   id: string;
   plan: Plan;
+  /** O prazo escolhido. Sem ele, o prazo é o dia planejado. */
+  dueDate: Day | null;
   occurrence: Occurrence | null;
   repeat: RepeatRule | null;
   completedAt: Date | null;
@@ -27,31 +29,37 @@ export interface Task extends TaskContent {
   deletedAt: Date | null;
 }
 
-export type NewTask = TaskContent & Pick<Task, 'plan' | 'occurrence'>;
+export type NewTask = TaskContent & Pick<Task, 'plan' | 'dueDate' | 'occurrence'>;
 export type TaskChanges = Partial<NewTask & Pick<Task, 'completedAt' | 'deletedAt'>>;
+
+export interface CategoryDeadline {
+  categoryId: string | null;
+  deadline: Day;
+}
 
 /** Todas as listas, menos `trashed`, deixam de fora o que está na lixeira. */
 export interface TaskStore {
   find(userId: string, id: string): Promise<Task | null>;
   between(userId: string, from: Day, to: Day): Promise<Task[]>;
   withoutDate(userId: string): Promise<Task[]>;
-  openBefore(userId: string, day: Day): Promise<Task[]>;
+  /** Abertas de dias anteriores ou com o prazo até hoje, menos as planejadas para hoje. */
+  pending(userId: string, today: Day): Promise<Task[]>;
   ofProject(userId: string, projectId: string): Promise<Task[]>;
   trashed(userId: string): Promise<Task[]>;
-  openOn(userId: string, days: Day[]): Promise<Task[]>;
-  /** Dias, a partir do informado, que têm alguma tarefa aberta. */
-  openDaysFrom(userId: string, day: Day): Promise<Day[]>;
+  openDueOn(userId: string, deadlines: Day[]): Promise<Task[]>;
+  /** Prazos, a partir do dia informado, que têm alguma tarefa aberta. */
+  openDeadlinesFrom(userId: string, day: Day): Promise<Day[]>;
   createAll(userId: string, tasks: NewTask[], now: Date): Promise<string[]>;
   /** Toda mudança aumenta a versão. */
   update(userId: string, id: string, changes: TaskChanges): Promise<void>;
-  /** Apaga as ocorrências abertas a partir do dia, menos uma, e devolve os dias delas. */
+  /** Apaga as ocorrências abertas a partir do dia, menos uma, e devolve os prazos delas. */
   removeOccurrences(userId: string, from: Occurrence, exceptId: string): Promise<Day[]>;
   /** Dias em que já há uma ocorrência concluída. */
   doneOccurrences(userId: string, from: Occurrence): Promise<Day[]>;
   /** A categoria de cada tarefa concluída no intervalo. O fim fica de fora. */
   doneBetween(userId: string, from: Date, before: Date): Promise<(string | null)[]>;
-  /** As tarefas ainda abertas que foram planejadas para o intervalo. */
-  openBetween(userId: string, from: Day, to: Day): Promise<Pick<Task, 'categoryId' | 'plan'>[]>;
+  /** As tarefas ainda abertas com o prazo no intervalo. */
+  openDueBetween(userId: string, from: Day, to: Day): Promise<CategoryDeadline[]>;
   deleteTrashedBefore(date: Date): Promise<number>;
 }
 
@@ -62,6 +70,8 @@ export interface Series extends TaskContent {
   startsOn: Day;
   period: Plan['period'];
   time: string | null;
+  /** Dias entre cada ocorrência e o prazo dela. */
+  dueAfter: number | null;
   generatedUntil: Day;
 }
 
@@ -95,15 +105,30 @@ export interface Category {
   name: string;
   /** Preenchido quando é uma subcategoria. */
   parentId: string | null;
+  /** Inativa, ela não recebe tarefas novas e continua no histórico. */
+  active: boolean;
+}
+
+export type NewCategory = Pick<Category, 'name' | 'parentId'>;
+
+export interface CategoryUse {
+  /** Uma repetição só conta até hoje, como no andamento dos projetos. */
+  open: number;
+  done: number;
+  /** Todas as tarefas fora da lixeira, com as próximas repetições. */
+  linked: number;
 }
 
 export interface CategoryStore {
   /** Todas, em ordem alfabética. */
   list(userId: string): Promise<Category[]>;
   find(userId: string, id: string): Promise<Category | null>;
-  create(userId: string, category: Omit<Category, 'id'>, now: Date): Promise<string>;
+  create(userId: string, category: NewCategory, now: Date): Promise<string>;
   rename(userId: string, id: string, name: string): Promise<void>;
-  /** As tarefas passam para a categoria de cima. Sem ela, ficam sem categoria. */
+  setActive(userId: string, id: string, active: boolean): Promise<void>;
+  /** As tarefas de cada categoria, sem somar as das subcategorias. */
+  uses(userId: string, today: Day): Promise<Map<string, CategoryUse>>;
+  /** Leva as subcategorias junto. Só tarefas da lixeira ainda podem apontar para ela. */
   remove(userId: string, category: Category): Promise<void>;
 }
 

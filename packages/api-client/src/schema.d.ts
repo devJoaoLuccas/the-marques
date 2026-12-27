@@ -548,6 +548,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/task-categories/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["categories_deactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/task-categories/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["categories_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/today": {
         parameters: {
             query?: never;
@@ -686,6 +718,7 @@ export interface components {
             /** @enum {string|null} */
             period: "morning" | "afternoon" | "evening" | null;
             time: string | null;
+            dueDate: string | null;
             repeat: components["schemas"]["RepeatRule"] | null;
             /** Format: date-time */
             completedAt: string | null;
@@ -709,6 +742,7 @@ export interface components {
             /** @enum {string|null} */
             period: "morning" | "afternoon" | "evening" | null;
             time: string | null;
+            dueDate: string | null;
             repeat: components["schemas"]["RepeatRule"] | null;
             /** Format: date-time */
             completedAt: string | null;
@@ -744,6 +778,11 @@ export interface components {
             period: "morning" | "afternoon" | "evening" | null;
             /** @default null */
             time: string | null;
+            /**
+             * Format: date
+             * @default null
+             */
+            dueDate: string | null;
             /** @default null */
             repeat: components["schemas"]["RepeatRule"] | null;
         };
@@ -773,6 +812,11 @@ export interface components {
             period: "morning" | "afternoon" | "evening" | null;
             /** @default null */
             time: string | null;
+            /**
+             * Format: date
+             * @default null
+             */
+            dueDate: string | null;
             /** @default null */
             repeat: components["schemas"]["RepeatRule"] | null;
             version: number;
@@ -813,11 +857,19 @@ export interface components {
         Category: {
             id: string;
             name: string;
-            subcategories: components["schemas"]["CategoryName"][];
+            active: boolean;
+            open: number;
+            done: number;
+            canDelete: boolean;
+            subcategories: components["schemas"]["Subcategory"][];
         };
-        CategoryName: {
+        Subcategory: {
             id: string;
             name: string;
+            active: boolean;
+            open: number;
+            done: number;
+            canDelete: boolean;
         };
         CategoryMetrics: {
             done: number;
@@ -845,12 +897,16 @@ export interface components {
              */
             parentId: string | null;
         };
+        CategoryName: {
+            id: string;
+            name: string;
+        };
         RenameCategoryBody: {
             name: string;
         };
         Today: {
             date: string;
-            late: components["schemas"]["Task"][];
+            pending: components["schemas"]["Task"][];
             tasks: components["schemas"]["Task"][];
         };
     };
@@ -2456,6 +2512,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    categories_deactivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryName"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    categories_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryName"];
+                };
             };
             400: {
                 headers: {

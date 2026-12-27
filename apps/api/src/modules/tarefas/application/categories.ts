@@ -1,33 +1,57 @@
 import type { Clock } from '../../../shared/clock.js';
 import { notFound } from '../../../shared/errors/app-error.js';
-import { addDays, instantAt, type Day } from '../domain/day.js';
+import { addDays, instantAt, todayIn, type Day } from '../domain/day.js';
+import { lateAt } from '../domain/deadline.js';
 import { metricsOf } from '../domain/metrics.js';
-import { lateAt } from '../domain/period.js';
-import { invalidField } from './errors.js';
-import type { Category, TarefasUnitOfWork } from './ports.js';
+import { categoryInUse, invalidField } from './errors.js';
+import type { Category, CategoryUse, NewCategory, TarefasUnitOfWork } from './ports.js';
 
-const toView = ({ id, name }: Category, all: Category[] = []) => ({
-  id,
-  name,
-  subcategories: all
-    .filter(({ parentId }) => parentId === id)
-    .map((sub) => ({ id: sub.id, name: sub.name })),
-});
+const NO_USE: CategoryUse = { open: 0, done: 0, linked: 0 };
+const sum = (uses: CategoryUse[]) =>
+  uses.reduce(
+    (total, { open, done, linked }) => ({
+      open: total.open + open,
+      done: total.done + done,
+      linked: total.linked + linked,
+    }),
+    NO_USE,
+  );
 
 export class Categories {
   constructor(private readonly deps: { unitOfWork: TarefasUnitOfWork; clock: Clock }) {}
 
+  /** Os números de uma categoria somam os das subcategorias dela. */
   async list(userId: string) {
-    const all = await this.stores.categories.list(userId);
-    return all.filter(({ parentId }) => parentId === null).map((category) => toView(category, all));
+    const { categories, person } = this.stores;
+    const today = todayIn((await person(userId)).timezone, this.deps.clock.now());
+    const [all, uses] = await Promise.all([
+      categories.list(userId),
+      categories.uses(userId, today),
+    ]);
+    const childrenOf = (id: string) => all.filter(({ parentId }) => parentId === id);
+    const toView = ({ id, name, active }: Category) => {
+      const { open, done, linked } = sum(
+        [id, ...childrenOf(id).map((sub) => sub.id)].map((each) => uses.get(each) ?? NO_USE),
+      );
+      return { id, name, active, open, done, canDelete: linked === 0 };
+    };
+    return all
+      .filter(({ parentId }) => parentId === null)
+      .map((category) => ({
+        ...toView(category),
+        subcategories: childrenOf(category.id).map(toView),
+      }));
   }
 
-  create(userId: string, input: Omit<Category, 'id'>) {
+  create(userId: string, input: NewCategory) {
     return this.deps.unitOfWork.transaction(userId, async ({ categories }) => {
       if (input.parentId) {
         const parent = await categories.find(userId, input.parentId);
         if (!parent) {
           throw invalidField('parentId', 'Esta categoria não existe mais. Escolha outra.');
+        }
+        if (!parent.active) {
+          throw invalidField('parentId', 'Esta categoria está inativa. Reative-a primeiro.');
         }
         if (parent.parentId) {
           throw invalidField('parentId', 'Uma subcategoria não pode ter outras dentro dela.');
@@ -46,15 +70,35 @@ export class Categories {
     });
   }
 
-  remove(userId: string, id: string): Promise<void> {
+  setActive(userId: string, id: string, active: boolean) {
     return this.deps.unitOfWork.transaction(userId, async ({ categories }) => {
       const category = await categories.find(userId, id);
       if (!category) throw notFound();
+      await categories.setActive(userId, id, active);
+      return { id, name: category.name };
+    });
+  }
+
+  /** Com alguma tarefa, dela ou de uma subcategoria, não dá: o histórico se perderia. */
+  remove(userId: string, id: string): Promise<void> {
+    return this.deps.unitOfWork.transaction(userId, async (stores) => {
+      const { categories } = stores;
+      const category = await categories.find(userId, id);
+      if (!category) throw notFound();
+      const [all, uses] = await Promise.all([
+        categories.list(userId),
+        categories.uses(
+          userId,
+          todayIn((await stores.person(userId)).timezone, this.deps.clock.now()),
+        ),
+      ]);
+      const mine = all.filter((other) => other.id === id || other.parentId === id);
+      if (mine.some((each) => uses.has(each.id))) throw categoryInUse();
       await categories.remove(userId, category);
     });
   }
 
-  /** O que foi concluído no período e o que foi planejado para ele e está atrasado agora. */
+  /** O que foi concluído no período e o que tinha o prazo nele e está atrasado agora. */
   async metrics(userId: string, from: Day, to: Day) {
     const { categories, tasks } = this.stores;
     const person = await this.stores.person(userId);
@@ -62,13 +106,10 @@ export class Categories {
     const [all, done, open] = await Promise.all([
       categories.list(userId),
       tasks.doneBetween(userId, startOf(from), startOf(addDays(to, 1))),
-      tasks.openBetween(userId, from, to),
+      tasks.openDueBetween(userId, from, to),
     ]);
     const now = this.deps.clock.now();
-    const late = open.filter(({ plan }) => {
-      const deadline = lateAt(plan, person);
-      return deadline !== null && deadline <= now;
-    });
+    const late = open.filter(({ deadline }) => lateAt(deadline, person.timezone) <= now);
     return metricsOf(
       all,
       done,

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'9c352f870afd4aeb195b378a252108cf292684bacab93d2412ac0fdb0a82d3c8'>;
+  StorageHashBase<'963d0c0c6dc24c1a81dbe2352145f947a4304884b1ceb0a1da3c3e5b02d2f2ee'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -617,6 +617,7 @@ export namespace Models {
     completedAt: FieldOutputTypes['public']['Task']['completedAt'];
     createdAt: FieldOutputTypes['public']['Task']['createdAt'];
     deletedAt: FieldOutputTypes['public']['Task']['deletedAt'];
+    dueDate: FieldOutputTypes['public']['Task']['dueDate'];
     id: FieldOutputTypes['public']['Task']['id'];
     notesEnc: FieldOutputTypes['public']['Task']['notesEnc'];
     occurrenceDate: FieldOutputTypes['public']['Task']['occurrenceDate'];
@@ -635,6 +636,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'category' | 'project' | 'series' | 'user';
   };
   export type public_TaskCategory = {
+    active: FieldOutputTypes['public']['TaskCategory']['active'];
     createdAt: FieldOutputTypes['public']['TaskCategory']['createdAt'];
     id: FieldOutputTypes['public']['TaskCategory']['id'];
     nameEnc: FieldOutputTypes['public']['TaskCategory']['nameEnc'];
@@ -650,6 +652,7 @@ export namespace Models {
   export type public_TaskSeries = {
     categoryId: FieldOutputTypes['public']['TaskSeries']['categoryId'];
     createdAt: FieldOutputTypes['public']['TaskSeries']['createdAt'];
+    dueAfter: FieldOutputTypes['public']['TaskSeries']['dueAfter'];
     endedAt: FieldOutputTypes['public']['TaskSeries']['endedAt'];
     frequency: FieldOutputTypes['public']['TaskSeries']['frequency'];
     generatedUntil: FieldOutputTypes['public']['TaskSeries']['generatedUntil'];
@@ -1536,6 +1539,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly due_date: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1629,6 +1638,12 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
+                  readonly name: 'task_user_id_due_date_idx_76ac0b33';
+                  readonly prefix: 'task_user_id_due_date_idx';
+                  readonly columns: readonly ['user_id', 'due_date'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'task_user_id_idx_6c952402';
                   readonly prefix: 'task_user_id_idx';
                   readonly columns: readonly ['user_id'];
@@ -1706,6 +1721,16 @@ type ContractBase = Omit<
             };
             readonly task_category: {
               columns: {
+                readonly active: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
                 readonly created_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1796,6 +1821,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly due_after: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly ended_at: {
@@ -2836,6 +2867,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly dueDate: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -2936,6 +2971,7 @@ type ContractBase = Omit<
                 readonly completedAt: { readonly column: 'completed_at' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly deletedAt: { readonly column: 'deleted_at' };
+                readonly dueDate: { readonly column: 'due_date' };
                 readonly id: { readonly column: 'id' };
                 readonly notesEnc: { readonly column: 'notes_enc' };
                 readonly occurrenceDate: { readonly column: 'occurrence_date' };
@@ -2952,6 +2988,10 @@ type ContractBase = Omit<
           };
           readonly TaskCategory: {
             readonly fields: {
+              readonly active: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -3034,6 +3074,7 @@ type ContractBase = Omit<
               readonly table: 'task_category';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly active: { readonly column: 'active' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly id: { readonly column: 'id' };
                 readonly nameEnc: { readonly column: 'name_enc' };
@@ -3055,6 +3096,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly dueAfter: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly endedAt: {
                 readonly nullable: true;
@@ -3159,6 +3204,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly categoryId: { readonly column: 'category_id' };
                 readonly createdAt: { readonly column: 'created_at' };
+                readonly dueAfter: { readonly column: 'due_after' };
                 readonly endedAt: { readonly column: 'ended_at' };
                 readonly frequency: { readonly column: 'frequency' };
                 readonly generatedUntil: { readonly column: 'generated_until' };

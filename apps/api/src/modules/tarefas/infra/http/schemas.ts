@@ -61,6 +61,8 @@ const taskFields = {
   date: plan.date.default(null),
   period: plan.period.default(null),
   time: plan.time.default(null),
+  /** Sem ele, o prazo é o dia planejado. */
+  dueDate: day.nullable().default(null),
   repeat: repeat.nullable().default(null),
 };
 export const createTaskBody = z
@@ -107,6 +109,7 @@ const taskShape = {
   date: z.string().nullable(),
   period: z.enum(PERIODS).nullable(),
   time: z.string().nullable(),
+  dueDate: z.string().nullable(),
   repeat: repeat.nullable(),
   completedAt: dateTime.nullable(),
   lateAt: dateTime.nullable(),
@@ -133,8 +136,23 @@ export const projectDetailResponse = z
 
 const named = { id: z.string(), name: z.string() };
 export const categoryResponse = z.object(named).meta({ id: 'CategoryName' });
+const categoryShape = {
+  ...named,
+  active: z.boolean(),
+  open: z.number().int(),
+  done: z.number().int(),
+  /** Falso quando há tarefas: ela só pode ser inativada. */
+  canDelete: z.boolean(),
+};
 export const categoriesResponse = z
-  .array(z.object({ ...named, subcategories: z.array(categoryResponse) }).meta({ id: 'Category' }))
+  .array(
+    z
+      .object({
+        ...categoryShape,
+        subcategories: z.array(z.object(categoryShape).meta({ id: 'Subcategory' })),
+      })
+      .meta({ id: 'Category' }),
+  )
   .meta({ id: 'Categories' });
 
 const tally = { done: z.number().int(), late: z.number().int() };

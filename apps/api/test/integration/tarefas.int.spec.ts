@@ -19,6 +19,8 @@ const list = async (browser: Browser, from: string, to = from) =>
   (await browser.get(`/tasks?from=${from}&to=${to}`).expect(200)).body;
 const titles = (tasks: { title: string }[]) => tasks.map(({ title }) => title);
 const datesOf = (tasks: { date: string }[]) => tasks.map(({ date }) => date);
+/** O aviso sai às 8h do dia seguinte ao prazo: oito horas depois de a tarefa atrasar. */
+const NOTICE = 8 * HOUR;
 const lateNotices = async (browser: Browser) =>
   (await browser.get('/notices').expect(200)).body.items as { title: string; body: string }[];
 
@@ -36,6 +38,7 @@ describe('tarefas (TAR-01)', () => {
       date: null,
       period: null,
       time: null,
+      dueDate: null,
       projectId: null,
       categoryId: null,
       repeat: null,
@@ -211,14 +214,16 @@ describe('categorias', () => {
     const meetings = await add(ana, 'Reuniões', work);
     const emails = await add(ana, 'E-mails', work);
     await ana.put(`/task-categories/${home}`, { name: 'Lar' }).expect(200);
+    const unused = { active: true, open: 0, done: 0, canDelete: true };
     expect((await ana.get('/task-categories')).body).toEqual([
-      { id: home, name: 'Lar', subcategories: [] },
+      { ...unused, id: home, name: 'Lar', subcategories: [] },
       {
+        ...unused,
         id: work,
         name: 'Trabalho',
         subcategories: [
-          { id: emails, name: 'E-mails' },
-          { id: meetings, name: 'Reuniões' },
+          { ...unused, id: emails, name: 'E-mails' },
+          { ...unused, id: meetings, name: 'Reuniões' },
         ],
       },
     ]);
@@ -239,21 +244,64 @@ describe('categorias', () => {
     expect(all.every((task: { categoryId: string }) => task.categoryId === categoryId)).toBe(true);
   });
 
-  it('excluir a subcategoria leva as tarefas para a categoria, e excluir a categoria as solta', async () => {
+  it('só exclui a categoria sem tarefas, e a que tem pode ser inativada', async () => {
     const ana = await app.person();
     const work = await add(ana, 'Trabalho');
     const meetings = await add(ana, 'Reuniões', work);
-    const emails = await add(ana, 'E-mails', work);
+    const empty = await add(ana, 'Vazia', work);
     const date = await today(ana);
-    await create(ana, { date, categoryId: meetings });
-    await create(ana, { date, categoryId: emails, repeat: DAILY });
-    const categoriesOf = async () =>
-      (await list(ana, date)).map((task: { categoryId: string | null }) => task.categoryId);
+    const { id } = await create(ana, { date, categoryId: meetings });
+    await create(ana, { date, categoryId: work, repeat: DAILY });
+    const refused = async (category: string) =>
+      (await ana.delete(`/task-categories/${category}`).expect(409)).body.code;
+    expect(await refused(meetings)).toBe('category_in_use');
+    await complete(ana, id);
+    // Concluída, ela ainda é o histórico da categoria, e da categoria de cima também.
+    expect([await refused(meetings), await refused(work)]).toEqual([
+      'category_in_use',
+      'category_in_use',
+    ]);
+    expect((await ana.get('/task-categories')).body).toMatchObject([
+      {
+        name: 'Trabalho',
+        active: true,
+        open: 1,
+        done: 1,
+        canDelete: false,
+        subcategories: [
+          { name: 'Reuniões', open: 0, done: 1, canDelete: false },
+          { name: 'Vazia', open: 0, done: 0, canDelete: true },
+        ],
+      },
+    ]);
+    await ana.delete(`/task-categories/${empty}`).expect(204);
+    // Na lixeira, a tarefa não segura mais a subcategoria.
+    await ana.delete(`/tasks/${id}`).expect(204);
     await ana.delete(`/task-categories/${meetings}`).expect(204);
-    expect((await categoriesOf()).sort()).toEqual([work, emails].sort());
-    await ana.delete(`/task-categories/${work}`).expect(204);
-    expect(await categoriesOf()).toEqual([null, null]);
-    expect((await ana.get('/task-categories')).body).toEqual([]);
+    expect((await ana.post(`/tasks/${id}/restore`).expect(200)).body.categoryId).toBe(work);
+  });
+
+  it('a inativa não recebe tarefas novas, mas fica nas que já tem e nas métricas', async () => {
+    const ana = await app.person();
+    const work = await add(ana, 'Trabalho');
+    const meetings = await add(ana, 'Reuniões', work);
+    const date = await today(ana);
+    const task = await create(ana, { title: 'Antiga', date, categoryId: meetings });
+    const other = await create(ana, { date });
+    await ana.post(`/task-categories/${work}/deactivate`).expect(200);
+    const content = { title: 'X', date, categoryId: meetings };
+    for (const answer of [
+      await ana.post('/tasks', content),
+      await ana.put(`/tasks/${other.id}`, { ...content, version: 1 }),
+      await ana.post('/task-categories', { name: 'Nova', parentId: work }),
+    ]) {
+      expect([answer.status, answer.body.code]).toEqual([422, 'validation_failed']);
+    }
+    await ana.put(`/tasks/${task.id}`, { ...content, version: 1 }).expect(200);
+    await complete(ana, task.id);
+    expect((await metrics(ana, date)).categories[0]).toMatchObject({ name: 'Trabalho', done: 1 });
+    await ana.post(`/task-categories/${work}/activate`).expect(200);
+    await create(ana, content);
   });
 
   it('conta concluídas e atrasadas por categoria, no período e no fuso da pessoa', async () => {
@@ -294,23 +342,23 @@ describe('categorias', () => {
 });
 
 describe('atraso (TAR-07)', () => {
-  it('avisa uma vez, com as tarefas do período juntas, e só as que ficaram abertas', async () => {
+  it('avisa uma vez, com as tarefas do mesmo prazo juntas, e só as que ficaram abertas', async () => {
     const ana = await app.person();
     const date = addDays(await today(ana), 1);
     const first = await create(ana, { title: 'Ligar', date, period: 'morning' });
     await create(ana, { title: 'Pagar', date, time: '09:00' });
     const done = await create(ana, { title: 'Feita', date, period: 'morning' });
-    await create(ana, { title: 'De tarde', date, period: 'afternoon' });
+    await create(ana, { title: 'Com mais prazo', date, dueDate: addDays(date, 2) });
     await ana.post(`/tasks/${done.id}/complete`);
 
-    goTo(first.lateAt, -1_000);
+    goTo(first.lateAt, NOTICE - 1_000);
     await app.work();
     expect(await lateNotices(ana)).toEqual([]);
-    goTo(first.lateAt);
+    goTo(first.lateAt, NOTICE);
     await app.work();
     await app.work();
     expect(await lateNotices(ana)).toMatchObject([
-      { title: '2 tarefas atrasadas', body: 'Ficaram da manhã: Pagar e Ligar.' },
+      { title: '2 tarefas atrasadas', body: 'O prazo passou: Pagar e Ligar.' },
     ]);
 
     // Mexer em uma tarefa que já atrasou não repete o aviso.
@@ -332,12 +380,12 @@ describe('atraso (TAR-07)', () => {
     await ana.delete(`/tasks/${deleted.id}`);
     const later = { date: addDays(date, 3), period: null, time: null, version: 1 };
     await ana.patch(`/tasks/${moved.id}/plan`, later).expect(200);
-    goTo(done.lateAt);
+    goTo(done.lateAt, NOTICE);
     await app.work();
     expect(await lateNotices(ana)).toEqual([]);
   });
 
-  it('refaz os avisos quando mudam os períodos, o fuso ou os módulos', async () => {
+  it('refaz os avisos quando mudam o fuso ou os módulos, e não com os períodos', async () => {
     const ana = await app.person();
     const date = addDays(await today(ana), 1);
     await create(ana, { title: 'Ligar', date, period: 'morning' });
@@ -348,19 +396,49 @@ describe('atraso (TAR-07)', () => {
           [(await ana.get('/me')).body.id],
         )
       ).map((row) => row.due_at.toISOString());
-    expect(await due()).toEqual([`${date}T15:00:00.000Z`]);
+    const after = addDays(date, 1);
+    expect(await due()).toEqual([`${after}T11:00:00.000Z`]);
 
     const dayPeriods = { morningEnd: '10:00', afternoonEnd: '17:00' };
     await ana.patch('/me', { dayPeriods }).expect(200);
     expect((await ana.get('/me')).body.dayPeriods).toEqual(dayPeriods);
-    expect(await due()).toEqual([`${date}T13:00:00.000Z`]);
+    expect(await due()).toEqual([`${after}T11:00:00.000Z`]);
     await ana.patch('/me', { timezone: 'America/Manaus' }).expect(200);
-    expect(await due()).toEqual([`${date}T14:00:00.000Z`]);
+    expect(await due()).toEqual([`${after}T12:00:00.000Z`]);
     await ana.patch('/me', { modules: ['agenda'] }).expect(200);
     expect(await due()).toEqual([]);
     await ana
       .patch('/me', { dayPeriods: { morningEnd: '18:00', afternoonEnd: '12:00' } })
       .expect(400);
+  });
+
+  it('só atrasa depois do prazo, que não muda quando a tarefa vai para outro dia', async () => {
+    const ana = await app.person();
+    const date = await today(ana);
+    const dueDate = addDays(date, 2);
+    const task = await create(ana, { date, dueDate });
+    const plain = await create(ana, { date });
+    const tomorrow = { date: addDays(date, 1), period: null, time: null, version: 1 };
+    const move = async (id: string) =>
+      (await ana.patch(`/tasks/${id}/plan`, tomorrow).expect(200)).body;
+    expect(await move(task.id)).toMatchObject({ dueDate, lateAt: task.lateAt });
+    // Sem prazo escolhido, ele acompanha o dia.
+    expect(new Date((await move(plain.id)).lateAt).getTime()).toBe(
+      new Date(plain.lateAt).getTime() + DAY,
+    );
+    // Sem dia, ela guarda o prazo que tinha.
+    const undated = { date: null, period: null, time: null, version: 2 };
+    expect((await ana.patch(`/tasks/${plain.id}/plan`, undated).expect(200)).body).toMatchObject({
+      date: null,
+      dueDate: tomorrow.date,
+    });
+    await ana.delete(`/tasks/${plain.id}`);
+    goTo(task.lateAt, -1_000);
+    await app.work();
+    expect(await lateNotices(ana)).toEqual([]);
+    goTo(task.lateAt, NOTICE);
+    await app.work();
+    expect(await lateNotices(ana)).toHaveLength(1);
   });
 
   it('junta no mesmo aviso as tarefas criadas ao mesmo tempo', async () => {
@@ -369,7 +447,7 @@ describe('atraso (TAR-07)', () => {
     const tasks = await Promise.all(
       ['A', 'B', 'C', 'D'].map((title) => create(ana, { title, date })),
     );
-    goTo(tasks[0].lateAt);
+    goTo(tasks[0].lateAt, NOTICE);
     await app.work();
     expect(await lateNotices(ana)).toMatchObject([{ title: '4 tarefas atrasadas' }]);
   });
@@ -393,15 +471,27 @@ describe('repetir (TAR-08)', () => {
     try {
       const ana = await other.person();
       const start = await today(ana);
-      await create(ana, { date: start, repeat: DAILY });
+      await create(ana, { date: start, dueDate: addDays(start, 2), repeat: DAILY });
       other.clock.advance(5 * DAY);
       await Promise.all([other.runner.cleanup(), other.runner.cleanup()]);
       await other.runner.cleanup();
       const next = await list(ana, addDays(start, 50), addDays(start, 80));
       expect(datesOf(next)).toEqual(Array.from({ length: 16 }, (_, i) => addDays(start, 50 + i)));
+      expect(next.at(-1).dueDate).toBe(addDays(start, 67));
     } finally {
       await other.stop();
     }
+  });
+
+  it('dá a cada vez o mesmo número de dias de prazo', async () => {
+    const ana = await app.person();
+    const date = await today(ana);
+    const past = { title: 'X', date, dueDate: addDays(date, -1), repeat: DAILY };
+    expect((await ana.post('/tasks', past).expect(422)).body.fields[0].field).toBe('dueDate');
+    await create(ana, { date, dueDate: addDays(date, 2), repeat: DAILY });
+    const all = await list(ana, date, addDays(date, 60));
+    expect(all).toHaveLength(61);
+    for (const task of all) expect(task.dueDate).toBe(addDays(task.date, 2));
   });
 
   it('muda só uma ocorrência', async () => {
@@ -500,7 +590,7 @@ describe('repetir (TAR-08)', () => {
 });
 
 describe('Hoje (GER-02)', () => {
-  it('junta as tarefas do dia e as abertas de antes, no fuso da pessoa', async () => {
+  it('junta as tarefas do dia e as pendentes, no fuso da pessoa', async () => {
     const ana = await app.person();
     const date = await today(ana);
     await create(ana, { title: 'Às 10', date, time: '10:00' });
@@ -509,8 +599,14 @@ describe('Hoje (GER-02)', () => {
     const done = await create(ana, { title: 'Feita ontem', date: addDays(date, -1) });
     await ana.post(`/tasks/${done.id}/complete`);
     await create(ana, { title: 'Amanhã', date: addDays(date, 1) });
+    await create(ana, { title: 'Vence hoje', date: addDays(date, 1), dueDate: date });
+    await create(ana, { title: 'Sem dia', dueDate: date });
+    await create(ana, { title: 'Vence depois', dueDate: addDays(date, 1) });
     const screen = (await ana.get('/today').expect(200)).body;
-    expect([titles(screen.late), titles(screen.tasks)]).toEqual([['De ontem'], ['Às 8', 'Às 10']]);
+    expect([titles(screen.pending), titles(screen.tasks)]).toEqual([
+      ['Sem dia', 'De ontem', 'Vence hoje'],
+      ['Às 8', 'Às 10'],
+    ]);
   });
 
   it('não encontra uma tarefa que não existe', async () => {

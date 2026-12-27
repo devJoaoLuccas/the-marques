@@ -1345,6 +1345,13 @@
                   }
                 }
               },
+              "dueDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1515,6 +1522,9 @@
                 "deletedAt": {
                   "column": "deleted_at"
                 },
+                "dueDate": {
+                  "column": "due_date"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -1555,6 +1565,13 @@
           },
           "TaskCategory": {
             "fields": {
+              "active": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1683,6 +1700,9 @@
             },
             "storage": {
               "fields": {
+                "active": {
+                  "column": "active"
+                },
                 "createdAt": {
                   "column": "created_at"
                 },
@@ -1720,6 +1740,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "dueAfter": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
                 }
               },
               "endedAt": {
@@ -1903,6 +1930,9 @@
                 },
                 "createdAt": {
                   "column": "created_at"
+                },
+                "dueAfter": {
+                  "column": "due_after"
                 },
                 "endedAt": {
                   "column": "ended_at"
@@ -3371,6 +3401,11 @@
                     "precision": 3
                   }
                 },
+                "due_date": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -3551,6 +3586,15 @@
                 },
                 {
                   "columns": [
+                    "user_id",
+                    "due_date"
+                  ],
+                  "name": "task_user_id_due_date_idx_76ac0b33",
+                  "prefix": "task_user_id_due_date_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "user_id"
                   ],
                   "name": "task_user_id_idx_6c952402",
@@ -3601,6 +3645,15 @@
             },
             "task_category": {
               "columns": {
+                "active": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -3745,6 +3798,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "due_after": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
                 },
                 "ended_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -4173,7 +4231,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9c352f870afd4aeb195b378a252108cf292684bacab93d2412ac0fdb0a82d3c8"
+    "storageHash": "963d0c0c6dc24c1a81dbe2352145f947a4304884b1ceb0a1da3c3e5b02d2f2ee"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

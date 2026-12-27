@@ -24,17 +24,17 @@ export class ReadTasks {
     );
   }
 
-  /** O dia da pessoa: o que é de hoje e o que ficou aberto de dias anteriores. */
+  /** O dia da pessoa: o que é de hoje e o que ficou pendente. */
   async today(userId: string) {
     const { tasks } = this.stores;
     const person = await this.stores.person(userId);
     const date = todayIn(person.timezone, this.deps.clock.now());
-    const [late, today] = await Promise.all([
-      tasks.openBefore(userId, date),
+    const [pending, today] = await Promise.all([
+      tasks.pending(userId, date),
       tasks.between(userId, date, date),
     ]);
     const view = (task: Task) => toTaskView(task, person);
-    return { date, late: late.map(view), tasks: today.map(view) };
+    return { date, pending: pending.map(view), tasks: today.map(view) };
   }
 
   private get stores() {
