@@ -857,12 +857,16 @@ button.task-mini.is-reverted {
 /* Lista dentro da tarefa */
 .checklist {
   display: grid;
-  justify-items: start;
   gap: var(--space-2);
 }
-.checklist > .section-head,
-.checklist > ul {
-  width: 100%;
+.checklist > .section-head {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+.checklist .button {
+  margin-left: auto;
+  padding-inline: var(--space-3);
 }
 .checklist h3 {
   display: flex;

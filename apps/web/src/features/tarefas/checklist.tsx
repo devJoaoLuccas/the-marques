@@ -30,6 +30,15 @@ export function Checklist({ task, items, onCheck }: Props) {
         <span className="badge" role="status">
           {checkedText(items)}
         </span>
+        <Button
+          icon={faFilePdf}
+          // O PDF sai do que já foi salvo.
+          disabled={!online || check.isPending}
+          loading={pdf.isPending}
+          onClick={() => pdf.mutate(task)}
+        >
+          Exportar em PDF
+        </Button>
       </div>
       <ul>
         {items.map(({ id, text, quantity, done }) => (
@@ -52,15 +61,6 @@ export function Checklist({ task, items, onCheck }: Props) {
           </li>
         ))}
       </ul>
-      <Button
-        icon={faFilePdf}
-        // O PDF sai do que já foi salvo.
-        disabled={!online || check.isPending}
-        loading={pdf.isPending}
-        onClick={() => pdf.mutate(task)}
-      >
-        Exportar em PDF
-      </Button>
     </section>
   );
 }
