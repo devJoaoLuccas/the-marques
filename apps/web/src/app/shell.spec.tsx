@@ -18,10 +18,23 @@ const routes = [
     element: <RequireSession />,
     children: [{ element: <Shell />, children: [{ path: '*', element: <h1>Hoje</h1> }] }],
   },
+  { path: '/entrar', element: <h1>Entrar</h1> },
 ];
 const open = () => {
-  stubApi({ 'GET /me': { body: me }, 'GET /notices': { body: { items: [], unread: 0 } } });
-  return renderApp(routes, '/');
+  // O jsdom não tem popover nem janela modal.
+  Object.assign(HTMLElement.prototype, { hidePopover: () => undefined });
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close: () => undefined,
+  });
+  const calls = stubApi({
+    'POST /auth/sign-out': { status: 204 },
+    'GET /me': { body: me },
+    'GET /notices': { body: { items: [], unread: 0 } },
+  });
+  return { calls, ...renderApp(routes, '/') };
 };
 
 describe('menu lateral', () => {
@@ -43,5 +56,31 @@ describe('menu lateral', () => {
     localStorage.setItem('marques:menu', 'recolhido');
     open();
     expect(await screen.findByRole('button', { name: 'Abrir menu' })).toBeTruthy();
+  });
+});
+
+describe('opções da pessoa', () => {
+  const signOuts = (calls: { route: string }[]) =>
+    calls.filter((c) => c.route === 'POST /auth/sign-out').length;
+
+  it('só sai depois de confirmar', async () => {
+    const { user, calls } = open();
+    const leave = await screen.findByRole('button', { name: 'Sair do aplicativo', hidden: true });
+    await user.click(leave);
+    await user.click(screen.getByRole('button', { name: 'Ficar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(signOuts(calls)).toBe(0);
+
+    await user.click(leave);
+    expect(screen.getByRole('dialog', { name: 'Sair do aplicativo?' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Sair' }));
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeTruthy();
+    expect(signOuts(calls)).toBe(1);
+  });
+
+  it('leva ao perfil', async () => {
+    const { user, router } = open();
+    await user.click(await screen.findByRole('link', { name: 'Perfil', hidden: true }));
+    expect(router.state.location.pathname).toBe('/perfil');
   });
 });

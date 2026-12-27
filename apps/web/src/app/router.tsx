@@ -7,6 +7,7 @@ import { TodayPage } from '../features/hoje/today-page';
 import { ModulePage } from '../features/modulos/module-page';
 import { MODULES } from '../features/modulos/modules';
 import { FirstAvatar } from '../features/perfil/first-avatar';
+import { ProfilePage } from '../features/perfil/profile-page';
 import { EmptyState, useTitle } from '../shared/ui/screen';
 import { MorePage, Shell } from './shell';
 
@@ -88,6 +89,7 @@ export const router = createBrowserRouter([
                     element: <ModulePage module={module} />,
                   })),
                   { path: 'avisos', element: <NoticesPage /> },
+                  { path: 'perfil', element: <ProfilePage /> },
                   { path: 'ajustes', element: <SettingsPage /> },
                   { path: 'sobre', element: <AboutPage /> },
                   { path: 'mais', element: <MorePage /> },

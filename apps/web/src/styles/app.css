@@ -137,7 +137,7 @@ select.input {
 }
 
 /* Menu recolhido: ficam os ícones. Os nomes saem da vista, mas não do leitor de tela. */
-.nav-toggle {
+.nav-button {
   width: 100%;
   border: 0;
   background: none;
@@ -146,15 +146,15 @@ select.input {
 }
 @container app (min-width: 900px) {
   .is-collapsed .sidebar .brand,
-  .is-collapsed .sidebar .person,
-  .is-collapsed .sidebar .nav-item {
+  .is-collapsed .sidebar > .person,
+  .is-collapsed .sidebar > .nav-item {
     position: relative;
     justify-content: center;
     padding-inline: 0;
   }
   .is-collapsed .brand .title-section,
-  .is-collapsed .sidebar .person > span:last-child,
-  .is-collapsed .sidebar .nav-item > span:not(.nav-count) {
+  .is-collapsed .sidebar > .person > span:last-child,
+  .is-collapsed .sidebar > .nav-item > span:not(.nav-count) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -189,8 +189,31 @@ select.input {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  width: 100%;
   padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
   font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.person:hover {
+  background: var(--bg-elevated);
+}
+.person-menu {
+  position: fixed;
+  inset: auto;
+  min-width: 220px;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: inherit;
+  box-shadow: var(--shadow-raised);
 }
 .person > span:last-child {
   min-width: 0;

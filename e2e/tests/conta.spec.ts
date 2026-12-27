@@ -6,6 +6,7 @@ test('cria a conta, confirma pelo e-mail, entra e sai', async ({ ana, page }) =>
 
   await ana.open('/ajustes', 'Ajustes');
   await ana.click('Sair da conta');
+  await ana.click('Sair');
   await expect(ana.heading('Entrar')).toBeVisible();
   await page.goBack();
   await expect(ana.heading('Entrar')).toBeVisible();
@@ -102,7 +103,7 @@ test('escolhe o ícone no primeiro acesso e não é perguntado de novo', async (
   await page.getByRole('button', { name: 'Coringa' }).click();
   await ana.click('Continuar');
   await expect(ana.heading('Hoje')).toBeVisible();
-  await ana.open('/ajustes', 'Ajustes');
+  await ana.open('/perfil', 'Perfil');
   await expect(page.getByRole('button', { name: 'Coringa' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -111,11 +112,45 @@ test('escolhe o ícone no primeiro acesso e não é perguntado de novo', async (
 
 test('escolhe um ícone, que continua depois de abrir o app de novo', async ({ ana, page }) => {
   await ana.enter();
-  await ana.open('/ajustes', 'Ajustes');
+  await ana.open('/perfil', 'Perfil');
   const choice = page.getByRole('button', { name: 'Damian Wayne' });
   await choice.click();
   await expect(choice).toHaveAttribute('aria-pressed', 'true');
   await ana.open('/', 'Hoje');
-  await ana.open('/ajustes', 'Ajustes');
+  await ana.open('/perfil', 'Perfil');
   await expect(choice).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('o ícone da pessoa abre o perfil e pede confirmação para sair', async ({
+  ana,
+  page,
+  isMobile,
+}) => {
+  await ana.enter('Ana');
+  if (isMobile) await ana.open('/mais', 'Mais');
+  else await ana.click('Recolher menu');
+  const person = page.getByRole('button', { name: 'Ana opções da conta' });
+  await person.click();
+  const leave = page.getByRole('button', { name: 'Sair do aplicativo' });
+  await expect(leave).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(leave).toBeHidden();
+  await expect(person).toBeFocused();
+
+  await person.click();
+  await page.getByRole('link', { name: 'Perfil' }).click();
+  await expect(ana.heading('Perfil')).toBeVisible();
+  if (isMobile) await ana.open('/mais', 'Mais');
+
+  await person.click();
+  await leave.click();
+  const dialog = page.getByRole('dialog', { name: 'Sair do aplicativo?' });
+  await dialog.getByRole('button', { name: 'Ficar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(person).toBeFocused();
+
+  await person.click();
+  await leave.click();
+  await dialog.getByRole('button', { name: 'Sair' }).click();
+  await expect(ana.heading('Entrar')).toBeVisible();
 });

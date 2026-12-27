@@ -37,7 +37,7 @@ function ChooseAvatar({ onDone }: { onDone: () => void }) {
     <main className="main first-avatar">
       <Screen
         title="Escolha seu ícone"
-        subtitle="Ele aparece no menu e na tela Hoje. Você pode trocar depois, em Ajustes."
+        subtitle="Ele aparece no menu e na tela Hoje. Você pode trocar depois, em Perfil."
       >
         <AvatarGrid
           name={me.name}
