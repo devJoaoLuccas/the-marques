@@ -203,8 +203,8 @@
   animation-duration: 900ms;
 }
 .bats path {
-  fill: #04040a;
-  stroke: #5b78ff;
+  fill: #7a1520;
+  stroke: #e11d48;
   stroke-width: 0.9;
   transform-box: fill-box;
   transform-origin: center;
