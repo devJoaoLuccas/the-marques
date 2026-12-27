@@ -128,3 +128,32 @@ test('a navegação chega a todos os módulos', async ({ ana, page, isMobile }) 
     await expect(ana.heading(title)).toBeVisible();
   }
 });
+
+test('os morcegos voam na troca de tela sem atrapalhar e param sozinhos', async ({
+  ana,
+  page,
+  isMobile,
+}) => {
+  await ana.enter();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const moving = () =>
+    page
+      .locator('.bats')
+      .evaluate(
+        (bats) =>
+          bats.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length,
+      );
+  const menu = page.locator(isMobile ? '.bottom-nav' : '.sidebar');
+  await menu.getByRole('link', { name: 'Tarefas' }).click();
+  await expect.poll(moving).toBeGreaterThan(0);
+  // Troca de tela no meio do voo.
+  await menu.getByRole('link', { name: 'Financeiro' }).click();
+  await expect(ana.heading('Financeiro')).toBeVisible();
+  await expectNoSideScroll(page);
+  await expect.poll(moving).toBe(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await menu.getByRole('link', { name: 'Hoje' }).click();
+  await expect(ana.heading('Hoje')).toBeVisible();
+  await expect(page.locator('.bats')).toBeHidden();
+});

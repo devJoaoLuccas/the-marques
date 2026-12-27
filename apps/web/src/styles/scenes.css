@@ -210,6 +210,10 @@
   transform-origin: center;
   animation: cave-flap 130ms ease-in-out infinite alternate;
 }
+/* Sobre o app, as asas param junto com o voo: não há por que gastar bateria fora da tela. */
+.bats.is-over-app path {
+  animation-iteration-count: 10;
+}
 .bats.is-loop svg {
   animation-name: bats-loop;
   animation-duration: 4200ms;
