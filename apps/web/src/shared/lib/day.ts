@@ -32,6 +32,17 @@ export function addMonths(day: Day, months: number): Day {
   return asDay(first);
 }
 
+const DAY_STEPS: Record<string, (day: Day) => Day> = {
+  ArrowLeft: (day) => addDays(day, -1),
+  ArrowRight: (day) => addDays(day, 1),
+  ArrowUp: (day) => addDays(day, -7),
+  ArrowDown: (day) => addDays(day, 7),
+  PageUp: (day) => addMonths(day, -1),
+  PageDown: (day) => addMonths(day, 1),
+};
+/** Para onde uma tecla leva em um calendário, ou nulo se ela não anda entre os dias. */
+export const stepDay = (day: Day, key: string): Day | null => DAY_STEPS[key]?.(day) ?? null;
+
 /** De 1 (segunda) a 7 (domingo). */
 export const weekdayOf = (day: Day) => asDate(day).getUTCDay() || 7;
 
@@ -68,6 +79,10 @@ export const dayAndMonth = (day: Day) => format(day, { day: 'numeric', month: 'l
 /** "seg, 21/12" */
 export const shortDay = (day: Day) =>
   `${shortWeekday(day)}, ${format(day, { day: '2-digit', month: '2-digit' })}`;
+/** "seg, 21/12/2026" */
+export const fullDay = (day: Day) => `${shortDay(day)}/${day.slice(0, 4)}`;
+/** "dez" */
+export const shortMonth = (day: Day) => format(day, { month: 'short' }).replace('.', '');
 /** "Dezembro de 2026" */
 export const monthName = (day: Day) => capitalize(format(day, { month: 'long', year: 'numeric' }));
 

@@ -17,6 +17,8 @@ export interface AppModule {
   icon: IconDefinition;
   /** O que o módulo faz, em poucas palavras. */
   about: string;
+  /** As páginas do módulo, quando ele tem mais de uma. A primeira é a dele mesmo. */
+  pages?: { path: string; title: string }[];
   /** O que dizer enquanto o módulo não fica pronto. */
   soon?: string;
 }
@@ -28,6 +30,11 @@ export const MODULES: AppModule[] = [
     title: 'Tarefas',
     about: 'Tarefas do dia, projetos e lembretes',
     icon: faListCheck,
+    pages: [
+      { path: '/tarefas', title: 'Tarefas' },
+      { path: '/tarefas/projetos', title: 'Projetos' },
+      { path: '/tarefas/categorias', title: 'Categorias' },
+    ],
   },
   {
     id: 'habitos',

@@ -68,6 +68,20 @@ describe('menu lateral', () => {
     expect(within(sidebar).queryByRole('link', { name: 'Ajustes' })).toBeNull();
   });
 
+  it('abre as páginas de Tarefas com um clique, sem botão de criar', async () => {
+    const { user, router } = open();
+    const group = await screen.findByRole('button', { name: 'Tarefas' });
+    const sidebar = within(group.closest('nav') as HTMLElement);
+    expect(sidebar.queryByRole('button', { name: 'Nova tarefa' })).toBeNull();
+    expect(group.getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar.queryByRole('link', { name: 'Projetos' })).toBeNull();
+    await user.click(group);
+    await user.click(sidebar.getByRole('link', { name: 'Projetos' }));
+    expect(router.state.location.pathname).toBe('/tarefas/projetos');
+    expect(group.getAttribute('aria-expanded')).toBe('true');
+    expect(sidebar.getByRole('link', { name: 'Tarefas' }).getAttribute('aria-current')).toBeNull();
+  });
+
   it('volta para Hoje pelo símbolo do Robin', async () => {
     const { user, router } = open('/agenda');
     await user.click(await screen.findByRole('link', { name: 'The Marques' }));

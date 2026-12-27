@@ -7,7 +7,7 @@ import { RequireSession } from '../contas/routes';
 import { TodayPage } from '../hoje/today-page';
 import type { Task } from './plan';
 import { TaskActionsProvider } from './task-actions';
-import { TasksPage } from './tasks-page';
+import { CategoriesPage, ProjectPage, ProjectsPage, TasksPage } from './pages';
 
 const me = {
   id: '1',
@@ -28,6 +28,7 @@ const task = (fields: Partial<Task> = {}): Task => ({
   title: 'Pagar a luz',
   notes: '',
   projectId: null,
+  categoryId: null,
   date: monday,
   period: 'morning',
   time: null,
@@ -46,6 +47,8 @@ const open = (path: string, replies: Replies = {}) => {
     'GET /tasks/without-date': { body: [] },
     'GET /tasks/trash': { body: [] },
     'GET /projects': { body: [] },
+    'GET /task-categories': { body: [] },
+    'GET /task-categories/metrics': { body: { done: 0, late: 0, categories: [] } },
     ...replies,
   });
   const app = renderApp(
@@ -55,6 +58,9 @@ const open = (path: string, replies: Replies = {}) => {
         children: [
           { path: '/', element: <TodayPage /> },
           { path: '/tarefas', element: <TasksPage /> },
+          { path: '/tarefas/projetos', element: <ProjectsPage /> },
+          { path: '/tarefas/projetos/:id', element: <ProjectPage /> },
+          { path: '/tarefas/categorias', element: <CategoriesPage /> },
           { path: '/ajustes', element: <DayPeriodsPanel /> },
         ].map((route) => ({
           ...route,
@@ -70,7 +76,16 @@ const open = (path: string, replies: Replies = {}) => {
 const slot = (day: string, name: string) =>
   screen.findByRole('group', { name: `${longDay(day)}, ${name}` });
 
+/** Escolhe no calendário um dia do mês que está à vista. */
+const pickDay = (day: string) =>
+  // O jsdom não abre o popover: para ele, o calendário está escondido.
+  screen.getByRole('button', {
+    name: new RegExp(`^${dayAndMonth(day)}(, hoje)?$`),
+    hidden: true,
+  });
+
 beforeEach(() => {
+  Object.assign(HTMLElement.prototype, { hidePopover: () => undefined });
   // O jsdom não tem janela modal.
   Object.assign(HTMLDialogElement.prototype, {
     showModal(this: HTMLDialogElement) {
@@ -94,6 +109,7 @@ describe('criar e editar (TAR-01)', () => {
         title: 'Pagar a luz',
         notes: '',
         projectId: null,
+        categoryId: null,
         date: null,
         period: null,
         time: null,
@@ -111,7 +127,8 @@ describe('criar e editar (TAR-01)', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Período').value).toBe('afternoon');
     await user.click(screen.getByRole('button', { name: 'Criar tarefa' }));
     expect(screen.getByText('Escolha o dia.')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Dia'), { target: { value: monday } });
+    await user.click(screen.getByRole('button', { name: /^Dia Sem dia$/ }));
+    await user.click(pickDay(monday));
     await user.click(screen.getByRole('button', { name: 'Criar tarefa' }));
     await waitFor(() =>
       expect(sent('POST /tasks')).toMatchObject([{ date: monday, period: null, time: '15:00' }]),
@@ -298,7 +315,7 @@ describe('mês (TAR-03)', () => {
 
 describe('projetos e lixeira (TAR-06)', () => {
   it('mostra o andamento e cria um projeto', async () => {
-    const { user, sent } = open('/tarefas?ver=projetos', {
+    const { user, sent } = open('/tarefas/projetos', {
       'GET /projects': {
         body: [
           { id: 'p1', name: 'Casa', done: 1, total: 4, progress: 25 },
@@ -319,7 +336,7 @@ describe('projetos e lixeira (TAR-06)', () => {
   });
 
   it('exclui o projeto e volta à lista', async () => {
-    const { user, router } = open('/tarefas?ver=projetos&projeto=p1', {
+    const { user, router } = open('/tarefas/projetos/p1', {
       'GET /projects/p1': {
         body: {
           id: 'p1',
@@ -336,11 +353,11 @@ describe('projetos e lixeira (TAR-06)', () => {
     await user.click(screen.getByRole('button', { name: 'Excluir projeto' }));
     const dialog = screen.getByRole('dialog', { name: 'Excluir projeto?' });
     await user.click(within(dialog).getByRole('button', { name: 'Excluir projeto' }));
-    await waitFor(() => expect(router.state.location.search).toBe('?ver=projetos'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/tarefas/projetos'));
   });
 
   it('explica quando o projeto não existe', async () => {
-    open('/tarefas?ver=projetos&projeto=p9');
+    open('/tarefas/projetos/p9');
     expect(await screen.findByText('Projeto não encontrado')).toBeTruthy();
   });
 
@@ -352,6 +369,97 @@ describe('projetos e lixeira (TAR-06)', () => {
     await user.click(await screen.findByRole('button', { name: 'Restaurar Pagar a luz' }));
     expect(await screen.findByText('A tarefa voltou.')).toBeTruthy();
     expect(calls.map(({ route }) => route)).toContain('POST /tasks/t1/restore');
+  });
+});
+
+describe('categorias', () => {
+  const work = {
+    id: 'c1',
+    name: 'Trabalho',
+    subcategories: [{ id: 'c2', name: 'Reuniões' }],
+  };
+
+  it('cria a tarefa em uma subcategoria e mostra o nome dela', async () => {
+    const { user, sent } = open(`/tarefas?ver=mes&dia=${monday}`, {
+      'GET /tasks': { body: [task({ categoryId: 'c2' })] },
+      'GET /task-categories': { body: [work] },
+      'POST /tasks': { status: 201, body: task() },
+    });
+    const card = await screen.findByText('Reuniões');
+    expect(card.textContent).toBe('Categoria: Reuniões');
+    await user.click(screen.getByRole('button', { name: 'Adicionar em Tarde' }));
+    await user.type(await screen.findByLabelText('O que precisa ser feito'), 'Alinhar');
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'Trabalho › Reuniões');
+    await user.click(screen.getByRole('button', { name: 'Criar tarefa' }));
+    await waitFor(() =>
+      expect(sent('POST /tasks')).toMatchObject([
+        { categoryId: 'c2', date: monday, period: 'afternoon' },
+      ]),
+    );
+  });
+
+  it('cria, muda o nome e exclui categorias e subcategorias', async () => {
+    const { user, sent, calls } = open('/tarefas/categorias', {
+      'GET /task-categories': { body: [work] },
+      'POST /task-categories': { status: 201, body: {} },
+      'PUT /task-categories/c1': { body: {} },
+      'DELETE /task-categories/c2': { status: 204 },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Nova categoria' }));
+    await user.type(screen.getByLabelText('Nome da categoria'), 'Saúde');
+    await user.click(screen.getByRole('button', { name: 'Criar categoria' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(screen.getByRole('button', { name: 'Nova subcategoria em Trabalho' }));
+    await user.click(screen.getByRole('button', { name: 'Criar subcategoria' }));
+    expect(screen.getByText('Digite o nome da subcategoria.')).toBeTruthy();
+    await user.type(screen.getByLabelText('Nome da subcategoria'), 'E-mails');
+    await user.click(screen.getByRole('button', { name: 'Criar subcategoria' }));
+    await waitFor(() =>
+      expect(sent('POST /task-categories')).toEqual([
+        { name: 'Saúde', parentId: null },
+        { name: 'E-mails', parentId: 'c1' },
+      ]),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(screen.getByRole('button', { name: 'Editar Trabalho' }));
+    await user.type(screen.getByLabelText('Nome da categoria'), ' novo');
+    await user.click(screen.getByRole('button', { name: 'Salvar categoria' }));
+    await waitFor(() =>
+      expect(sent('PUT /task-categories/c1')).toEqual([{ name: 'Trabalho novo' }]),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(screen.getByRole('button', { name: 'Excluir Reuniões' }));
+    await user.click(screen.getByRole('button', { name: 'Excluir subcategoria' }));
+    expect(await screen.findByText('Subcategoria excluída.')).toBeTruthy();
+    expect(calls.map(({ route }) => route)).toContain('DELETE /task-categories/c2');
+  });
+
+  it('mostra concluídas e atrasadas por categoria', async () => {
+    const { user, router } = open('/tarefas/categorias', {
+      'GET /task-categories/metrics': {
+        body: {
+          done: 4,
+          late: 1,
+          categories: [
+            {
+              id: 'c1',
+              name: 'Trabalho',
+              done: 3,
+              late: 1,
+              subcategories: [{ id: null, name: null, done: 3, late: 1 }],
+            },
+            { id: null, name: null, done: 1, late: 0, subcategories: [] },
+          ],
+        },
+      },
+    });
+    expect(await screen.findAllByText('75%')).toHaveLength(2);
+    expect(screen.getByText('Sem categoria')).toBeTruthy();
+    expect(screen.getByText('Sem subcategoria')).toBeTruthy();
+    expect(screen.getAllByText('1 atrasada')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Ano' }));
+    expect(router.state.location.search).toBe('?periodo=ano');
+    expect(screen.getByRole('heading', { name: today.slice(0, 4) })).toBeTruthy();
   });
 });
 

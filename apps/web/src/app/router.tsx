@@ -17,6 +17,7 @@ import { MorePage, Shell } from './shell';
 
 // As telas de entrada ficam em um arquivo à parte: quem já entrou não precisa baixar a caverna.
 const auth = () => import('../features/contas/auth-pages');
+const tasks = () => import('../features/tarefas/pages');
 
 function NotFound() {
   return (
@@ -97,9 +98,24 @@ export const router = createBrowserRouter([
                       { index: true, element: <TodayPage /> },
                       {
                         path: 'tarefas',
-                        lazy: async () => ({
-                          Component: (await import('../features/tarefas/tasks-page')).TasksPage,
-                        }),
+                        children: [
+                          {
+                            index: true,
+                            lazy: async () => ({ Component: (await tasks()).TasksPage }),
+                          },
+                          {
+                            path: 'projetos',
+                            lazy: async () => ({ Component: (await tasks()).ProjectsPage }),
+                          },
+                          {
+                            path: 'projetos/:id',
+                            lazy: async () => ({ Component: (await tasks()).ProjectPage }),
+                          },
+                          {
+                            path: 'categorias',
+                            lazy: async () => ({ Component: (await tasks()).CategoriesPage }),
+                          },
+                        ],
                       },
                       ...MODULES.filter(({ id }) => id !== 'tarefas').map((module) => ({
                         path: module.path.slice(1),

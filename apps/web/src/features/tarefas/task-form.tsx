@@ -1,9 +1,10 @@
 import { faFloppyDisk, faPen, faPlus, faXmark } from '@fortawesome/free-solid-svg-icons';
-import { useState, type SubmitEvent } from 'react';
+import { Fragment, useState, type SubmitEvent } from 'react';
 import { ApiError } from '../../shared/api/api-error';
-import { useOnline } from '../../shared/lib/hooks';
-import { weekdayOf } from '../../shared/lib/day';
+import { useNow, useOnline } from '../../shared/lib/hooks';
+import { todayIn, weekdayOf } from '../../shared/lib/day';
 import { Button } from '../../shared/ui/button';
+import { DateField } from '../../shared/ui/date-field';
 import { Dialog } from '../../shared/ui/dialog';
 import { Field, SelectField, TextField } from '../../shared/ui/field';
 import { useToast } from '../../shared/ui/toasts';
@@ -18,7 +19,7 @@ import {
   type Task,
 } from './plan';
 import type { NewTaskAt } from './task-actions-context';
-import { useCreateTask, useEditTask, useProjects, type Scope } from './tasks';
+import { useCategories, useCreateTask, useEditTask, useProjects, type Scope } from './tasks';
 
 const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const DAY_NAMES = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
@@ -27,18 +28,23 @@ type Props = { onClose: () => void } & (
   { task: Task; at?: never } | { task?: never; at: NewTaskAt }
 );
 
-interface Form extends Record<'title' | 'notes' | 'projectId' | 'date' | 'time', string> {
+interface Form extends Record<
+  'title' | 'notes' | 'projectId' | 'categoryId' | 'date' | 'time',
+  string
+> {
   period: Period | '';
   frequency: RepeatRule['frequency'] | '';
   weekdays: number[];
 }
 
 const initial = (task: Task | undefined, at: NewTaskAt = {}): Form => {
-  const from = task ?? { title: '', notes: '', projectId: null, repeat: null, ...NO_PLAN, ...at };
+  const empty = { title: '', notes: '', projectId: null, categoryId: null, repeat: null };
+  const from = task ?? { ...empty, ...NO_PLAN, ...at };
   return {
     title: from.title,
     notes: from.notes,
     projectId: from.projectId ?? '',
+    categoryId: from.categoryId ?? '',
     date: from.date ?? '',
     period: from.period ?? '',
     time: from.time ?? '',
@@ -48,10 +54,12 @@ const initial = (task: Task | undefined, at: NewTaskAt = {}): Form => {
 };
 
 export function TaskForm({ task, at, onClose }: Props) {
-  const { dayPeriods } = useMe();
+  const { dayPeriods, timezone } = useMe();
+  const today = todayIn(timezone, useNow());
   const toast = useToast();
   const online = useOnline();
   const { data: projects = [] } = useProjects();
+  const { data: categories = [] } = useCategories();
   const create = useCreateTask();
   const edit = useEditTask();
   const save = task ? edit : create;
@@ -90,6 +98,7 @@ export function TaskForm({ task, at, onClose }: Props) {
       title: form.title.trim(),
       notes: form.notes.trim(),
       projectId: form.projectId || null,
+      categoryId: form.categoryId || null,
       date: form.date || null,
       period: form.time ? null : form.period || null,
       time: form.time || null,
@@ -130,17 +139,12 @@ export function TaskForm({ task, at, onClose }: Props) {
           onChange={(e) => set({ title: e.target.value })}
         />
         <div className="form-row">
-          <Field
+          <DateField
             label="Dia"
-            type="date"
-            min="2000-01-01"
-            max="2100-12-31"
             value={form.date}
+            today={today}
             error={errorOf('date')}
-            onChange={(e) => {
-              const date = e.target.value;
-              set(date ? { date } : { date, period: '', time: '' });
-            }}
+            onChange={(date) => set(date ? { date } : { date, period: '', time: '' })}
           />
           <Field
             label="Horário"
@@ -173,6 +177,24 @@ export function TaskForm({ task, at, onClose }: Props) {
               <option key={id} value={id}>
                 {name}
               </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Categoria"
+            value={form.categoryId}
+            error={errorOf('categoryId')}
+            onChange={(e) => set({ categoryId: e.target.value })}
+          >
+            <option value="">Sem categoria</option>
+            {categories.map(({ id, name, subcategories }) => (
+              <Fragment key={id}>
+                <option value={id}>{name}</option>
+                {subcategories.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {name} › {sub.name}
+                  </option>
+                ))}
+              </Fragment>
             ))}
           </SelectField>
         </div>

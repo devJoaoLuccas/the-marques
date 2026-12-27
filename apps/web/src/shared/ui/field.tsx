@@ -16,7 +16,11 @@ interface Labels {
 }
 type Props = InputHTMLAttributes<HTMLInputElement> & Labels;
 
-const message = (id: string, error: string | undefined, hint: string | undefined): ReactNode =>
+export const message = (
+  id: string,
+  error: string | undefined,
+  hint: string | undefined,
+): ReactNode =>
   error ? (
     <span className="field-error" id={id}>
       <Icon icon={faCircleExclamation} />
@@ -30,7 +34,7 @@ const message = (id: string, error: string | undefined, hint: string | undefined
     )
   );
 
-function useDescription(error?: string, hint?: string) {
+export function useDescription(error?: string, hint?: string) {
   const id = useId();
   const messageId = `${id}-m`;
   return {

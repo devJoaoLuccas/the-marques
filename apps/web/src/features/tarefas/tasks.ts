@@ -13,6 +13,8 @@ import { useToast } from '../../shared/ui/toasts';
 import type { Plan, Task } from './plan';
 
 export type Project = Schemas['Project'];
+export type Category = Schemas['Category'];
+export type CategoryMetric = Schemas['CategoryMetric'];
 export type Scope = Schemas['EditTaskBody']['scope'];
 export type TaskFields = Schemas['CreateTaskBody'];
 
@@ -59,6 +61,19 @@ export const useProject = (id: string) =>
     queryFn: () => call(api.GET('/api/v1/projects/{id}', at(id))),
   });
 
+export const useCategories = () =>
+  useQuery({
+    queryKey: [...tasksKey, 'categories'],
+    queryFn: () => call(api.GET('/api/v1/task-categories')),
+  });
+
+export const useMetrics = (from: Day, to: Day) =>
+  useQuery({
+    queryKey: [...tasksKey, 'metrics', from, to],
+    queryFn: () =>
+      call(api.GET('/api/v1/task-categories/metrics', { params: { query: { from, to } } })),
+  });
+
 /** Para o que só aparece depois de salvo. */
 function useSave<Input, Output>(save: (input: Input) => Promise<Output>) {
   const client = useQueryClient();
@@ -95,6 +110,23 @@ export const useSaveProject = () =>
 
 export const useDeleteProject = () =>
   useSave((id: string) => call(api.DELETE('/api/v1/projects/{id}', at(id))));
+
+interface CategoryInput {
+  id?: string | undefined;
+  parentId?: string | undefined;
+  name: string;
+}
+export const useSaveCategory = () =>
+  useSave(({ id, name, parentId }: CategoryInput) =>
+    call(
+      id
+        ? api.PUT('/api/v1/task-categories/{id}', { ...at(id), body: { name } })
+        : api.POST('/api/v1/task-categories', { body: { name, parentId: parentId ?? null } }),
+    ),
+  );
+
+export const useDeleteCategory = () =>
+  useSave((id: string) => call(api.DELETE('/api/v1/task-categories/{id}', at(id))));
 
 /** Uma mudança que a tela mostra antes de a API responder. */
 interface Change {

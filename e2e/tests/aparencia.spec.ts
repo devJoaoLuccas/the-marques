@@ -57,7 +57,8 @@ for (const theme of ['Escuro', 'Claro']) {
       ['/', 'Hoje'],
       ['/tarefas', 'Tarefas'],
       ['/tarefas?ver=mes', 'Tarefas'],
-      ['/tarefas?ver=projetos', 'Tarefas'],
+      ['/tarefas/projetos', 'Projetos'],
+      ['/tarefas/categorias', 'Categorias'],
       ['/tarefas?ver=lixeira', 'Tarefas'],
       ['/avisos', 'Avisos'],
       ['/perfil', 'Perfil'],
@@ -127,7 +128,16 @@ test('a navegação chega a todos os módulos', async ({ ana, page, isMobile }) 
     const hidden = isMobile && ['Financeiro', 'Agenda', 'Segundo Cérebro'].includes(title);
     if (hidden) await menu.getByRole('link', { name: 'Mais' }).click();
     const place = hidden ? page.getByRole('main') : menu;
+    const group = place.getByRole('button', { name: title, exact: true });
+    if (title === 'Tarefas' && !isMobile) await group.click();
     await place.getByRole('link', { name: title }).click();
+    await expect(ana.heading(title)).toBeVisible();
+  }
+  // As páginas de Tarefas: no menu lateral ou, no celular, em abas.
+  await menu.getByRole(isMobile ? 'link' : 'button', { name: 'Tarefas' }).click();
+  const pages = isMobile ? page.getByRole('navigation', { name: 'Páginas de Tarefas' }) : menu;
+  for (const title of ['Projetos', 'Categorias']) {
+    await pages.getByRole('link', { name: title }).click();
     await expect(ana.heading(title)).toBeVisible();
   }
 });
@@ -147,6 +157,7 @@ test('os morcegos voam na troca de tela sem atrapalhar e param sozinhos', async 
           bats.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length,
       );
   const menu = page.locator(isMobile ? '.bottom-nav' : '.sidebar');
+  if (!isMobile) await menu.getByRole('button', { name: 'Tarefas' }).click();
   await menu.getByRole('link', { name: 'Tarefas' }).click();
   await expect.poll(moving).toBeGreaterThan(0);
   // Troca de tela no meio do voo.

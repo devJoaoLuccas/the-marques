@@ -1,18 +1,16 @@
-import { faBell, faDownload, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { faBell, faDownload } from '@fortawesome/free-solid-svg-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { dayText } from '../../shared/lib/dates';
 import { useNow } from '../../shared/lib/hooks';
-import { Button } from '../../shared/ui/button';
 import { Icon } from '../../shared/ui/icon';
 import { LoadingList } from '../../shared/ui/loading';
-import { EmptyState, LoadError, Panel, Screen } from '../../shared/ui/screen';
+import { LoadError, Panel, Screen } from '../../shared/ui/screen';
 import { isInstalled } from '../ajustes/install';
 import { pushState } from '../avisos/push';
 import { useMe } from '../contas/session';
 import { Avatar } from '../perfil/avatar';
 import { doneText, isLate } from '../tarefas/plan';
-import { useTaskActions } from '../tarefas/task-actions-context';
 import { DayPeriodsList, TaskList } from '../tarefas/task-card';
 import { useShown, useToday, type ShownTask } from '../tarefas/tasks';
 
@@ -62,7 +60,6 @@ const summary = (today: ShownTask[], late: number) => {
 };
 
 function TasksToday() {
-  const { create } = useTaskActions();
   const now = useNow();
   const query = useToday();
   const date = query.data?.date ?? '';
@@ -76,29 +73,17 @@ function TasksToday() {
   return (
     <>
       <DayBar text={summary(today, lateCount)} />
-      <div className="columns">
-        <div className="section">
-          {late.length > 0 && (
-            <section className="section">
-              <h2 className="title-section">De dias anteriores</h2>
-              <TaskList tasks={late} withDate />
-            </section>
-          )}
-          {today.length > 0 ? (
-            <>
-              <h2 className="title-section">Seu dia</h2>
-              <DayPeriodsList tasks={today} />
-            </>
-          ) : (
-            <EmptyState title="Dia livre" text="As tarefas de hoje aparecem aqui, por período.">
-              <Button icon={faPlus} kind="primary" onClick={() => create({ date })}>
-                Planejar uma tarefa
-              </Button>
-            </EmptyState>
-          )}
-        </div>
-        <PreparePanel />
-      </div>
+      {late.length > 0 && (
+        <section className="section">
+          <h2 className="title-section">De dias anteriores</h2>
+          <TaskList tasks={late} withDate />
+        </section>
+      )}
+      <section className="section">
+        <h2 className="title-section">Seu dia</h2>
+        <DayPeriodsList date={date} tasks={today} />
+      </section>
+      <PreparePanel />
     </>
   );
 }

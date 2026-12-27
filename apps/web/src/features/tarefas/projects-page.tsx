@@ -1,27 +1,19 @@
-import {
-  faArrowLeft,
-  faFloppyDisk,
-  faFolder,
-  faPen,
-  faPlus,
-  faTrash,
-  faXmark,
-} from '@fortawesome/free-solid-svg-icons';
-import { useState, type SubmitEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { faArrowLeft, faFolder, faPen, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../shared/api/api-error';
 import { useOnline } from '../../shared/lib/hooks';
 import { Button } from '../../shared/ui/button';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
-import { Dialog } from '../../shared/ui/dialog';
-import { Field } from '../../shared/ui/field';
 import { Icon } from '../../shared/ui/icon';
 import { LoadingList } from '../../shared/ui/loading';
 import { EmptyState, LoadError } from '../../shared/ui/screen';
 import { useToast } from '../../shared/ui/toasts';
+import { NameDialog } from './name-dialog';
 import { doneText } from './plan';
 import { useTaskActions } from './task-actions-context';
 import { TaskList } from './task-card';
+import { TasksModule } from './tasks-module';
 import {
   useDeleteProject,
   useProject,
@@ -31,7 +23,22 @@ import {
   type Project,
 } from './tasks';
 
-const LIST = '/tarefas?ver=projetos';
+const LIST = '/tarefas/projetos';
+
+export const ProjectsPage = () => (
+  <TasksModule title="Projetos">
+    <Projects />
+  </TasksModule>
+);
+
+export function ProjectPage() {
+  const { id = '' } = useParams();
+  return (
+    <TasksModule title="Projetos">
+      <ProjectDetail id={id} />
+    </TasksModule>
+  );
+}
 
 function Progress({ name, done, total, progress }: Omit<Project, 'id'>) {
   return (
@@ -54,7 +61,7 @@ function Progress({ name, done, total, progress }: Omit<Project, 'id'>) {
   );
 }
 
-export function ProjectsView() {
+function Projects() {
   const query = useProjects();
   const online = useOnline();
   const [adding, setAdding] = useState(false);
@@ -69,17 +76,13 @@ export function ProjectsView() {
   return (
     <section className="section">
       <div className="section-head">
-        <h2 className="title-section">Projetos</h2>
+        <h2 className="title-section">Andamento</h2>
         {query.data.length > 0 && add}
       </div>
       {query.data.length > 0 ? (
         <div className="project-grid">
           {query.data.map((project) => (
-            <Link
-              key={project.id}
-              className="card project-card"
-              to={`${LIST}&projeto=${project.id}`}
-            >
+            <Link key={project.id} className="card project-card" to={`${LIST}/${project.id}`}>
               <span className="body-strong">{project.name}</span>
               <Progress {...project} />
             </Link>
@@ -101,54 +104,22 @@ export function ProjectsView() {
 
 function ProjectForm({ project, onClose }: { project?: Project; onClose: () => void }) {
   const save = useSaveProject();
-  const online = useOnline();
-  const [name, setName] = useState(project?.name ?? '');
-  const [empty, setEmpty] = useState(false);
-  const problem = save.error instanceof ApiError ? save.error.field('name') : undefined;
-  const submit = (event: SubmitEvent) => {
-    event.preventDefault();
-    if (save.isPending || !online) return;
-    if (name.trim()) save.mutate({ id: project?.id, name: name.trim() }, { onSuccess: onClose });
-    else setEmpty(true);
-  };
   return (
-    <Dialog
-      icon={project ? faPen : faPlus}
+    <NameDialog
       title={project ? 'Editar projeto' : 'Novo projeto'}
+      label="Nome do projeto"
+      missing="Digite o nome do projeto."
+      action={project ? 'Salvar projeto' : 'Criar projeto'}
+      maxLength={80}
+      current={project?.name}
+      save={save}
+      onSave={(name) => save.mutate({ id: project?.id, name }, { onSuccess: onClose })}
       onClose={onClose}
-    >
-      <form className="form" noValidate onSubmit={submit}>
-        <Field
-          label="Nome do projeto"
-          value={name}
-          maxLength={80}
-          autoFocus
-          error={empty ? 'Digite o nome do projeto.' : (problem ?? save.error?.message)}
-          onChange={(e) => {
-            setName(e.target.value);
-            setEmpty(false);
-          }}
-        />
-        <div className="dialog-actions">
-          <Button icon={faXmark} onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            icon={project ? faFloppyDisk : faPlus}
-            kind="primary"
-            disabled={!online}
-            loading={save.isPending}
-          >
-            {project ? 'Salvar projeto' : 'Criar projeto'}
-          </Button>
-        </div>
-      </form>
-    </Dialog>
+    />
   );
 }
 
-export function ProjectView({ id }: { id: string }) {
+function ProjectDetail({ id }: { id: string }) {
   const query = useProject(id);
   const online = useOnline();
   const toast = useToast();

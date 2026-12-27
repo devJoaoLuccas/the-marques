@@ -2,6 +2,7 @@ import {
   faAnglesLeft,
   faAnglesRight,
   faBell,
+  faChevronDown,
   faChevronRight,
   faEllipsis,
   faGear,
@@ -10,11 +11,11 @@ import {
   faWifi,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useNoticeSync, useNotices } from '../features/avisos/notices';
 import { useMe } from '../features/contas/session';
-import { MODULES } from '../features/modulos/modules';
+import { MODULES, type AppModule } from '../features/modulos/modules';
 import { TaskActionsProvider } from '../features/tarefas/task-actions';
 import { useTaskActions } from '../features/tarefas/task-actions-context';
 import { timeText } from '../shared/lib/dates';
@@ -72,6 +73,46 @@ function NavItem({ item, count = 0, iconOnly = false }: NavItemProps) {
   );
 }
 
+/** Um módulo com mais de uma página: o clique abre a lista delas embaixo do nome. */
+function NavGroup({
+  module,
+  pages,
+}: {
+  module: AppModule;
+  pages: NonNullable<AppModule['pages']>;
+}) {
+  const { pathname } = useLocation();
+  const id = useId();
+  const inside = pathname === module.path || pathname.startsWith(`${module.path}/`);
+  // Entrar no módulo abre a lista e sair fecha. No mesmo lugar, vale o último clique.
+  const [clicked, setClicked] = useState({ inside, open: inside });
+  const open = clicked.inside === inside ? clicked.open : inside;
+  return (
+    <>
+      <button
+        type="button"
+        className={`nav-item nav-button ${inside && !open ? 'is-inside' : ''}`.trim()}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setClicked({ inside, open: !open })}
+      >
+        <Icon icon={module.icon} />
+        <span>{module.title}</span>
+        <Icon icon={faChevronDown} />
+      </button>
+      <ul id={id} className="nav-pages" hidden={!open}>
+        {pages.map(({ path, title }) => (
+          <li key={path}>
+            <NavLink className="nav-item" to={path} end={path === module.path}>
+              <span>{title}</span>
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export const Shell = () => (
   <TaskActionsProvider>
     <Frame />
@@ -103,19 +144,13 @@ function Frame() {
           <span className="title-section">The Marques</span>
         </Link>
         <NavItem item={NOTICES} count={unread} iconOnly={collapsed} />
-        {[TODAY, ...mine].map((item) => (
-          <NavItem key={item.path} item={item} iconOnly={collapsed} />
-        ))}
-        {canAdd && (
-          <button
-            type="button"
-            className="button button-primary sidebar-add"
-            title={collapsed ? 'Nova tarefa' : undefined}
-            onClick={() => create()}
-          >
-            <Icon icon={faPlus} />
-            <span>Nova tarefa</span>
-          </button>
+        <NavItem item={TODAY} iconOnly={collapsed} />
+        {mine.map((module) =>
+          module.pages && !collapsed ? (
+            <NavGroup key={module.path} module={module} pages={module.pages} />
+          ) : (
+            <NavItem key={module.path} item={module} iconOnly={collapsed} />
+          ),
         )}
         <span className="spacer" />
         <button

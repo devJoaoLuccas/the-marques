@@ -341,22 +341,6 @@ dialog.dialog.dialog {
   max-height: calc(100dvh - 2 * var(--space-4));
   overflow-y: auto;
 }
-.sidebar-add {
-  margin-top: var(--space-4);
-}
-@container app (min-width: 900px) {
-  .is-collapsed .sidebar-add {
-    padding: 0;
-  }
-  .is-collapsed .sidebar-add > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
 .bottom-nav {
   z-index: 2;
 }
@@ -503,4 +487,218 @@ button.task-mini.is-reverted {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* Páginas de um módulo: no menu lateral, embaixo do nome. Sem o menu, viram abas. */
+.nav-button > .icon:last-child:not(:first-child) {
+  width: 12px;
+  height: 12px;
+  margin-left: auto;
+  transition: transform var(--transition-fast);
+}
+.nav-button[aria-expanded='true'] > .icon:last-child:not(:first-child) {
+  transform: rotate(180deg);
+}
+.nav-button.is-inside {
+  color: var(--accent-nightwing);
+  font-weight: 600;
+}
+.nav-pages {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 0 22px;
+  padding: 0 0 0 var(--space-2);
+  border-left: 2px solid var(--border-strong);
+  list-style: none;
+}
+.nav-pages[hidden] {
+  display: none;
+}
+.module-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-strong);
+}
+.module-tabs a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border-bottom: 3px solid transparent;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.module-tabs a:hover {
+  color: var(--text-primary);
+}
+.module-tabs a[aria-current='page'] {
+  border-color: var(--accent-nightwing);
+  color: var(--accent-nightwing);
+}
+@container app (min-width: 900px) {
+  .shell:not(.is-collapsed) .module-tabs {
+    display: none;
+  }
+  .module-tabs a {
+    flex: none;
+  }
+}
+
+/* Um dia: manhã, tarde e noite lado a lado quando cabem */
+.day-periods {
+  display: grid;
+  gap: var(--space-3);
+}
+.day-period {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+}
+@container app (min-width: 700px) {
+  .day-periods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .day-period {
+    min-height: 160px;
+  }
+  .day-period.is-all-day {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+}
+.task-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.task-tag .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+/* Escolha do dia */
+.field-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.date-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.date-button.is-invalid {
+  border-color: var(--accent-robin);
+}
+.date-button .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--accent-nightwing);
+}
+.date-empty {
+  color: var(--text-muted);
+}
+.date-panel {
+  position: fixed;
+  inset: auto;
+  width: min(324px, calc(100vw - 2 * var(--space-2)));
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: inherit;
+  box-shadow: var(--shadow-raised);
+}
+.date-head,
+.date-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.date-actions {
+  padding-top: var(--space-2);
+}
+.date-days {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.date-days th {
+  padding: var(--space-1) 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: center;
+}
+.date-days td {
+  padding: 1px;
+}
+.date-months {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+.date-day {
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-primary);
+  font: 500 15px/20px var(--font-interface);
+  cursor: pointer;
+}
+.date-day:hover {
+  background: var(--bg-elevated);
+}
+.date-day.is-out {
+  color: var(--text-muted);
+}
+.date-day[aria-current='date'] {
+  border-color: var(--accent-nightwing);
+}
+.date-day[aria-pressed='true'] {
+  background: var(--accent-nightwing);
+  color: var(--text-on-accent);
+  font-weight: 600;
+}
+
+/* Categorias */
+.cat-actions {
+  padding: 0 var(--space-4) var(--space-4);
+}
+.cat .body-strong,
+.cat-subs li > span:first-child,
+.bar-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cat-subs li > span:last-child {
+  flex: none;
+}
+.bars,
+.bar-subs {
+  margin: 0;
+  list-style: none;
+}
+.bars {
+  padding: 0;
 }

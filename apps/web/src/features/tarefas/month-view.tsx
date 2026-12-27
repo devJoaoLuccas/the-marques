@@ -1,14 +1,13 @@
 import { faClock } from '@fortawesome/free-solid-svg-icons';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import {
-  addDays,
-  addMonths,
   dayAndMonth,
   dayNumber,
   longDay,
   monthName,
   monthWeeks,
   shortWeekday,
+  stepDay,
   type Day,
 } from '../../shared/lib/day';
 import { useNow } from '../../shared/lib/hooks';
@@ -21,14 +20,6 @@ import { DayPeriodsList } from './task-card';
 import { useShown, useTasksBetween, type ShownTask } from './tasks';
 
 const SHOWN = 2;
-const STEPS: Record<string, (day: Day) => Day> = {
-  ArrowLeft: (day) => addDays(day, -1),
-  ArrowRight: (day) => addDays(day, 1),
-  ArrowUp: (day) => addDays(day, -7),
-  ArrowDown: (day) => addDays(day, 7),
-  PageUp: (day) => addMonths(day, -1),
-  PageDown: (day) => addMonths(day, 1),
-};
 
 interface Props {
   day: Day;
@@ -53,11 +44,11 @@ export function MonthView({ day, today, onSelect }: Props) {
     table.current?.querySelector<HTMLElement>('.is-selected .cal-day')?.focus();
   }, [day, ready]);
   const walk = (event: KeyboardEvent) => {
-    const step = STEPS[event.key];
-    if (!step || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    const next = stepDay(day, event.key);
+    if (!next || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
     keepFocus.current = true;
-    onSelect(step(day));
+    onSelect(next);
   };
   const retry = () => void query.refetch();
   if (query.isPending) return <LoadingList label="Carregando o mês" onRetry={retry} />;
@@ -95,7 +86,7 @@ export function MonthView({ day, today, onSelect }: Props) {
       </table>
       <section className="section cal-side">
         <h2 className="title-section">{longDay(day)}</h2>
-        <DayPeriodsList tasks={tasks.filter((task) => task.date === day)} />
+        <DayPeriodsList date={day} tasks={tasks.filter((task) => task.date === day)} />
       </section>
     </Board>
   );

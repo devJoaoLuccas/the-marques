@@ -16,6 +16,15 @@ async function create(ana: Person, title: string, more?: (dialog: Locator) => Pr
   await expect(dialog).toBeHidden();
 }
 
+/** Abre o calendário do campo Dia e escolhe hoje. */
+async function pickToday(page: Page, dialog: Locator) {
+  await dialog.getByRole('button', { name: /^Dia / }).click();
+  await page
+    .getByRole('dialog', { name: 'Escolher: Dia' })
+    .getByRole('button', { name: 'Hoje', exact: true })
+    .click();
+}
+
 const today = (page: Page) =>
   page.evaluate(() => new Intl.DateTimeFormat('sv-SE').format(new Date()));
 
@@ -33,14 +42,18 @@ async function drag(page: Page, from: Locator, to: Locator) {
 
 test('cria, conclui, exclui e recupera uma tarefa', async ({ ana, page }) => {
   await ana.enter();
-  // O botão de criar está em todas as telas.
-  await page
-    .getByRole('navigation', { name: 'Principal' })
-    .getByRole('button', { name: 'Nova tarefa' })
-    .click();
+  await ana.click('Adicionar em Tarde');
   const dialog = page.getByRole('dialog', { name: 'Nova tarefa' });
   await dialog.getByLabel('O que precisa ser feito').fill('Pagar a luz');
-  await dialog.getByLabel('Dia', { exact: true }).fill(await today(page));
+  // Limpar tira o dia, e o calendário o põe de volta sem fechar a janela.
+  await dialog.getByRole('button', { name: /^Dia / }).click();
+  await ana.click('Limpar');
+  await expect(dialog.getByRole('button', { name: 'Dia Sem dia' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Dia Sem dia' }).press('Enter');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await pickToday(page, dialog);
   await dialog.getByRole('button', { name: 'Criar tarefa' }).click();
   await expect(page.getByText('0 de 1 feita')).toBeVisible();
 
@@ -55,7 +68,7 @@ test('cria, conclui, exclui e recupera uma tarefa', async ({ ana, page }) => {
   await ana.click('Excluir');
   await ana.click('Excluir tarefa');
   await expect(page.getByText('A tarefa foi para a lixeira.')).toBeVisible();
-  await expect(page.getByText('Dia livre')).toBeVisible();
+  await expect(page.getByText('Nada planejado para hoje.')).toBeVisible();
   await ana.open('/tarefas?ver=lixeira', 'Tarefas');
   await ana.click('Restaurar Pagar a luz');
   await expect(page.getByText('Lixeira vazia')).toBeVisible();
@@ -106,7 +119,7 @@ test('replaneja pelo menu e pelo teclado', async ({ ana, page }) => {
 
 test('mostra o mês, o andamento do projeto e a repetição', async ({ ana, page }) => {
   await ana.enter();
-  await ana.open('/tarefas?ver=projetos', 'Tarefas');
+  await ana.open('/tarefas/projetos', 'Projetos');
   await ana.click('Novo projeto');
   await page.getByLabel('Nome do projeto').fill('Casa');
   await ana.click('Criar projeto');
@@ -127,6 +140,34 @@ test('mostra o mês, o andamento do projeto e a repetição', async ({ ana, page
   await page.getByRole('button', { name: 'Próximo mês' }).click();
   await expect(page.getByRole('button', { name: /^15 de .*, 1 tarefa$/ })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Concluir Correr' })).toBeVisible();
+});
+
+test('organiza por categoria e mostra o que foi feito', async ({ ana, page }) => {
+  await ana.enter();
+  await ana.open('/tarefas/categorias', 'Categorias');
+  await ana.click('Nova categoria');
+  await page.getByLabel('Nome da categoria').fill('Trabalho');
+  await ana.click('Criar categoria');
+  await ana.click('Nova subcategoria em Trabalho');
+  await page.getByLabel('Nome da subcategoria').fill('Reuniões');
+  await ana.click('Criar subcategoria');
+  await expect(page.getByRole('button', { name: 'Editar Reuniões' })).toBeVisible();
+
+  await ana.open('/tarefas?ver=mes', 'Tarefas');
+  await create(ana, 'Alinhar o projeto', async (form) => {
+    await form.getByLabel('Categoria').selectOption({ label: 'Trabalho › Reuniões' });
+  });
+  await expect(main(page).getByText('Categoria: Reuniões')).toBeVisible();
+  const saved = page.waitForResponse((r) => r.url().endsWith('/complete') && r.ok());
+  await page.getByRole('checkbox', { name: 'Concluir Alinhar o projeto' }).click();
+  await saved;
+
+  await ana.open('/tarefas/categorias', 'Categorias');
+  await expect(page.getByText('100%').first()).toBeVisible();
+  await ana.click('Excluir Reuniões');
+  await ana.click('Excluir subcategoria');
+  await expect(page.getByText('Subcategoria excluída.')).toBeVisible();
+  await expect(page.getByText('100%')).toHaveCount(1);
 });
 
 test('cada pessoa só vê as próprias tarefas', async ({ ana, page, browser }) => {
