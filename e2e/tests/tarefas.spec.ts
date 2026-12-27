@@ -256,7 +256,7 @@ test('cria uma lista, marca os itens e exporta em PDF', async ({ ana, page }) =>
     await page.keyboard.type('Ovos');
   });
   await ana.open('/', 'Hoje');
-  await expect(page.getByText('0 de 2', { exact: true })).toBeVisible();
+  await expect(page.getByText('Lista: 0 de 2')).toBeVisible();
   await ana.click('Opções de Feira');
   await page.getByRole('menuitem', { name: 'Ver detalhes' }).click();
   const details = page.getByRole('dialog', { name: 'Feira' });
@@ -270,9 +270,9 @@ test('cria uma lista, marca os itens e exporta em PDF', async ({ ana, page }) =>
   await details.getByRole('button', { name: 'Exportar em PDF' }).click();
   expect((await file).suggestedFilename()).toBe('Feira.pdf');
 
-  await details.getByRole('checkbox', { name: 'Ovos' }).check();
+  await details.getByRole('checkbox', { name: 'Ovos' }).click();
   const question = page.getByRole('dialog', { name: 'Concluir a tarefa?' });
   await question.getByRole('button', { name: 'Concluir', exact: true }).click();
-  await expect(page.getByText('2 de 2', { exact: true })).toBeVisible();
+  await expect(page.getByText('Lista: 2 de 2')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Concluir Feira' })).toBeChecked();
 });

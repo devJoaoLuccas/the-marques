@@ -83,7 +83,13 @@ export class Person {
   }
 }
 
+const byte = () => Math.floor(Math.random() * 256);
+
 export const test = base.extend<{ ana: Person }>({
+  // Cada teste vem de um IP: juntos, eles passariam do limite de e-mails por hora de um só.
+  // eslint-disable-next-line no-empty-pattern -- o Playwright exige o objeto vazio.
+  extraHTTPHeaders: async ({}, use) =>
+    use({ 'X-Forwarded-For': `10.${byte()}.${byte()}.${byte()}` }),
   ana: async ({ page }, use) => use(new Person(page)),
 });
 export { expect };
